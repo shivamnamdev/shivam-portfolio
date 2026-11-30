@@ -1,0 +1,42 @@
+// scripts/ci/suites.mjs
+// What each Jenkins pipeline runs (docs/architecture/local-jenkins.md). Pure: no I/O, no process access, unit tested.
+// A suite is a name, the Playwright arguments, and whether it touches the QA database (and so needs the QA guard).
+
+export const FIXED_ENV = Object.freeze({ PORT: "3100", E2E_SEED_PERSONAS: "1", NEXT_PUBLIC_QA_FIXTURES: "1" });
+
+const COMMON = ["--project=chromium", "--workers=1", "--retries=0"];
+// tests/prod is never listed here: those specs run against the live site and are not for Jenkins.
+const QA_PATHS = ["tests/unit", "tests/api", "tests/db", "tests/ui"];
+
+export const SUITES = Object.freeze({
+  unit:       { args: ["tests/unit", ...COMMON], usesDatabase: false },
+  api:        { args: ["tests/api", ...COMMON], usesDatabase: true },
+  db:         { args: ["tests/db", ...COMMON], usesDatabase: true },
+  ui:         { args: ["tests/ui", ...COMMON], usesDatabase: true },
+  regression: { args: [...QA_PATHS, "--grep", "@regression", ...COMMON], usesDatabase: true },
+  perf:       { args: ["tests/perf/perf-budgets.spec.ts", ...COMMON], usesDatabase: true },
+});
+
+export const SUITE_NAMES = Object.keys(SUITES);
+
+const trimUrl = (u) => String(u ?? "").trim().replace(/\/+$/, "").toLowerCase();
+
+// Refuses to run against anything but the QA project. Returns { ok, reason }; the reason never contains a URL or a key.
+export function checkQaGuard(suite, env) {
+  const s = SUITES[suite];
+  if (!s) return { ok: false, reason: `unknown suite "${suite}"` };
+  if (env.PROD_URL) return { ok: false, reason: "PROD_URL is set: that switches Playwright to the production specs, which Jenkins never runs" };
+  if (!s.usesDatabase) return { ok: true, reason: "" };
+  const expected = trimUrl(env.EXPECTED_QA_SUPABASE_URL), actual = trimUrl(env.NEXT_PUBLIC_SUPABASE_URL);
+  if (!expected) return { ok: false, reason: "EXPECTED_QA_SUPABASE_URL is not set (the job parameter naming the QA project)" };
+  if (!actual) return { ok: false, reason: "NEXT_PUBLIC_SUPABASE_URL is not set" };
+  if (expected !== actual) return { ok: false, reason: "NEXT_PUBLIC_SUPABASE_URL is not the QA project named in EXPECTED_QA_SUPABASE_URL" };
+  return { ok: true, reason: "" };
+}
+
+// The command to run for a suite: { command, args, env } where env holds only the fixed test variables (the caller merges it over its own).
+export function buildInvocation(suite) {
+  const s = SUITES[suite];
+  if (!s) throw new Error(`unknown suite "${suite}". Known: ${SUITE_NAMES.join(", ")}`);
+  return { command: "npx", args: ["playwright", "test", ...s.args], env: { ...FIXED_ENV } };
+}
