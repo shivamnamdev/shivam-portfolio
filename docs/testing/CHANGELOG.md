@@ -358,3 +358,4 @@ Append only. One line per significant change to a testing PRD, plan, spec or the
 - 2026-11-28 — SCP-126: after Submit the "Official Solution & Code Review" window lists every step of the lab (learner code beside the solution of that step; carry-over labs show the shared code once and every solution); `lib/labReview.ts`; LABS-UNIT-020..024, LRN-PY-021
 - 2026-11-30 — SCP-127 slice 1: `scripts/ci/run-suite.mjs` and `scripts/ci/suites.mjs` (the six Jenkins suites, QA-only guard); CI-UNIT-001..007
 - 2026-11-30 — SCP-127 slice 2: six Jenkinsfiles, plugin list, runbook, `perf-prod` suite, JUnit reporter under `JENKINS_URL`; CI-UNIT-010..014
+- 2026-11-30 — SCP-127: the Jenkins unit suite starts no dev server (`PW_NO_WEBSERVER=1`, honoured in `playwright.config.ts`); jobs read the public GitHub repo; CI-UNIT-008

@@ -96,7 +96,8 @@ export default defineConfig({
   ],
 
   /* Run your local dev server before starting the tests */
-  webServer: PROD_URL ? undefined : {
+  /* PW_NO_WEBSERVER=1 (set by the Jenkins unit suite): pure unit specs need no dev server, and one cannot start without the Clerk keys. */
+  webServer: (PROD_URL || process.env.PW_NO_WEBSERVER === '1') ? undefined : {
     command: `npm run dev -- -p ${PORT}`,
     url: `http://localhost:${PORT}`,
     reuseExistingServer: !process.env.CI,

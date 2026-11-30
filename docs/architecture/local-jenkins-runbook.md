@@ -39,7 +39,7 @@ Manage Jenkins > Credentials > System > Global > Add Credentials, kind **Secret 
 The unit job needs none of them. Some specs skip when an optional variable is missing (for example `NEXT_PUBLIC_QA_FREE_COUPON_USERS`, `GMAIL_USER`, `NEXT_PUBLIC_YOUTUBE_API_KEY`); if a run shows such a skip you want to remove, add a credential and extend the `withCredentials` list in the Jenkinsfiles.
 
 ## 4. Create the six jobs
-New Item > **Pipeline** > name from the table > Pipeline > Definition **Pipeline script from SCM** > SCM **Git** > Repository URL (the GitHub URL, or `file:///Users/<you>/Development/shivam-portfolio` for the local clone) > Branch `*/main` (or the branch under test) > Script Path from the table. A job only sees **committed** code of that branch.
+New Item > **Pipeline** > name from the table > Pipeline > Definition **Pipeline script from SCM** > SCM **Git** > Repository URL `https://github.com/shivamnamdev/shivam-portfolio.git` (the repo is public; do not use a `file://` path, Jenkins refuses local checkouts unless a security property is switched on) > Branch `*/main` (or the branch under test) > Script Path from the table. A job only sees code that is **pushed to GitHub** on that branch.
 
 ## 5. Lock plugin resource
 Manage Jenkins > Lockable Resources > add a resource named `qa-database`. All jobs (except unit) take it, so only one runs at a time on the QA database.
