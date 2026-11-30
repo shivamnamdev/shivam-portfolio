@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // scripts/ci/run-suite.mjs
 // Runs one test suite the way a Jenkins pipeline does, so a human and Jenkins run exactly the same command.
-//   node scripts/ci/run-suite.mjs <unit|api|db|ui|regression|perf> [--dry-run]
+//   node scripts/ci/run-suite.mjs <unit|api|db|ui|regression|perf|perf-prod> [--dry-run]
 // Exit codes: the Playwright exit code; 1 the QA guard refused (nothing was run); 2 bad usage. Never prints a key or a URL.
 import { spawnSync } from "node:child_process";
 import { SUITE_NAMES, buildInvocation, checkQaGuard } from "./suites.mjs";

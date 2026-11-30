@@ -397,6 +397,6 @@ Full text: `docs/architecture/exam-switch.md`. Owner decision: exam marking move
 Full text: `docs/architecture/local-jenkins.md`. Six pipelines (unit, api, db, ui, regression, performance) on a local Jenkins, QA database only, one at a time; nothing installed yet.
 - [x] Owner approved the Blueprint: Homebrew, existing QA project, manual + nightly, budget specs now and k6 later
 - [x] Slice 1 runner and guard with unit tests (CI-UNIT-001..007)
-- [ ] Slice 2 Jenkinsfiles, plugin list, JUnit reporter, runbook
+- [x] Slice 2 Jenkinsfiles, plugin list, JUnit reporter, runbook (built, waiting for the owner's review; CI-UNIT-010..014)
 - [ ] Slice 3 install and first runs (with the owner)
 

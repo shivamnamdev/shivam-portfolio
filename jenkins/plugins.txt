@@ -1,0 +1,11 @@
+# Jenkins plugins the six pipelines need (plugin ids). Install them in Manage Jenkins > Plugins (slice 3 of docs/architecture/local-jenkins.md).
+workflow-aggregator
+git
+credentials-binding
+junit
+htmlpublisher
+lockable-resources
+timestamper
+ansicolor
+# optional, only if you want Allure pages inside Jenkins:
+# allure-jenkins-plugin

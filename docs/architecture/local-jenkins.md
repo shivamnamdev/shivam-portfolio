@@ -81,3 +81,6 @@ Stop and uninstall the Homebrew service; delete `jenkins/` and `scripts/ci/`; th
 ## 13. Slice 1 built (2026-11-30)
 `scripts/ci/suites.mjs` (pure suite table, QA guard, command builder), `scripts/ci/run-suite.mjs <suite> [--dry-run]` (exit 1 = guard refused, 2 = bad usage, otherwise the Playwright exit code), unit tests CI-UNIT-001..007 (`tests/unit/ci-run-suite.spec.ts`). The guard compares `NEXT_PUBLIC_SUPABASE_URL` with `EXPECTED_QA_SUPABASE_URL` and refuses `PROD_URL`; its messages never contain a URL or key.
 
+## 14. Slice 2 built (2026-11-30, not yet committed)
+`jenkins/Jenkinsfile.{unit,api,db,ui,regression,perf}`, `jenkins/plugins.txt`, `docs/architecture/local-jenkins-runbook.md`, a `perf-prod` suite (production build on port 3101, guard checked before the build), the JUnit reporter in `playwright.config.ts` (active only when `JENKINS_URL` is set; checked: the file appears with it and not without it). The expected QA URL is a Jenkins credential (`qa-expected-supabase-url`), not a job parameter, so the nightly run needs no typing. Tests CI-UNIT-010..014 check that the Jenkinsfiles, the plugin list and the runbook agree with the runner. The Groovy itself is only parsed when Jenkins loads it (slice 3).
+

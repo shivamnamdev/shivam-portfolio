@@ -39,6 +39,8 @@ export default defineConfig({
     ['list'],
     ['html', { open: 'never' }],
     ['allure-playwright', { resultsDir: 'allure-results', detail: true, suiteTitle: false }],
+    /* JUnit XML for the Jenkins test-result trend (docs/architecture/local-jenkins.md); only when Jenkins runs the suite. */
+    ...(process.env.JENKINS_URL ? [['junit', { outputFile: 'test-results/junit.xml' }] as ['junit', { outputFile: string }]] : []),
   ],
   /* Seeds the canonical persona enrolments once per run (only when E2E_SEED_PERSONAS=1) and restores them after. */
   globalSetup: PROD_URL ? undefined : './tests/support/global-setup.ts',

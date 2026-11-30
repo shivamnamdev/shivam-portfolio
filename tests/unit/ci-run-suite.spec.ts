@@ -9,13 +9,14 @@ const run = (args: string[], e: Record<string, string> = {}) =>
   spawnSync('node', ['scripts/ci/run-suite.mjs', ...args], { encoding: 'utf8', env: { PATH: process.env.PATH ?? '', ...e } as unknown as NodeJS.ProcessEnv });
 
 test.describe('ci run-suite @unit', () => {
-  test('[CI-UNIT-001] the six pipelines exist and each maps to its own test folder, never to tests/prod', () => {
-    expect(SUITE_NAMES).toEqual(['unit', 'api', 'db', 'ui', 'regression', 'perf']);
+  test('[CI-UNIT-001] the six pipelines (seven suites, perf has a production-build one) exist and each maps to its own test folder, never to tests/prod', () => {
+    expect(SUITE_NAMES).toEqual(['unit', 'api', 'db', 'ui', 'regression', 'perf', 'perf-prod']);
     for (const name of SUITE_NAMES) expect(buildInvocation(name).args.join(' ')).not.toContain('tests/prod');
     expect(buildInvocation('api').args).toContain('tests/api');
     expect(buildInvocation('db').args).toContain('tests/db');
     expect(buildInvocation('ui').args).toContain('tests/ui');
     expect(buildInvocation('perf').args).toContain('tests/perf/perf-budgets.spec.ts');
+    expect(buildInvocation('perf-prod').args).toContain('tests/perf/perf-production.spec.ts');
   });
 
   test('[CI-UNIT-002] every command is Chromium, one worker, no retries, port 3100 and the QA fixtures flags; regression is the @regression tag over unit, api, db and ui', () => {
@@ -24,7 +25,7 @@ test.describe('ci run-suite @unit', () => {
       expect(inv.command).toBe('npx');
       expect(inv.args.slice(0, 2)).toEqual(['playwright', 'test']);
       expect(inv.args).toEqual(expect.arrayContaining(['--project=chromium', '--workers=1', '--retries=0']));
-      expect(inv.env).toEqual(FIXED_ENV);
+      expect(inv.env).toEqual(name === 'perf-prod' ? { ...FIXED_ENV, PORT: '3101', PERF_PRODUCTION: '1', PERF_SCALE: '0.4' } : FIXED_ENV);
     }
     expect(FIXED_ENV.PORT).toBe('3100');
     const reg = buildInvocation('regression').args;
@@ -32,7 +33,7 @@ test.describe('ci run-suite @unit', () => {
   });
 
   test('[CI-UNIT-003] an unknown suite is refused with the list of known names', () => {
-    expect(() => buildInvocation('prod')).toThrow(/unknown suite "prod".*unit, api, db, ui, regression, perf/);
+    expect(() => buildInvocation('prod')).toThrow(/unknown suite "prod".*unit, api, db, ui, regression, perf, perf-prod/);
     expect(checkQaGuard('prod', env()).ok).toBe(false);
   });
 
