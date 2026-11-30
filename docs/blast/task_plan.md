@@ -291,7 +291,7 @@ Full text: `docs/architecture/admin-portal-phase6-cutover.md`. Slices: 6a retire
 ## 2026-11-07 Phase 6e Blueprint (PROPOSED, awaiting owner approval): retire the data files as a runtime source
 Full text: `docs/architecture/admin-portal-phase6e-retire-files.md`. Gate: all four flags `database` in production for the soak (14 days proposed, zero fallback log lines), `cutover-check` OK, owner backup taken. Slices 6e-1 safety net (stale copy or friendly error instead of the files), 6e-2 close SCP-53 (no coupon code in the client bundle, browser coupon check removed), 6e-3 remove the flags, 6e-4 move the data files to `seed/` and keep only the QA fixture, 6e-5 `scripts/seed-qa.mjs` and the 42 test files. Owner decisions needed: database-down behaviour, test data source, curriculum import tool, soak length.
 - [ ] Owner approval of the Blueprint and of the four decisions
-- [ ] Gate met (production soak, backup)
+- [ ] Gate met (production soak, backup). Soak started 2026-11-30: owner reports all four flags `database` in production (`PORTAL_COUPONS` switched on 2026-11-30, coupons verified; SCP-94 Done). Earliest end 2026-12-14 (14 days) with zero `catalog:`, `commerce:`, `learning:`, `engagement:` log lines; backup and `cutover-check` for all four flags still to do
 - [ ] 6e-1 to 6e-5
 
 ## 2026-11-07 Draft preview Blueprint (PROPOSED, awaiting owner approval): admin sees draft courses and cohorts as a learner would

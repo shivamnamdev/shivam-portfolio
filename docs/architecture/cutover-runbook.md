@@ -40,6 +40,8 @@ Learner suites (`tests/ui/catalog dashboard discovery learning portal`, `tests/a
 - **Not done:** the flags on production were not changed; the current production values of the four flags are not known yet. Next: switch one flag at a time in the order above, recreating the coupons you still need before `PORTAL_COUPONS`.
 
 ## 3. After the soak (slice 6e, only on the owner's word)
+**Production soak log:** started 2026-11-30, the day `PORTAL_COUPONS=database` was switched (all four flags `database`, owner report). 14 days proposed, so the earliest end is 2026-12-14. If a flag is set back to `files` or a fallback line appears repeatedly, the count starts again after the cause is fixed.
+
 Count fallback lines in the production logs (the prefixes above) over the soak period (14 days proposed). With zero, the owner may ask for slice 6e, which stops reading `data/courses.ts`, `data/coupons.ts`, `data/notifications.ts` and the static curriculum at run time. That slice has its own approval; **until then the files stay the safety net**, and the old file coupon codes stay in the client bundle (SCP-53 closes with 6e).
 
 ## Known difference when `PORTAL_LEARNING=database`
