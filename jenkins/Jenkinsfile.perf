@@ -1,0 +1,85 @@
+// jenkins/Jenkinsfile.perf: the "perf" pipeline (docs/architecture/local-jenkins.md, runbook: docs/architecture/local-jenkins-runbook.md).
+// Runs `node scripts/ci/run-suite.mjs perf`; the QA-only guard in that script refuses any database but the QA project. No .env file is read.
+pipeline {
+  agent any
+  options {
+    disableConcurrentBuilds()
+    timestamps()
+    ansiColor('xterm')
+    timeout(time: 90, unit: 'MINUTES')
+    buildDiscarder(logRotator(numToKeepStr: '20'))
+  }
+  environment {
+    PATH = "/opt/homebrew/bin:/usr/local/bin:${env.PATH}"
+  }
+  parameters {
+    choice(name: 'PORTAL_MODE', choices: ['files', 'database'], description: 'files: the PORTAL_* flags are not set (the default of the code). database: all four are set to database.')
+  }
+  stages {
+    stage('Install') {
+      steps { sh 'node -v && npm -v && npm ci' }
+    }
+    stage('Run perf (budgets, dev server)') {
+      steps {
+        lock(resource: 'qa-database') {
+            withCredentials([
+                string(credentialsId: 'qa-clerk-publishable-key', variable: 'NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY'),
+                string(credentialsId: 'qa-clerk-secret-key', variable: 'CLERK_SECRET_KEY'),
+                string(credentialsId: 'qa-clerk-webhook-secret', variable: 'CLERK_WEBHOOK_SECRET'),
+                string(credentialsId: 'qa-admin-api-key', variable: 'ADMIN_API_KEY'),
+                string(credentialsId: 'qa-supabase-url', variable: 'NEXT_PUBLIC_SUPABASE_URL'),
+                string(credentialsId: 'qa-supabase-anon-key', variable: 'NEXT_PUBLIC_SUPABASE_ANON_KEY'),
+                string(credentialsId: 'qa-supabase-service-role-key', variable: 'SUPABASE_SERVICE_ROLE_KEY'),
+                string(credentialsId: 'qa-razorpay-key-id', variable: 'RAZORPAY_KEY_ID'),
+                string(credentialsId: 'qa-razorpay-key-secret', variable: 'RAZORPAY_KEY_SECRET'),
+                string(credentialsId: 'qa-expected-supabase-url', variable: 'EXPECTED_QA_SUPABASE_URL')
+            ]) {
+              sh '''
+                if [ "$PORTAL_MODE" = "database" ]; then
+                  export PORTAL_CATALOG=database PORTAL_LEARNING=database PORTAL_ENGAGEMENT=database PORTAL_COUPONS=database
+                fi
+                node scripts/ci/run-suite.mjs perf
+              '''
+            }
+        }
+      }
+    }
+    stage('Run perf-prod (production build)') {
+      steps {
+        lock(resource: 'qa-database') {
+            withCredentials([
+                string(credentialsId: 'qa-clerk-publishable-key', variable: 'NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY'),
+                string(credentialsId: 'qa-clerk-secret-key', variable: 'CLERK_SECRET_KEY'),
+                string(credentialsId: 'qa-clerk-webhook-secret', variable: 'CLERK_WEBHOOK_SECRET'),
+                string(credentialsId: 'qa-admin-api-key', variable: 'ADMIN_API_KEY'),
+                string(credentialsId: 'qa-supabase-url', variable: 'NEXT_PUBLIC_SUPABASE_URL'),
+                string(credentialsId: 'qa-supabase-anon-key', variable: 'NEXT_PUBLIC_SUPABASE_ANON_KEY'),
+                string(credentialsId: 'qa-supabase-service-role-key', variable: 'SUPABASE_SERVICE_ROLE_KEY'),
+                string(credentialsId: 'qa-razorpay-key-id', variable: 'RAZORPAY_KEY_ID'),
+                string(credentialsId: 'qa-razorpay-key-secret', variable: 'RAZORPAY_KEY_SECRET'),
+                string(credentialsId: 'qa-expected-supabase-url', variable: 'EXPECTED_QA_SUPABASE_URL')
+            ]) {
+              sh '''
+                if [ "$PORTAL_MODE" = "database" ]; then
+                  export PORTAL_CATALOG=database PORTAL_LEARNING=database PORTAL_ENGAGEMENT=database PORTAL_COUPONS=database
+                fi
+                node scripts/ci/run-suite.mjs perf-prod --dry-run   # the QA guard first, before a long build
+                NEXT_DIST_DIR=.next-prod NEXT_PUBLIC_QA_FIXTURES=1 npx next build
+                NEXT_DIST_DIR=.next-prod nohup npx next start -p 3101 > .next-prod.log 2>&1 &
+                echo $! > .next-prod.pid
+                for i in $(seq 1 60); do curl -s -o /dev/null http://localhost:3101 && break; sleep 2; done
+                node scripts/ci/run-suite.mjs perf-prod
+              '''
+            }
+        }
+      }
+    }
+  }
+  post {
+    always {
+      sh '[ -f .next-prod.pid ] && kill $(cat .next-prod.pid) || true'
+      junit allowEmptyResults: true, testResults: 'test-results/junit.xml'
+      archiveArtifacts artifacts: 'playwright-report/**, allure-results/**', allowEmptyArchive: true
+    }
+  }
+}

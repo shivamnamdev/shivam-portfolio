@@ -1,0 +1,54 @@
+// jenkins/Jenkinsfile.ui: the "ui" pipeline (docs/architecture/local-jenkins.md, runbook: docs/architecture/local-jenkins-runbook.md).
+// Runs `node scripts/ci/run-suite.mjs ui`; the QA-only guard in that script refuses any database but the QA project. No .env file is read.
+pipeline {
+  agent any
+  options {
+    disableConcurrentBuilds()
+    timestamps()
+    ansiColor('xterm')
+    timeout(time: 120, unit: 'MINUTES')
+    buildDiscarder(logRotator(numToKeepStr: '20'))
+  }
+  environment {
+    PATH = "/opt/homebrew/bin:/usr/local/bin:${env.PATH}"
+  }
+  parameters {
+    choice(name: 'PORTAL_MODE', choices: ['files', 'database'], description: 'files: the PORTAL_* flags are not set (the default of the code). database: all four are set to database.')
+  }
+  stages {
+    stage('Install') {
+      steps { sh 'node -v && npm -v && npm ci' }
+    }
+    stage('Run ui') {
+      steps {
+        lock(resource: 'qa-database') {
+            withCredentials([
+                string(credentialsId: 'qa-clerk-publishable-key', variable: 'NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY'),
+                string(credentialsId: 'qa-clerk-secret-key', variable: 'CLERK_SECRET_KEY'),
+                string(credentialsId: 'qa-clerk-webhook-secret', variable: 'CLERK_WEBHOOK_SECRET'),
+                string(credentialsId: 'qa-admin-api-key', variable: 'ADMIN_API_KEY'),
+                string(credentialsId: 'qa-supabase-url', variable: 'NEXT_PUBLIC_SUPABASE_URL'),
+                string(credentialsId: 'qa-supabase-anon-key', variable: 'NEXT_PUBLIC_SUPABASE_ANON_KEY'),
+                string(credentialsId: 'qa-supabase-service-role-key', variable: 'SUPABASE_SERVICE_ROLE_KEY'),
+                string(credentialsId: 'qa-razorpay-key-id', variable: 'RAZORPAY_KEY_ID'),
+                string(credentialsId: 'qa-razorpay-key-secret', variable: 'RAZORPAY_KEY_SECRET'),
+                string(credentialsId: 'qa-expected-supabase-url', variable: 'EXPECTED_QA_SUPABASE_URL')
+            ]) {
+              sh '''
+                if [ "$PORTAL_MODE" = "database" ]; then
+                  export PORTAL_CATALOG=database PORTAL_LEARNING=database PORTAL_ENGAGEMENT=database PORTAL_COUPONS=database
+                fi
+                node scripts/ci/run-suite.mjs ui
+              '''
+            }
+        }
+      }
+    }
+  }
+  post {
+    always {
+      junit allowEmptyResults: true, testResults: 'test-results/junit.xml'
+      archiveArtifacts artifacts: 'playwright-report/**, allure-results/**', allowEmptyArchive: true
+    }
+  }
+}

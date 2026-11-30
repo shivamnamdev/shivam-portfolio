@@ -392,3 +392,11 @@ Full text: `docs/architecture/exam-switch.md`. Owner decision: exam marking move
 - [x] PR #142 merged 2026-11-26 (SCP-124 Done); Python batch 2 starter file checked on production by the owner on 2026-11-28 (a wrong starter URL and the `# @clear` + code case were found and fixed, see SCP-125)
 - [x] SCP-125 `# @clear` + code in one starter section: PR #143 merged 2026-11-28, owner confirmed the steps on production (Done)
 - [x] SCP-126 review window after Submit lists every step: PR #144 merged 2026-11-28, owner confirmed on production (Done)
+
+## 2026-11-30 Local Jenkins for the test pipelines (APPROVED 2026-11-30)
+Full text: `docs/architecture/local-jenkins.md`. Six pipelines (unit, api, db, ui, regression, performance) on a local Jenkins, QA database only, one at a time; nothing installed yet.
+- [x] Owner approved the Blueprint: Homebrew, existing QA project, manual + nightly, budget specs now and k6 later
+- [x] Slice 1 runner and guard with unit tests (CI-UNIT-001..007)
+- [x] Slice 2 Jenkinsfiles, plugin list, JUnit reporter, runbook (built, waiting for the owner's review; CI-UNIT-010..014)
+- [ ] Slice 3 install and first runs (with the owner)
+
