@@ -35,6 +35,7 @@ Manage Jenkins > Credentials > System > Global > Add Credentials, kind **Secret 
 | `qa-razorpay-key-id` | `RAZORPAY_KEY_ID` |
 | `qa-razorpay-key-secret` | `RAZORPAY_KEY_SECRET` |
 | `qa-expected-supabase-url` | `EXPECTED_QA_SUPABASE_URL` (the same URL as `qa-supabase-url`; the guard compares the two and refuses to run when they differ or when `PROD_URL` is set) |
+| `qa-free-coupon-users` | `NEXT_PUBLIC_QA_FREE_COUPON_USERS` (comma separated Clerk ids of the QA accounts that may use the `QA100` coupon: `edu` and `mavish`, see `docs/testing/TEST_DATA.md`; used by api, ui and regression) |
 
 The unit job needs none of them. Some specs skip when an optional variable is missing (for example `NEXT_PUBLIC_QA_FREE_COUPON_USERS`, `GMAIL_USER`, `NEXT_PUBLIC_YOUTUBE_API_KEY`); if a run shows such a skip you want to remove, add a credential and extend the `withCredentials` list in the Jenkinsfiles.
 

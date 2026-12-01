@@ -11,6 +11,8 @@ pipeline {
   }
   environment {
     PATH = "/opt/homebrew/bin:/usr/local/bin:${env.PATH}"
+    // The AI tutor route builds an OpenAI client when it loads and throws without a key (it is a mock, no call is made). Not a secret.
+    OPENAI_API_KEY = 'qa-mock-not-a-real-key'
   }
   parameters {
     choice(name: 'PORTAL_MODE', choices: ['files', 'database'], description: 'files: the PORTAL_* flags are not set (the default of the code). database: all four are set to database.')
@@ -33,7 +35,8 @@ pipeline {
                 string(credentialsId: 'qa-supabase-service-role-key', variable: 'SUPABASE_SERVICE_ROLE_KEY'),
                 string(credentialsId: 'qa-razorpay-key-id', variable: 'RAZORPAY_KEY_ID'),
                 string(credentialsId: 'qa-razorpay-key-secret', variable: 'RAZORPAY_KEY_SECRET'),
-                string(credentialsId: 'qa-expected-supabase-url', variable: 'EXPECTED_QA_SUPABASE_URL')
+                string(credentialsId: 'qa-expected-supabase-url', variable: 'EXPECTED_QA_SUPABASE_URL'),
+                string(credentialsId: 'qa-free-coupon-users', variable: 'NEXT_PUBLIC_QA_FREE_COUPON_USERS')
             ]) {
               sh '''
                 if [ "$PORTAL_MODE" = "database" ]; then
