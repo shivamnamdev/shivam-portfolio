@@ -27,6 +27,7 @@ test.describe('Portal prices and coupons in the browser, PORTAL_COUPONS=database
     admin = await sessionFor(browser, EMAIL.admin);
   });
   test.afterAll(async () => {
+    if (!admin) return;   // the suite was skipped (flags not on, or no seeded accounts): nothing was created, and flushCatalogCache needs the admin session
     const db = adminDb();
     await db.from('coupons').delete().like('code', 'QAUIPCP%');
     await db.from('content_docs').delete().like('key', 'qa-uipcp%');
