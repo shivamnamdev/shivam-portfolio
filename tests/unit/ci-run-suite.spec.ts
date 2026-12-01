@@ -26,7 +26,7 @@ test.describe('ci run-suite @unit', () => {
       expect(inv.command).toBe('npx');
       expect(inv.args.slice(0, 2)).toEqual(['playwright', 'test']);
       expect(inv.args).toEqual(expect.arrayContaining(['--project=chromium', '--workers=1', '--retries=0']));
-      const extra: Record<string, Record<string, string>> = { 'perf-prod': { PORT: '3101', PERF_PRODUCTION: '1', PERF_SCALE: '0.4' }, unit: { PW_NO_WEBSERVER: '1' } };
+      const extra: Record<string, Record<string, string>> = { 'perf-prod': { PORT: '3101', PERF_PRODUCTION: '1', PERF_SCALE: '0.4', PW_NO_WEBSERVER: '1' }, unit: { PW_NO_WEBSERVER: '1' } };
       expect(inv.env).toEqual({ ...FIXED_ENV, ...(extra[name] ?? {}) });
     }
     expect(FIXED_ENV.PORT).toBe('3100');
@@ -58,7 +58,8 @@ test.describe('ci run-suite @unit', () => {
   test('[CI-UNIT-006] the unit suite needs no database, so it runs without the QA variables', () => {
     expect(SUITES.unit.usesDatabase).toBe(false);
     expect(checkQaGuard('unit', {}).ok).toBe(true);
-    for (const name of SUITE_NAMES.filter((n) => n !== 'unit')) expect(checkQaGuard(name, {}).ok).toBe(false);
+    expect(buildInvocation('perf-prod').env.PW_NO_WEBSERVER).toBe('1');
+    for (const name of SUITE_NAMES.filter((n) => n !== 'unit' && n !== 'perf-prod')) expect(checkQaGuard(name, {}).ok).toBe(false);
   });
 
   test('[CI-UNIT-007] the runner: --dry-run prints the command and exits 0, a wrong database exits 1 and runs nothing, bad usage exits 2', () => {
@@ -75,9 +76,10 @@ test.describe('ci run-suite @unit', () => {
     expect(run(['nonsense'], {}).status).toBe(2);
   });
 
-  test('[CI-UNIT-008] the unit suite starts no dev server (the config honours PW_NO_WEBSERVER), the other suites keep it', () => {
+  test('[CI-UNIT-008] the unit and perf-prod suites start no dev server (the config honours PW_NO_WEBSERVER; perf-prod uses the server the Jenkinsfile starts on 3101), the other suites keep it', () => {
     expect(buildInvocation('unit').env.PW_NO_WEBSERVER).toBe('1');
-    for (const name of SUITE_NAMES.filter((n) => n !== 'unit')) expect(buildInvocation(name).env.PW_NO_WEBSERVER).toBeUndefined();
+    expect(buildInvocation('perf-prod').env.PW_NO_WEBSERVER).toBe('1');
+    for (const name of SUITE_NAMES.filter((n) => n !== 'unit' && n !== 'perf-prod')) expect(buildInvocation(name).env.PW_NO_WEBSERVER).toBeUndefined();
     const cfg = fs.readFileSync('playwright.config.ts', 'utf8');
     expect(cfg).toMatch(/webServer: \(PROD_URL \|\| process\.env\.PW_NO_WEBSERVER === '1'\) \? undefined/);
   });

@@ -16,8 +16,8 @@ export const SUITES = Object.freeze({
   ui:         { args: ["tests/ui", ...COMMON], usesDatabase: true },
   regression: { args: [...QA_PATHS, "--grep", "@regression", ...COMMON], usesDatabase: true },
   perf:       { args: ["tests/perf/perf-budgets.spec.ts", ...COMMON], usesDatabase: true },
-  // the production-build cases: the Jenkinsfile builds and starts `next start` on 3101 first (see tests/perf/perf-production.spec.ts)
-  "perf-prod": { args: ["tests/perf/perf-production.spec.ts", ...COMMON], usesDatabase: true, env: { PORT: "3101", PERF_PRODUCTION: "1", PERF_SCALE: "0.4" } },
+  // the production-build cases: the Jenkinsfile builds and starts `next start` on 3101 first (see tests/perf/perf-production.spec.ts); Playwright must not start a second server on that port
+  "perf-prod": { args: ["tests/perf/perf-production.spec.ts", ...COMMON], usesDatabase: true, env: { PORT: "3101", PERF_PRODUCTION: "1", PERF_SCALE: "0.4", PW_NO_WEBSERVER: "1" } },
 });
 
 export const SUITE_NAMES = Object.keys(SUITES);
