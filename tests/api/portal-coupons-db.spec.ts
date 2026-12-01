@@ -33,6 +33,7 @@ test.describe('Prices and coupons from the portal, PORTAL_COUPONS=database @regr
     mav = await sessionFor(browser, EMAIL.mavish);
   });
   test.afterAll(async () => {
+    if (!admin) return;   // the suite was skipped (flags not on, or no seeded accounts): nothing was created, and flushCatalogCache needs the admin session
     const db = adminDb();
     await db.from('user_enrollments').delete().like('course_slug', 'qa-pcp%');
     await db.from('coupons').delete().like('code', 'QAPCP%');
