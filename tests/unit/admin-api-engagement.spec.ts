@@ -112,7 +112,7 @@ test.describe('AAPI banners, settings, templates @regression', () => {
   });
 
   test('[AAPI-UNIT-SET-001] only the four known settings exist, with their defaults', () => {
-    expect(SETTING_KEYS.sort()).toEqual(['announcement-email-cap', 'daily-email-cap', 'support-email', 'support-phone']);
+    expect([...SETTING_KEYS].sort()).toEqual(['announcement-email-cap', 'daily-email-cap', 'support-email', 'support-phone']);
     expect(isSettingKey('daily-email-cap')).toBe(true);
     for (const bad of ['dailyEmailCap', 'unknown', '__proto__', 'constructor', 'toString', '']) expect(isSettingKey(bad), bad).toBe(false);
     expect(effectiveSettings({})).toEqual({ 'announcement-email-cap': 50, 'daily-email-cap': 200, 'support-phone': null, 'support-email': null });

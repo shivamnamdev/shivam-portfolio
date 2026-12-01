@@ -84,3 +84,6 @@ Stop and uninstall the Homebrew service; delete `jenkins/` and `scripts/ci/`; th
 ## 14. Slice 2 built (2026-11-30, not yet committed)
 `jenkins/Jenkinsfile.{unit,api,db,ui,regression,perf}`, `jenkins/plugins.txt`, `docs/architecture/local-jenkins-runbook.md`, a `perf-prod` suite (production build on port 3101, guard checked before the build), the JUnit reporter in `playwright.config.ts` (active only when `JENKINS_URL` is set; checked: the file appears with it and not without it). The expected QA URL is a Jenkins credential (`qa-expected-supabase-url`), not a job parameter, so the nightly run needs no typing. Tests CI-UNIT-010..014 check that the Jenkinsfiles, the plugin list and the runbook agree with the runner. The Groovy itself is only parsed when Jenkins loads it (slice 3).
 
+## 15. First run findings (2026-11-30)
+Jenkins LTS 2.580.2 installed with Homebrew and started on 127.0.0.1:8080; AnsiColor was missing and was installed through the Jenkins API; the six jobs were created through the API. Two defects found by the first `shivam-unit` runs and fixed: (1) a `file://` repository is refused by the Git plugin, so the jobs read the public GitHub repo; (2) the unit suite started the dev server (Playwright `webServer`), which cannot start without Clerk keys, so the unit suite now sets `PW_NO_WEBSERVER=1` and the config honours it (CI-UNIT-008).
+

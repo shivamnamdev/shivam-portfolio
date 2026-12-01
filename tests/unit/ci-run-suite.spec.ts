@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { spawnSync } from 'node:child_process';
+import fs from 'node:fs';
 import { SUITES, SUITE_NAMES, FIXED_ENV, buildInvocation, checkQaGuard } from '../../scripts/ci/suites.mjs';
 
 // Unit level: what each Jenkins pipeline runs and the QA-only guard (docs/architecture/local-jenkins.md). No browser, no network.
@@ -25,7 +26,8 @@ test.describe('ci run-suite @unit', () => {
       expect(inv.command).toBe('npx');
       expect(inv.args.slice(0, 2)).toEqual(['playwright', 'test']);
       expect(inv.args).toEqual(expect.arrayContaining(['--project=chromium', '--workers=1', '--retries=0']));
-      expect(inv.env).toEqual(name === 'perf-prod' ? { ...FIXED_ENV, PORT: '3101', PERF_PRODUCTION: '1', PERF_SCALE: '0.4' } : FIXED_ENV);
+      const extra: Record<string, Record<string, string>> = { 'perf-prod': { PORT: '3101', PERF_PRODUCTION: '1', PERF_SCALE: '0.4' }, unit: { PW_NO_WEBSERVER: '1' } };
+      expect(inv.env).toEqual({ ...FIXED_ENV, ...(extra[name] ?? {}) });
     }
     expect(FIXED_ENV.PORT).toBe('3100');
     const reg = buildInvocation('regression').args;
@@ -71,5 +73,12 @@ test.describe('ci run-suite @unit', () => {
     expect(refused.stdout).not.toContain('command:');
     expect(run([], {}).status).toBe(2);
     expect(run(['nonsense'], {}).status).toBe(2);
+  });
+
+  test('[CI-UNIT-008] the unit suite starts no dev server (the config honours PW_NO_WEBSERVER), the other suites keep it', () => {
+    expect(buildInvocation('unit').env.PW_NO_WEBSERVER).toBe('1');
+    for (const name of SUITE_NAMES.filter((n) => n !== 'unit')) expect(buildInvocation(name).env.PW_NO_WEBSERVER).toBeUndefined();
+    const cfg = fs.readFileSync('playwright.config.ts', 'utf8');
+    expect(cfg).toMatch(/webServer: \(PROD_URL \|\| process\.env\.PW_NO_WEBSERVER === '1'\) \? undefined/);
   });
 });

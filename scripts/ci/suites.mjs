@@ -9,7 +9,8 @@ const COMMON = ["--project=chromium", "--workers=1", "--retries=0"];
 const QA_PATHS = ["tests/unit", "tests/api", "tests/db", "tests/ui"];
 
 export const SUITES = Object.freeze({
-  unit:       { args: ["tests/unit", ...COMMON], usesDatabase: false },
+  // no dev server: the unit specs are pure, and a server cannot start in the unit job (it has no Clerk keys)
+  unit:       { args: ["tests/unit", ...COMMON], usesDatabase: false, env: { PW_NO_WEBSERVER: "1" } },
   api:        { args: ["tests/api", ...COMMON], usesDatabase: true },
   db:         { args: ["tests/db", ...COMMON], usesDatabase: true },
   ui:         { args: ["tests/ui", ...COMMON], usesDatabase: true },
