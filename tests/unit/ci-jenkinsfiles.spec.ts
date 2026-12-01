@@ -54,4 +54,14 @@ test.describe('ci jenkinsfiles @unit', () => {
     const plugins = read('jenkins/plugins.txt').split('\n').filter(l => l.trim() && !l.startsWith('#')).map(l => l.trim());
     for (const need of ['workflow-aggregator', 'git', 'credentials-binding', 'junit', 'lockable-resources', 'timestamper', 'ansicolor']) expect(plugins).toContain(need);
   });
+
+  test('[CI-UNIT-015] pipelines that start the app give it the QA free-coupon users (api, ui, regression) and a mock OpenAI key (also perf); no real value is committed', () => {
+    for (const job of ['api', 'ui', 'regression']) {
+      const f = read(`jenkins/Jenkinsfile.${job}`);
+      expect(f).toContain("credentialsId: 'qa-free-coupon-users', variable: 'NEXT_PUBLIC_QA_FREE_COUPON_USERS'");
+      expect(f).toContain("OPENAI_API_KEY = 'qa-mock-not-a-real-key'");
+    }
+    expect(read('jenkins/Jenkinsfile.perf')).toContain("OPENAI_API_KEY = 'qa-mock-not-a-real-key'");
+    for (const job of JOBS) expect(read(`jenkins/Jenkinsfile.${job}`)).not.toMatch(/user_[A-Za-z0-9]{20,}/);
+  });
 });
