@@ -394,9 +394,10 @@ Full text: `docs/architecture/exam-switch.md`. Owner decision: exam marking move
 - [x] SCP-126 review window after Submit lists every step: PR #144 merged 2026-11-28, owner confirmed on production (Done)
 
 ## 2026-11-30 Local Jenkins for the test pipelines (APPROVED 2026-11-30)
-Full text: `docs/architecture/local-jenkins.md`. Six pipelines (unit, api, db, ui, regression, performance) on a local Jenkins, QA database only, one at a time; nothing installed yet.
+Full text: `docs/architecture/local-jenkins.md`. Six pipelines (unit, api, db, ui, regression, performance) on a local Jenkins, QA database only, one at a time; installed 2026-11-30 (Homebrew `jenkins-lts`, 127.0.0.1:8080, data in `~/.jenkins`).
 - [x] Owner approved the Blueprint: Homebrew, existing QA project, manual + nightly, budget specs now and k6 later
 - [x] Slice 1 runner and guard with unit tests (CI-UNIT-001..007)
 - [x] Slice 2 Jenkinsfiles, plugin list, JUnit reporter, runbook (built, waiting for the owner's review; CI-UNIT-010..014)
-- [ ] Slice 3 install and first runs (with the owner)
+- [x] Slice 3 install and first runs (2026-12-01, SCP-127): Jenkins installed, 6 jobs and 11 QA credentials created, every job run once on the QA database (PORTAL_MODE=files). unit 380 passed; db 29 passed (16 manual); perf 31 passed (4 skipped); api 228 passed, 2 failed; ui 584 passed, 3 failed; regression 1048 passed, 5 failed (1.4 h). Open and not pipeline bugs: AAPI-EXM-009 (exam row in QA, owner decision), ADMUI-CUR-012 (fails locally too), LRN5B-BND-001 (page never idle), PUB-LAND-006 (SCP-57); LRN-EXT-007 is flaky. Fixes on the way: #148, #149, #150, #151, #152. Not yet run with PORTAL_MODE=database.
+- [ ] Slice 4 (optional): k6 load tests (needs its own install approval) and the Allure plugin
 
