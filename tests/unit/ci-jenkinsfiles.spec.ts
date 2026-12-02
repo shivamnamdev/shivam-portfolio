@@ -61,6 +61,8 @@ test.describe('ci jenkinsfiles @unit', () => {
       expect(f).toContain("credentialsId: 'qa-free-coupon-users', variable: 'NEXT_PUBLIC_QA_FREE_COUPON_USERS'");
       expect(f).toContain("OPENAI_API_KEY = 'qa-mock-not-a-real-key'");
     }
+    // SCP-129: the curriculum editor reads YouTube details only with a non-empty public key (ADMUI-CUR-012); the specs mock the call
+    for (const job of ['ui', 'regression']) expect(read(`jenkins/Jenkinsfile.${job}`)).toContain("NEXT_PUBLIC_YOUTUBE_API_KEY = 'qa-mock-not-a-real-key'");
     expect(read('jenkins/Jenkinsfile.perf')).toContain("OPENAI_API_KEY = 'qa-mock-not-a-real-key'");
     for (const job of JOBS) expect(read(`jenkins/Jenkinsfile.${job}`)).not.toMatch(/user_[A-Za-z0-9]{20,}/);
   });

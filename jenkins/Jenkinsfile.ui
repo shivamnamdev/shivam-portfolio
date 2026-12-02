@@ -13,6 +13,8 @@ pipeline {
     PATH = "/opt/homebrew/bin:/usr/local/bin:${env.PATH}"
     // The AI tutor route builds an OpenAI client when it loads and throws without a key (it is a mock, no call is made). Not a secret.
     OPENAI_API_KEY = 'qa-mock-not-a-real-key'
+    // The admin curriculum editor shows YouTube details only when this public key is not empty; the specs answer the YouTube call themselves (SCP-129). Not a secret.
+    NEXT_PUBLIC_YOUTUBE_API_KEY = 'qa-mock-not-a-real-key'
   }
   parameters {
     choice(name: 'PORTAL_MODE', choices: ['files', 'database'], description: 'files: the PORTAL_* flags are not set (the default of the code). database: all four are set to database.')
