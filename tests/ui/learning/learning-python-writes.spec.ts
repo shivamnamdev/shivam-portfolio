@@ -406,6 +406,9 @@ test.describe('PRD07 Python course: progress, Q&A and lab (writes)', () => {
 
       test('[LRN-EXT-007] the session ends mid-lesson: Mark Complete does not lose what is on screen', async ({ page, context }) => {
         await openCourse(page, S2, SLUG);
+        // "Mid-lesson": the lesson must be on screen before the session ends. openCourse returns at "Course Content", before the
+        // lesson data has loaded; clearing the cookies then could stop the lesson (and its button) from ever loading (SCP-131).
+        await expect(markButton(page)).toBeVisible({ timeout: 30000 });
         await context.clearCookies();
         await markButton(page).click();
         // Either sign-in is requested or the app keeps the page; the lesson, sidebar and tabs must stay on screen either way.
