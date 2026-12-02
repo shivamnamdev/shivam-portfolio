@@ -4,7 +4,7 @@
 //   node scripts/ci/run-suite.mjs <unit|api|db|ui|regression|perf|perf-prod> [--dry-run]
 // Exit codes: the Playwright exit code; 1 the QA guard refused (nothing was run); 2 bad usage. Never prints a key or a URL.
 import { spawnSync } from "node:child_process";
-import { SUITE_NAMES, buildInvocation, checkQaGuard } from "./suites.mjs";
+import { SUITE_NAMES, buildInvocation, checkQaGuard, keepAwake } from "./suites.mjs";
 
 const args = process.argv.slice(2);
 const dry = args.includes("--dry-run");
@@ -16,7 +16,7 @@ if (!suite || !SUITE_NAMES.includes(suite)) {
 const guard = checkQaGuard(suite, process.env);
 if (!guard.ok) { console.error(`Refused: ${guard.reason}.`); process.exit(1); }
 
-const { command, args: cmdArgs, env } = buildInvocation(suite);
+const { command, args: cmdArgs, env } = keepAwake(buildInvocation(suite));
 console.log(`suite: ${suite}\nnode: ${process.version}\ncommand: ${command} ${cmdArgs.join(" ")}\nfixed env: ${Object.keys(env).join(", ")}`);
 if (dry) process.exit(0);
 const r = spawnSync(command, cmdArgs, { stdio: "inherit", env: { ...process.env, ...env } });

@@ -58,7 +58,7 @@ No change to `package.json` or the lock file. Playwright browsers are already in
 | Risk | Mitigation |
 |---|---|
 | Pipelines write to the same QA database the owner uses on localhost | runs are serialised by the lock; test data uses the `qa-` prefixes and the existing cleanups; the owner should not do manual QA work during a run |
-| The Mac sleeps during the nightly run | start the job manually, or later run `caffeinate` for the window; a missed night is not an error |
+| The Mac sleeps during the nightly run | `scripts/ci/run-suite.mjs` wraps the run in `caffeinate -dims` on macOS (SCP-130: a display sleep mid-run gave `net::ERR_NETWORK_IO_SUSPENDED`); a Mac that is asleep before the run starts still misses a night, which is not an error |
 | A full regression takes a long time and uses the machine | nightly slot, one worker, the owner can abort the build |
 | Node on this Mac (26) differs from CI (24) | the runner prints both versions; a mismatch is reported, not hidden |
 | Secrets typed into Jenkins by hand | the runbook lists the exact variable names; masked in logs |

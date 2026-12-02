@@ -43,3 +43,10 @@ export function buildInvocation(suite) {
   if (!s) throw new Error(`unknown suite "${suite}". Known: ${SUITE_NAMES.join(", ")}`);
   return { command: "npx", args: ["playwright", "test", ...s.args], env: { ...FIXED_ENV, ...(s.env ?? {}) } };
 }
+
+// On macOS the machine must not sleep or turn its display off during a run: Chromium then fails with net::ERR_NETWORK_IO_SUSPENDED (SCP-130).
+// `caffeinate -dims` holds the display, idle, disk and system sleep assertions for as long as the wrapped command runs.
+export function keepAwake(invocation, platform = process.platform) {
+  if (platform !== "darwin") return invocation;
+  return { ...invocation, command: "caffeinate", args: ["-dims", invocation.command, ...invocation.args] };
+}
