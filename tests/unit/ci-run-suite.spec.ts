@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
-import { SUITES, SUITE_NAMES, FIXED_ENV, buildInvocation, checkQaGuard } from '../../scripts/ci/suites.mjs';
+import { SUITES, SUITE_NAMES, FIXED_ENV, buildInvocation, checkQaGuard, keepAwake } from '../../scripts/ci/suites.mjs';
 
 // Unit level: what each Jenkins pipeline runs and the QA-only guard (docs/architecture/local-jenkins.md). No browser, no network.
 const QA = 'https://qa-project.supabase.co';
@@ -82,5 +82,17 @@ test.describe('ci run-suite @unit', () => {
     for (const name of SUITE_NAMES.filter((n) => n !== 'unit' && n !== 'perf-prod')) expect(buildInvocation(name).env.PW_NO_WEBSERVER).toBeUndefined();
     const cfg = fs.readFileSync('playwright.config.ts', 'utf8');
     expect(cfg).toMatch(/webServer: \(PROD_URL \|\| process\.env\.PW_NO_WEBSERVER === '1'\) \? undefined/);
+  });
+
+  test('[CI-UNIT-016] on macOS the run is wrapped in caffeinate -dims so a sleeping display cannot suspend the browser network (SCP-130); other systems run the command unchanged', () => {
+    const base = buildInvocation('ui');
+    const mac = keepAwake(base, 'darwin');
+    expect(mac.command).toBe('caffeinate');
+    expect(mac.args.slice(0, 2)).toEqual(['-dims', 'npx']);
+    expect(mac.args.slice(2)).toEqual(base.args);
+    expect(mac.env).toEqual(base.env);
+    expect(keepAwake(base, 'linux')).toEqual(base);
+    expect(keepAwake(base, 'win32')).toEqual(base);
+    expect(run(['ui', '--dry-run'], env()).stdout).toContain(process.platform === 'darwin' ? 'command: caffeinate -dims npx playwright test' : 'command: npx playwright test');
   });
 });
