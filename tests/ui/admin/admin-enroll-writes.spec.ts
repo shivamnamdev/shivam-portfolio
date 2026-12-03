@@ -28,8 +28,7 @@ test.describe('PRD08 real enrolments reach the admin portal', () => {
   test.describe.configure({ mode: 'default' });
   test.setTimeout(120000);
   test.describe('@regression', () => {
-    test.beforeEach(() => { requireSeed(); requireFixture(); });
-    test.afterEach(async () => {
+    async function cleanUp() {
       for (const email of [U1, EMAIL.admin]) {
         await revokeTestEnrolment(email, FIXTURE).catch(() => {});
         for (const like of ['Backdoor access granted to', 'New Free Enrollment', 'New Paid Enrollment']) await adminDb().from('admin_activity_log').delete().eq('user_email', email).like('message', `%${like}%`);
@@ -37,7 +36,10 @@ test.describe('PRD08 real enrolments reach the admin portal', () => {
       const uid = await clerkUserId(U1);
       await adminDb().from('video_progress').delete().eq('user_id', uid).eq('course_slug', FIXTURE);
       await adminDb().from('assignment_progress').delete().eq('user_id', uid).eq('course_slug', FIXTURE);
-    });
+    }
+    // Clean before as well as after (SCP-134): a run that stopped before its afterEach leaves an entry for edu, and the count below would see it.
+    test.beforeEach(async () => { requireSeed(); requireFixture(); await cleanUp(); });
+    test.afterEach(cleanUp);
 
     async function expectOnEnrolmentsScreen(page: import('@playwright/test').Page, coupon: string) {
       await page.goto('/admin/enrolments');
@@ -60,7 +62,7 @@ test.describe('PRD08 real enrolments reach the admin portal', () => {
       await expect(ui.successModal(learner)).toBeVisible();
       await ctx.close();
       await expectOnEnrolmentsScreen(page, 'QA100');
-      expect((await logs(U1, 'New Free Enrollment')).length).toBe(1);   // the activity entry
+      expect((await logs(U1, `New Free Enrollment (Coupon: QA100): ${FIXTURE}`)).length).toBe(1);   // the activity entry of this enrolment only (SCP-134)
     });
 
     test('[ADM-E2E-003] a paid purchase appears on the Enrolments screen with the coupon used', async ({ page, browser }) => {
