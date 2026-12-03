@@ -16,6 +16,10 @@ const MARKERS: Array<[string, string]> = [
 
 async function collect(page: Page, paths: string[]) {
   const scripts = new Map<string, string>(); const documents = new Map<string, string>();
+  const open = new Set<string>();
+  page.on('request', (r) => { open.add(r.url()); });
+  page.on('requestfinished', (r) => { open.delete(r.url()); });
+  page.on('requestfailed', (r) => { open.delete(r.url()); });
   page.on('response', async (res) => {
     const url = res.url();
     try {
@@ -23,7 +27,13 @@ async function collect(page: Page, paths: string[]) {
     } catch { /* a response that was cancelled while navigating */ }
   });
   for (const p of paths) {
-    await page.goto(p, { waitUntil: 'networkidle' });
+    // SCP-130: the lesson page embeds a YouTube player, downloads Python from a CDN and pings Clerk and /api/track-time, so the network is
+    // not always quiet; waiting for 'networkidle' without a limit timed out after 4 minutes in Jenkins with the page fully shown.
+    // Wait for 'load', then for quiet for at most 15 s; the "Access Denied" check below still proves the lesson page chunk was read.
+    await page.goto(p, { waitUntil: 'load' });
+    await page.waitForLoadState('networkidle', { timeout: 15_000 }).catch(() => {
+      console.log(`[LRN5B-BND] ${p}: network not quiet after 15 s, still open: ${[...open].map((u) => { const x = new URL(u); return x.host + x.pathname; }).join(', ')}`);
+    });
     await page.waitForTimeout(1500);   // lazy chunks
     // the HTML the server sends first (with the inline payload for client components), not the page after it has loaded its own lessons
     documents.set(p, await (await page.context().request.get(p)).text());
