@@ -235,8 +235,11 @@ export default function CoursePlayerPage(props: { params: Promise<{ slug: string
       setIsPyodideLoading(false);
       return;
     }
-    const loadPyodideScript = async () => {
-      if ((window as any).loadPyodide) return;
+    // Python is loaded once per tab and kept on window as a promise: a lesson page opened again through in-app links
+    // reuses it instead of finding window.loadPyodide already set and never getting Python (SCP-133).
+    const w = window as any;
+    if (!w.__shivamPyodideReady) {
+      w.__shivamPyodideReady = new Promise((resolve, reject) => {
       const script = document.createElement("script");
       script.src = "https://cdn.jsdelivr.net/pyodide/v0.25.0/full/pyodide.js";
       script.onload = async () => {
@@ -261,13 +264,23 @@ export default function CoursePlayerPage(props: { params: Promise<{ slug: string
               except Exception as e:
                   return "[]"
                     `);
-          setPyodide(py);
-          setIsPyodideLoading(false);
-        } catch (err) { console.error("Failed to load Pyodide or Jedi:", err); }
+          resolve(py);
+        } catch (err) { reject(err); }
       };
+      script.onerror = (err) => reject(err);
       document.body.appendChild(script);
-    };
-    loadPyodideScript();
+      });
+    }
+    let cancelled = false;
+    w.__shivamPyodideReady.then((py: any) => {
+      if (cancelled) return;
+      setPyodide(py);
+      setIsPyodideLoading(false);
+    }).catch((err: unknown) => {
+      console.error("Failed to load Pyodide or Jedi:", err);
+      w.__shivamPyodideReady = undefined;   // the next visit tries again
+    });
+    return () => { cancelled = true; };
   }, [isGitLab]);
 
   useEffect(() => {

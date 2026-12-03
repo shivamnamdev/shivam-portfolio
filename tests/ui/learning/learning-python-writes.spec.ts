@@ -368,6 +368,27 @@ test.describe('PRD07 Python course: progress, Q&A and lab (writes)', () => {
         await expect(page.locator('.suggest-widget').getByText('print').first()).toBeVisible({ timeout: 10000 });
       });
 
+      test('[LRN-PY-023] Python works again when the lab is opened a second time in the same tab through in-app links (SCP-133)', async ({ page }) => {
+        test.setTimeout(180_000);
+        await toLab(page);
+        await page.evaluate(() => { (window as any).__qaSameDocument = true; });   // lost on a full reload, kept by in-app navigation
+        await page.getByRole('link', { name: /Back/ }).first().click();
+        await expect(page).toHaveURL(/\/learning$/);
+        await page.getByRole('button', { name: /View Recordings/ }).first().click();
+        await expect(page).toHaveURL(new RegExp(`/learning/${SLUG}$`));
+        await expect(page.getByText('Course Content')).toBeVisible({ timeout: 40000 });
+        expect(await page.evaluate(() => (window as any).__qaSameDocument), 'the test must not have reloaded the page').toBe(true);
+        await tab(page, /Practice/).click();
+        await labReady(page);
+        await setCode(page, "print('second visit')");
+        await runButton(page).click();
+        await expect(terminal(page)).toContainText('second visit', { timeout: 30000 });
+        await setCode(page, '');
+        await page.locator('.monaco-editor').first().click();
+        await page.keyboard.type('pri');
+        await expect(page.locator('.suggest-widget').getByText('print').first()).toBeVisible({ timeout: 10000 });
+      });
+
       test('[LRN-PY-022] autocomplete works when Python finishes loading after the editor has opened (SCP-132)', async ({ page }) => {
         // Hold back pyodide.js so the editor always mounts first: the order a learner on a slow connection gets.
         await page.route(/cdn\.jsdelivr\.net\/pyodide\/.*\/pyodide\.js$/, async (r) => { await new Promise((s) => setTimeout(s, 8000)); await r.continue(); });
