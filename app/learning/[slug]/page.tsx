@@ -194,6 +194,10 @@ export default function CoursePlayerPage(props: { params: Promise<{ slug: string
 
   const [pyodide, setPyodide] = useState<any>(null);
   const [isPyodideLoading, setIsPyodideLoading] = useState(true);
+  // The completion provider is registered once, when the editor mounts, and often before Python has loaded: it must read
+  // the current Pyodide through this ref, not the value its closure saw at mount time (SCP-132).
+  const pyodideRef = useRef<any>(null);
+  pyodideRef.current = pyodide;
 
   // The title and whether a live class exists come from the server with the lessons (the live link itself never reaches this page).
   const [courseDetails, setCourseDetails] = useState<{ title: string; hasLiveLink: boolean } | null>(null);
@@ -1441,6 +1445,8 @@ sys.settrace(_trace_calls)
   const handleEditorMount = (editor: any, monaco: any) => {
     if (!editor || !monaco) return;
 
+    // Point the shared provider at this page's Pyodide on every mount (the provider outlives a page that is left and opened again).
+    (monaco as any).__shivam_get_pyodide = () => pyodideRef.current;
     const editorKey = '__shivam_python_autocomplete_registered__';
     if ((monaco as any)[editorKey]) return;
     (monaco as any)[editorKey] = true;
@@ -1453,6 +1459,7 @@ sys.settrace(_trace_calls)
     monaco.languages.registerCompletionItemProvider('python', {
       triggerCharacters: ['.'],
       provideCompletionItems: async (model: any, position: any) => {
+        const pyodide = (monaco as any).__shivam_get_pyodide?.();
         if (!pyodide) return { suggestions: [] };
 
         const codeContent = model.getValue();
