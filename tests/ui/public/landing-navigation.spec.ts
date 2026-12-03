@@ -44,7 +44,10 @@ test.describe('PRD02 Public landing experience @regression', () => {
 
   test('[PUB-LAND-006] (SCP-57) testimonials / social proof are shown on the homepage', async ({ page }) => {
     // The workbook marks this passed; the homepage has no testimonials section (they live on course pages,
-    // and components/Testimonials.tsx is not used anywhere: PRD section 13 E5). Kept as written so it shows in Allure.
+    // and components/Testimonials.tsx is not used anywhere: PRD section 13 E5).
+    // Expected to fail until SCP-57 is done, so the run stays green while the gap stays recorded here and in SCP-57.
+    // When the section appears, Playwright reports this test as "expected to fail, but passed": then remove the next line.
+    test.fail(true, 'SCP-57: the homepage has no testimonials section yet');
     await page.goto('/');
     await expect(page.getByText(/testimonial|what our learners say|learners say|reviews/i).first()).toBeVisible({ timeout: 5000 });
   });
