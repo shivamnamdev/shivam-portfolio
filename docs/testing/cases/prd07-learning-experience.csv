@@ -53,6 +53,7 @@ LRN-PY-017,Python Lab,Autocomplete suggests built-ins,PY-001,1. Type 'pri' and w
 LRN-PY-018,Python Lab,Visualize tab,PY-002,1. Open Visualize,Step-through of the code is shown,P2,
 LRN-PY-019,Python Lab,Submit with an empty editor,Empty main.py,1. Click Submit,Handled with feedback; no crash,P1,
 LRN-PY-020,Python Lab,Double click on Submit saves once,PY-002,1. Double-click Submit,One row,P1,
+LRN-PY-022,Python Lab,Autocomplete works when Python loads after the editor (SCP-132),Slow pyodide.js,1. Open Practice before Python is ready 2. Wait for Run 3. Type 'pri',Suggestion list shows print,P1,
 LRN-GIT-001,Git Lab,Instructions and terminal load,S1; LG lesson,1. Open Practice,Instructions listed; terminal prompt ready,P0,
 LRN-GIT-002,Git Lab,git status,GIT-001,1. Type git status,Simulator status text,P0,
 LRN-GIT-003,Git Lab,git add and git commit,GIT-001,1. git add <file> 2. git commit -m 'msg',Commit confirmation; graph shows the commit,P0,
