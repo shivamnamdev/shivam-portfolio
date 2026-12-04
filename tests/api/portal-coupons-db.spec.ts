@@ -83,6 +83,9 @@ test.describe('Prices and coupons from the portal, PORTAL_COUPONS=database @regr
   });
 
   test('[PCP-DB-003] the check route: an open code, an unknown code, an old file code (no longer valid), a switched-off code, a visitor', async ({ request }) => {
+    // Expected failure until SCP-137 is decided: BIRTHDAY20 was created in the QA coupons table on 2026-12-03, so the "old file code" check below gets 200.
+    // When it passes, Playwright reports "expected to fail, but passed": then remove the next line.
+    test.fail(true, 'SCP-137: BIRTHDAY20 exists in the QA coupons table, against the "old file codes are not imported" decision');
     await mk('QAPCP-OPEN', {});
     const ok = await check(edu, SINGLE, 'qapcp-open');   // codes are case-insensitive
     expect(ok.status(), await ok.text()).toBe(200);
