@@ -1,6 +1,9 @@
 // data/testimonials.ts
 
-export const testimonials =[
+// headline (the result the learner got) and batch are optional; the home page shows them when present. Real learners only.
+export type Testimonial = { name: string; role: string; text: string; headline?: string; batch?: string };
+
+export const testimonials: Testimonial[] = [
   {
     name: "Dharavi Tyagi",
     role: "Computer Science Student",
