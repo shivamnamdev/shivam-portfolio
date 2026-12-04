@@ -413,7 +413,8 @@ North Star: a visitor to `/` understands who the cohorts are for, trusts the pro
 - [x] Step 3 wireframe approved by the owner (section order kept as drawn)
 - [ ] Step 4 content from the owner: real numbers, testimonials with outcomes, permission for any logos
 - [x] Step 5a admin-only preview `/preview/home` (guard: `app/preview/layout.tsx`): `lib/homeCohorts.ts` + HOME-UNIT-001..008, sections in `components/home/`, copy in `data/homePage.ts`, `FAQ` takes optional `items`; UI specs HOMEPRV-UI-001..003; public `/` unchanged
-- [ ] Step 5b owner reviews the preview; content from step 4 filled in (stat row stays out until real numbers exist)
+- [x] Step 5b owner review 2026-12-03: "doesn't look that impressive"; owner chose the "personal and bold" direction (photo-led hero, proof strip, varied section styles, one shared heading style, light motion). Rebuilt on branch feat/SCP-136-home-redesign-bold: photo hero with optional intro video (`lib/homeVideo.ts`, HOMEVID-UNIT-001..003), before/after rows, timeline, featured testimonial, home instructor section, product views, two-column FAQ. Proof numbers are only those already on the site (InstructorStory)
+- [ ] Step 5b-2 owner content: intro video link (`data/homePage.ts` videoUrl), more testimonials with results, real lab screenshots to replace the drawn product views
 - [ ] Step 5c swap `/` to the new page: update PUB-LAND-001..009 in the same change (PUB-LAND-006 then passes), menu button "See open cohorts", PR
 
 ## 2026-12-03 Jenkins run summary and Allure report (SCP-135, branch feat/SCP-135-jenkins-run-summary-allure) — APPROVED 2026-12-03
