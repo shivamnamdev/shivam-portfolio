@@ -174,6 +174,9 @@ test.describe('PRD04/05 real flows against the QA database', () => {
     });
 
     test('[CHK-PAY-006][CHK-PAY-007][CHK-IDEM-003][CHK-IDEM-005][CHK-PAY-011][CHK-E2E-001][CHK-E2E-010][CHK-POST-005][CHK-POST-008][CHK-FAIL-009] a verified INR payment creates one enrolment and one log entry, repeating verification adds nothing, another account cannot claim the order, and the course shows on the dashboard', async ({ page, browser }) => {
+      // SCP-139: order, two verifications, a second account signing in, the dashboard and the lesson page take about 20 s; the default 30 s cut a slow run short
+      // while the lesson page was already loading (the last wait alone may take 40 s).
+      test.setTimeout(120_000);
       await openFixture(page, USER);
       const { order } = await createOrder(page, { courseId: SLUG, currency: 'INR' });
       const first = await verify(page, order.id);
