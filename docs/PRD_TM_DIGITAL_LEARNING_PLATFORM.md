@@ -749,7 +749,7 @@ All findings below were verified by reading the source. Severity: 🔴 High · �
 | E2 | Playwright specs are stale (see §12), so CI does not protect the funnel | Update the fixtures to read from `data/courses.ts`; add the regression matrix |
 | E3 | Clerk v4 `authMiddleware` is deprecated in newer Clerk SDKs | Plan a migration to `clerkMiddleware` |
 | E4 | `app/learning/[slug]/page.tsx` is ~2,000 lines in one client component | Split into player, lab, git-sim, exam and Q&A components plus hooks |
-| E5 | 16 components are not imported anywhere (e.g. `Hero`, `Pricing`, `Testimonials`, `LeadMagnet`, `UrgencyBanner`, `SplashScreen`) | Remove them or wire them in; note the README mentions the lead-magnet form, but that component is currently unused |
+| E5 | 16 components are not imported anywhere (e.g. `Hero`, `Pricing`, `Testimonials`, `LeadMagnet`, `UrgencyBanner`, `SplashScreen`) | Remove them or wire them in; note the README mentions the lead-magnet form, but that component is currently unused. 2026-12-04 (SCP-136): the home page now shows testimonials through `components/home/HomeTestimonials.tsx` (data from `data/testimonials.ts`); `components/Testimonials.tsx` itself is still unused |
 | E6 | `/api/generate-certificate` (server, pdf-lib) duplicates the client jsPDF certificate and is unused | Pick one generator; the server version is preferable for verifiable IDs |
 | E7 | The `agents/` git submodule (a third-party skills catalogue) is unrelated to the product | Keep it out of the deploy bundle; document why it is there |
 | E8 | `docs/FEATURES.md` and `docs/DATABASE.md` are partly outdated (e.g. "no coupons", "no auto-grading") | Treat this PRD as the source of truth, or update those docs |
