@@ -424,3 +424,22 @@ Owner: "approve A+B, CSP a". Nothing new installed.
 - [ ] B. Clean `allure-results` before each run; `npx allure generate`; archive and publish "Allure Report" (HTML Publisher)
 - [ ] CSP: `jenkins/init.groovy.d/` script relaxes `hudson.model.DirectoryBrowserSupport.CSP` (127.0.0.1-only Jenkins); copied to `~/.jenkins/init.groovy.d/` and applied once through the script console
 - [ ] Docs: local-jenkins.md, runbook, CHANGELOG, CONSTITUTION log; one run of each changed job
+
+## 2026-12-04 Home page: platform vision and recorded-first (SCP-138, branch feat/SCP-138-home-vision) — wireframe draft 2 APPROVED 2026-12-04
+
+North Star: a visitor who thinks "I'm not good at tech" sees a path for themselves on the home page and starts a course. Wireframe: https://claude.ai/artifact/XcUEBQciJ3PPB8heqByyXN (draft 2). Owner will send granular course and path details later; until then the defaults below hold.
+
+Defaults chosen for the open questions (owner to confirm or change later): hero line A; main button "Start learning"; "Tell me when it opens" = WhatsApp message (no table); doubt sessions named without a frequency, place or audience; paths "Available" only where a course exists today (Programming with Python, Git), the rest "Coming next"; the top menu is not changed.
+
+Data shapes (`data/homePage.ts`, `lib/homeCohorts.ts`, `lib/homeLinks.ts`):
+- `homePaths: { id, title, topics, status: 'available' | 'next' }[]`
+- `homeJourney: { word: 'What' | 'How' | 'Why' | 'When', feel, text }[]`, `homeFears: { fear, answer }[]`
+- `pickHomeCohorts(courses, isHidden) -> { recorded, live, upcomingRecorded, upcomingLive, next }` (open recorded first; a missing format counts as live)
+- `whatsappLink(number, message) -> string | null` (digits only; null when no number)
+- `Testimonial.startedAs?: string`
+
+- [x] Step 1 Jira SCP-138, branch, this plan
+- [x] Step 2 data + lib with unit tests (HOME-UNIT-001..008 rewritten, HOMELINK-UNIT-001..004)
+- [x] Step 3 sections: hero, journey, paths, how every course works, courses (start today / live), learners, instructor, platform, FAQ, final call. Anchor `#cohorts` is now `#courses`
+- [x] Step 4 UI specs updated (PUB-LAND-001/003/004/005/006/007, HOME-UI-001..005); public suite 80 passed in Chromium (Firefox and WebKit are not installed locally). Screenshots in `.tmp/home-v2/`
+- [x] Found while taking screenshots: with "reduce motion" on, every home section stayed invisible (Reveal rendered a plain div in the browser but a motion div on the server, a hydration mismatch that kept opacity 0). Live since SCP-136. Fixed in `components/home/Reveal.tsx`; regression test HOME-UI-006 fails on the old code and passes on the fix

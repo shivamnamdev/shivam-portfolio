@@ -1,7 +1,7 @@
 import { homeInstructor } from '@/data/homePage';
 import Reveal from './Reveal';
 
-// Section 06: the instructor, in the same visual language as the rest of the page (the long InstructorStory stays on the course pages).
+// Section 07: the instructor, in the same visual language as the rest of the page (the long InstructorStory stays on the course pages).
 export default function HomeInstructor() {
   return (
     <section className="w-full pt-32" aria-labelledby="instructor">

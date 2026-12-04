@@ -2,12 +2,19 @@
 import { motion, useReducedMotion } from 'framer-motion';
 import type { ReactNode } from 'react';
 
-// One shared entrance for the home page sections: a short rise and fade, once. Off for visitors who ask for reduced motion.
+// One shared entrance for the home page sections: a short rise and fade, once. Instant for visitors who ask for reduced motion.
+// The element is the same on the server and in the browser either way: rendering a plain <div> for reduced motion made the browser
+// keep the server's hidden starting style (opacity 0), so those visitors saw an empty page (hydration mismatch, found 2026-12-04).
 export default function Reveal({ children, delay = 0, className }: { children: ReactNode; delay?: number; className?: string }) {
   const reduce = useReducedMotion();
-  if (reduce) return <div className={className}>{children}</div>;
   return (
-    <motion.div className={className} initial={{ opacity: 0, y: 24 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: '-80px' }} transition={{ duration: 0.6, delay, ease: [0.22, 1, 0.36, 1] }}>
+    <motion.div
+      className={className}
+      initial={{ opacity: 0, y: 24 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, margin: '-80px' }}
+      transition={reduce ? { duration: 0 } : { duration: 0.6, delay, ease: [0.22, 1, 0.36, 1] }}
+    >
       {children}
     </motion.div>
   );

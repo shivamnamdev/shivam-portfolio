@@ -3,11 +3,11 @@ import { CTA_ENROLL } from '@/components/ctaStyles';
 import { homeFit, homeHero, homeSteps } from '@/data/homePage';
 import Reveal, { SectionHeading } from './Reveal';
 
-// Section 03: the weekly loop as a timeline (a real sequence, hence the numbers), then who it is for.
+// Section 04: the steps of every course as a timeline (a real sequence, hence the numbers), then who it is for. Recorded first (SCP-138).
 export default function HowItWorks() {
   return (
     <section className="w-full pt-32" aria-labelledby="how-it-works">
-      <SectionHeading eyebrow="How a cohort works" id="how-it-works" title="Every week runs the same loop." />
+      <SectionHeading eyebrow="How every course works" id="how-it-works" title="Watch, practise, ask, finish." />
 
       <ol className="relative grid grid-cols-1 lg:grid-cols-5 gap-10 lg:gap-6 mb-24">
         <span aria-hidden className="hidden lg:block absolute top-6 left-6 right-6 h-px bg-gradient-to-r from-amber-500 via-amber-500/40 to-amber-500/10" />
@@ -41,7 +41,7 @@ export default function HowItWorks() {
               <li key={t} className="flex gap-3 text-lg text-stone-400"><span className="mt-1 w-6 h-6 shrink-0 rounded-full bg-white/5 text-stone-500 flex items-center justify-center"><Minus size={15} /></span>{t}</li>
             ))}
           </ul>
-          <a href="#cohorts" className={`mt-10 inline-flex items-center gap-2 px-7 py-4 rounded-full font-black ${CTA_ENROLL}`}>
+          <a href="#courses" className={`mt-10 inline-flex items-center gap-2 px-7 py-4 rounded-full font-black ${CTA_ENROLL}`}>
             {homeHero.primaryCta} <ArrowRight size={18} />
           </a>
         </div>
