@@ -167,6 +167,9 @@ test.describe('AAPI exam switch @regression', () => {
   });
 
   test('[AAPI-EXM-009] learners are graded with the published choice only: before publishing the course has no exam, after publishing it is graded with the shared exam, removing the exam and publishing again ends it', async () => {
+    // Expected failure until SCP-128 is decided: QA holds a leftover exam_progress row of the admin for Python Batch 1, so the "not Python Batch 1" check finds 1 row.
+    // When it passes, Playwright reports "expected to fail, but passed": then remove the next line.
+    test.fail(true, 'SCP-128: a leftover exam_progress row of the admin for Python Batch 1 in QA');
     const db = adminDb();
     const adminId = await clerkUserId(EMAIL.admin);
     const reset = () => db.from('exam_progress').delete().eq('user_id', adminId).eq('course_slug', NO_GRADER);
