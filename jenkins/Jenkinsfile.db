@@ -17,7 +17,8 @@ pipeline {
   }
   stages {
     stage('Install') {
-      steps { sh 'node -v && npm -v && npm ci' }
+      // allure-results is cleaned so the Allure report covers this build only (SCP-135)
+      steps { sh 'node -v && npm -v && npm ci && rm -rf allure-results allure-report' }
     }
     stage('Run db') {
       steps {
@@ -49,6 +50,11 @@ pipeline {
     always {
       junit allowEmptyResults: true, testResults: 'test-results/junit.xml'
       archiveArtifacts artifacts: 'playwright-report/**, allure-results/**', allowEmptyArchive: true
+      // SCP-135: the Allure report and the Playwright report on the build page, then the run summary table at the end of the console.
+      sh 'npx allure generate allure-results -o allure-report --clean --report-name "shivam-db #${BUILD_NUMBER}" || true'
+      publishHTML(target: [reportName: 'Allure Report', reportDir: 'allure-report', reportFiles: 'index.html', keepAll: true, alwaysLinkToLastBuild: true, allowMissing: true])
+      publishHTML(target: [reportName: 'Playwright Report', reportDir: 'playwright-report', reportFiles: 'index.html', keepAll: true, alwaysLinkToLastBuild: true, allowMissing: true])
+      sh 'node scripts/ci/run-summary.mjs --suite db || true'
     }
   }
 }
