@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { ArrowUpRight } from 'lucide-react';
 import Reveal, { SectionHeading } from './Reveal';
 
-// Section 07: what learners use, drawn as small product views (illustrations of the real lab, Git practice and certificate).
+// Section 08: what learners use on every path, drawn as small product views (illustrations of the real lab, Git practice and certificate).
 // Real screenshots can replace the three panels once chosen.
 function LabPanel() {
   return (
@@ -47,7 +47,7 @@ function CertificatePanel() {
       <div className="h-full border border-amber-400/60 flex flex-col items-center justify-center text-center px-4">
         <p className="text-[10px] tracking-[0.25em] text-stone-400">CERTIFICATE OF COMPLETION</p>
         <p className="font-display text-xl font-bold text-amber-400 my-2">YOUR NAME</p>
-        <p className="text-[11px] text-stone-400">Python Live Session</p>
+        <p className="text-[11px] text-stone-400">Your course</p>
         <p className="mt-4 text-[10px] text-stone-500 border-t border-stone-600 pt-1">Shivam Namdev · Lead Instructor</p>
       </div>
     </div>
@@ -58,26 +58,26 @@ export default function PlatformTour() {
   const cell = 'rounded-3xl border border-white/10 bg-white/[0.03] p-6 md:p-8 flex flex-col gap-6';
   return (
     <section className="w-full pt-32" aria-labelledby="platform">
-      <SectionHeading eyebrow="Inside the platform" id="platform" title="Built for practice, not for watching." />
+      <SectionHeading eyebrow="Inside the platform" id="platform" title="Built for doing, not watching." />
       <Reveal className="rounded-3xl border border-white/10 bg-white/[0.03] p-6 md:p-10 grid grid-cols-1 lg:grid-cols-[0.8fr_1.4fr] gap-8 lg:gap-12 items-center mb-6">
         <div>
           <h3 className="font-display text-3xl md:text-4xl font-bold text-white mb-4 [text-wrap:balance]">Labs that run in your browser</h3>
-          <p className="text-lg text-stone-400">Write Python, press Run, and see each check pass or fail right away. Nothing to install, on any laptop.</p>
+          <p className="text-lg text-stone-400">Write the code, press Run, and see each check pass or fail right away. Nothing to install, on any laptop. Shown here with Python.</p>
         </div>
         <div className="min-w-0"><LabPanel /></div>
       </Reveal>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-10">
         <Reveal delay={0.08} className={cell}>
           <div>
-            <h3 className="text-xl font-bold text-white mb-2">Git you can try safely</h3>
-            <p className="text-stone-400">Commit, branch and merge in a simulator before touching a real project.</p>
+            <h3 className="text-xl font-bold text-white mb-2">Tools you can try safely</h3>
+            <p className="text-stone-400">Practise Git in a simulator: commit, branch and merge before touching a real project.</p>
           </div>
           <div className="rounded-2xl bg-[#0d1117] border border-white/5 p-4"><GitPanel /></div>
         </Reveal>
         <Reveal delay={0.16} className={cell}>
           <div>
-            <h3 className="text-xl font-bold text-white mb-2">Recordings and a certificate</h3>
-            <p className="text-stone-400">Rewatch every session, then earn your certificate when you complete the course.</p>
+            <h3 className="text-xl font-bold text-white mb-2">Replay lessons, earn a certificate</h3>
+            <p className="text-stone-400">Rewatch every lesson as often as you need, then earn your certificate when you complete the course.</p>
           </div>
           <div className="rounded-2xl bg-[#0d1117] border border-white/5 p-4 flex justify-center"><div className="w-full max-w-[300px]"><CertificatePanel /></div></div>
         </Reveal>

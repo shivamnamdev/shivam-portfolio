@@ -3,7 +3,7 @@ import { Plus } from 'lucide-react';
 import { homeFaq } from '@/data/homePage';
 import Reveal from './Reveal';
 
-// Section 08: questions people ask before paying. Native <details>, so it works without JavaScript and with the keyboard.
+// Section 09: questions people ask before paying. Native <details>, so it works without JavaScript and with the keyboard.
 export default function HomeFaq({ whatsappNumber }: { whatsappNumber: string }) {
   return (
     <section className="w-full pt-32" aria-labelledby="faq">
