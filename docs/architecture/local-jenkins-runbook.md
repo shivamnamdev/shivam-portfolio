@@ -46,7 +46,12 @@ New Item > **Pipeline** > name from the table > Pipeline > Definition **Pipeline
 Manage Jenkins > Lockable Resources > add a resource named `qa-database`. All jobs (except unit) take it, so only one runs at a time on the QA database.
 
 ## 6. First runs, in this order
-`shivam-unit`, `shivam-api`, `shivam-db`, `shivam-ui`, `shivam-perf`, `shivam-regression`. After each, check the job page: console log, "Test Result" trend (JUnit), archived `playwright-report/index.html`.
+`shivam-unit`, `shivam-api`, `shivam-db`, `shivam-ui`, `shivam-perf`, `shivam-regression`. After each, check the job page: console log (ends with the run summary), "Test Result" trend (JUnit), "Allure Report" and "Playwright Report" (section 6a).
+
+## 6a. Reports on the build page (SCP-135)
+- Every job ends its console with a **run summary**: totals (passed, failed, flaky, skipped, expected failures, did not run, duration), one row per test folder, each failed or flaky test with its file and first error line, and the 5 slowest tests. It is printed by `scripts/ci/run-summary.mjs` from `test-results/results.json` (a Playwright JSON report written only under Jenkins). `shivam-perf` prints two: one after the budget run, one after the production-build run.
+- **Allure Report** and **Playwright Report** links on each build page (HTML Publisher, kept per build). The Allure report is built with the `allure` package already in `package.json` (no Java, no Allure plugin). `allure-results` is deleted in the Install stage so a report covers one build only.
+- Jenkins blocks scripts in published HTML by default, so the reports would be blank. `jenkins/init.groovy.d/report-csp.groovy` relaxes that policy for this 127.0.0.1-only Jenkins (owner's choice, 2026-12-03): copy it to `~/.jenkins/init.groovy.d/`, it runs at every Jenkins start. To apply it without a restart, run its `System.setProperty(...)` line once in Manage Jenkins > Script Console. To undo: delete the file and restart Jenkins.
 
 ## 7. Rules
 - Do not do manual QA on the QA database (or run the dev server flows that write to it) while a job runs.

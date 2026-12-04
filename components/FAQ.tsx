@@ -11,7 +11,8 @@ const faqs =[
   { q: "How are my doubts resolved?", a: "During the live sessions, we have dedicated Q&A time. Plus, you will have access to a private group to ask questions anytime." }
 ];
 
-export default function FAQ() {
+// `items` lets a page show its own questions (the home page); without it, the course pages keep the questions above.
+export default function FAQ({ items = faqs }: { items?: { q: string; a: string }[] }) {
   const [openIndex, setOpenIndex] = useState<number | null>(null);
 
   return (
@@ -22,7 +23,7 @@ export default function FAQ() {
       </div>
 
       <div className="flex flex-col gap-4">
-        {faqs.map((faq, i) => {
+        {items.map((faq, i) => {
           const isActive = openIndex === i;
           return (
             <motion.div key={i} initial={{ opacity: 0, y: 10 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}>

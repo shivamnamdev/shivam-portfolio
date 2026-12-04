@@ -9,7 +9,7 @@ One local Jenkins on the owner's Mac that runs the repo's test suites as five na
 1. North star: above.
 2. Integrations: the **QA** Supabase project, Clerk (test instance), Razorpay test keys, as in `.github/workflows/playwright.yml`; `SUPABASE_SERVICE_ROLE_KEY` is also needed locally by the db specs. Keys are entered by the owner in Jenkins credentials; the agent never sees or writes them.
 3. Source of truth: the specs under `tests/` and the suite rules in `tests/README.md`; this plan for the Jenkins layout.
-4. Delivery payload: the Jenkins job page (console, JUnit trend, Playwright HTML report as an artifact, Allure when its plugin is added).
+4. Delivery payload: the Jenkins job page (console with a run summary table, JUnit trend, Allure and Playwright HTML reports per build; SCP-135, runbook section 6a).
 5. Behavioural rules (owner-visible): never run against production (`tests/prod` is excluded and a guard refuses a non-QA database); one pipeline at a time (specs share accounts and a fixed port); the owner's dev server on port 3000 is never touched (tests use 3100).
 
 ## 3. Pipelines
@@ -40,7 +40,7 @@ Common settings: `PORT=3100 E2E_SEED_PERSONAS=1 NEXT_PUBLIC_QA_FIXTURES=1`, `--w
 | Item | Why | Changes |
 |---|---|---|
 | Jenkins LTS, via Homebrew `brew install jenkins-lts` (Docker image is the alternative) | the server | Homebrew files, a user service; it brings its own supported Java (the Java 27 on this Mac is newer than Jenkins supports) |
-| Jenkins plugins: Pipeline, Git, Credentials Binding, JUnit, HTML Publisher, Lockable Resources, Timestamper, AnsiColor (Allure optional) | pipelines, results, locking | the Jenkins home folder only; the list is kept in `jenkins/plugins.txt` |
+| Jenkins plugins: Pipeline, Git, Credentials Binding, JUnit, HTML Publisher, Lockable Resources, Timestamper, AnsiColor (Allure report built with the npm package, no plugin) | pipelines, results, locking | the Jenkins home folder only; the list is kept in `jenkins/plugins.txt` |
 | k6 (`brew install k6`), **optional, later** | sustained-load performance | Homebrew only |
 
 No change to `package.json` or the lock file. Playwright browsers are already installed on this machine.
@@ -52,7 +52,7 @@ No change to `package.json` or the lock file. Playwright browsers are already in
 1. Runner and guard with unit tests, no Jenkins needed.
 2. The six Jenkinsfiles, plugin list, JUnit reporter, runbook.
 3. Install Jenkins and the plugins together with the owner, enter credentials, create the jobs, first green run of `unit`, then `api`, `db`, `ui`, `performance`, and last `regression`.
-4. Optional: k6 sustained load, Allure plugin, nightly schedule.
+4. Optional: k6 sustained load, nightly schedule. (Allure: done without a plugin in SCP-135.)
 
 ## 9. Risks
 | Risk | Mitigation |

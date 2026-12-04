@@ -7,5 +7,4 @@ htmlpublisher
 lockable-resources
 timestamper
 ansicolor
-# optional, only if you want Allure pages inside Jenkins:
-# allure-jenkins-plugin
+# The Allure report is built by the allure package in package.json and shown with htmlpublisher (SCP-135); the Allure plugin is not needed.

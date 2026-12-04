@@ -55,6 +55,25 @@ test.describe('ci jenkinsfiles @unit', () => {
     for (const need of ['workflow-aggregator', 'git', 'credentials-binding', 'junit', 'lockable-resources', 'timestamper', 'ansicolor']) expect(plugins).toContain(need);
   });
 
+  test('[CI-UNIT-022] every pipeline cleans the Allure results, publishes the Allure and Playwright reports and prints the run summary (SCP-135)', () => {
+    for (const job of JOBS) {
+      const f = read(`jenkins/Jenkinsfile.${job}`);
+      expect(f).toContain("npm ci && rm -rf allure-results allure-report");
+      expect(f).toContain('npx allure generate allure-results -o allure-report --clean');
+      expect(f).toContain("reportName: 'Allure Report', reportDir: 'allure-report'");
+      expect(f).toContain("reportName: 'Playwright Report', reportDir: 'playwright-report'");
+      expect(f).toContain(`node scripts/ci/run-summary.mjs --suite ${job === 'perf' ? 'perf-prod' : job} || true`);
+      const post = f.slice(f.indexOf('post {'));
+      expect(post.indexOf('run-summary.mjs')).toBeGreaterThan(post.indexOf('publishHTML'));   // the table is the last thing in the console
+    }
+    expect(read('jenkins/Jenkinsfile.perf')).toContain('node scripts/ci/run-summary.mjs --suite perf || true');   // perf-prod empties test-results
+    expect(read('jenkins/plugins.txt')).toMatch(/^htmlpublisher$/m);
+    const csp = read('jenkins/init.groovy.d/report-csp.groovy');
+    expect(csp).toContain('hudson.model.DirectoryBrowserSupport.CSP');
+    expect(csp).toContain("object-src 'none'");
+    expect(runbook).toContain('init.groovy.d/report-csp.groovy');
+  });
+
   test('[CI-UNIT-015] pipelines that start the app give it the QA free-coupon users (api, ui, regression) and a mock OpenAI key (also perf); no real value is committed', () => {
     for (const job of ['api', 'ui', 'regression']) {
       const f = read(`jenkins/Jenkinsfile.${job}`);

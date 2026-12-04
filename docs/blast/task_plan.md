@@ -401,3 +401,26 @@ Full text: `docs/architecture/local-jenkins.md`. Six pipelines (unit, api, db, u
 - [x] Slice 3 install and first runs (2026-12-01, SCP-127): Jenkins installed, 6 jobs and 11 QA credentials created, every job run once on the QA database (PORTAL_MODE=files). unit 380 passed; db 29 passed (16 manual); perf 31 passed (4 skipped); api 228 passed, 2 failed; ui 584 passed, 3 failed; regression 1048 passed, 5 failed (1.4 h). Open and not pipeline bugs: AAPI-EXM-009 (exam row in QA, owner decision), ADMUI-CUR-012 (fails locally too), LRN5B-BND-001 (page never idle), PUB-LAND-006 (SCP-57); LRN-EXT-007 is flaky. Fixes on the way: #148, #149, #150, #151, #152. Not yet run with PORTAL_MODE=database.
 - [ ] Slice 4 (optional): k6 load tests (needs its own install approval) and the Allure plugin
 
+
+## 2026-12-03 Home page redesign, UX first (branch feat/SCP-136-home-redesign, SCP-136) — section order APPROVED 2026-12-03, preview built
+North Star: a visitor to `/` understands who the cohorts are for, trusts the proof, and opens an open cohort's page (`/courses/[slug]`), where the existing enrollment and payment flow takes over.
+- Integrations: none new. Open cohorts come from `getCatalog()` (server; database or files per `PORTAL_CATALOG`). No pricing or entitlement logic on the home page: prices shown are the catalog's own `pricing` view.
+- Source of truth: catalog (cohorts), `data/testimonials.ts` (proof, to be extended with outcome headlines), instructor content in `InstructorStory`.
+- Delivery: the `/` page. Data shape for the cohort strip (pure function `lib/homeCohorts.ts`, unit tested): `HomeCohort = { slug, title, format: 'live'|'recorded', statusText, duration, priceFrom: string, href }`, input `CatalogCourse[]`, output open and listed cohorts first, empty list when none (page then shows the "next batch soon" WhatsApp state).
+- Testimonial shape (extends today's): `{ name, role, text, headline?, batch?, linkedin? }`, real people only.
+- [x] Step 1 teardown (findings.md, 2026-12-03)
+- [x] Step 2 goal and audience (owner: home page, enroll in a cohort)
+- [x] Step 3 wireframe approved by the owner (section order kept as drawn)
+- [ ] Step 4 content from the owner: real numbers, testimonials with outcomes, permission for any logos
+- [x] Step 5a admin-only preview `/preview/home` (guard: `app/preview/layout.tsx`): `lib/homeCohorts.ts` + HOME-UNIT-001..008, sections in `components/home/`, copy in `data/homePage.ts`, `FAQ` takes optional `items`; UI specs HOMEPRV-UI-001..003; public `/` unchanged
+- [x] Step 5b owner review 2026-12-03: "doesn't look that impressive"; owner chose the "personal and bold" direction (photo-led hero, proof strip, varied section styles, one shared heading style, light motion). Rebuilt on branch feat/SCP-136-home-redesign-bold: photo hero with optional intro video (`lib/homeVideo.ts`, HOMEVID-UNIT-001..003), before/after rows, timeline, featured testimonial, home instructor section, product views, two-column FAQ. Proof numbers are only those already on the site (InstructorStory)
+- [ ] Step 5b-2 owner content: intro video link (`data/homePage.ts` videoUrl), more testimonials with results, real lab screenshots to replace the drawn product views
+- [ ] Step 5c swap `/` to the new page: update PUB-LAND-001..009 in the same change (PUB-LAND-006 then passes), menu button "See open cohorts", PR
+
+## 2026-12-03 Jenkins run summary and Allure report (SCP-135, branch feat/SCP-135-jenkins-run-summary-allure) — APPROVED 2026-12-03
+Owner: "approve A+B, CSP a". Nothing new installed.
+- Data shape: input Playwright JSON report (`test-results/results.json`, written only when `JENKINS_URL` is set). Output of `summarize()`: `{ totals: { passed, failed, flaky, skipped, expectedFailures, notRun, durationMs }, areas: [{ area, passed, failed, flaky, skipped }], failures: [{ title, location, error }], slowest: [{ title, location, durationMs }] }`; `formatSummary()` turns it into console text.
+- [ ] A. `scripts/ci/summary.mjs` (pure) + `scripts/ci/run-summary.mjs` (prints, never fails the build) + unit tests; `post { always }` of unit, api, db, ui, regression
+- [ ] B. Clean `allure-results` before each run; `npx allure generate`; archive and publish "Allure Report" (HTML Publisher)
+- [ ] CSP: `jenkins/init.groovy.d/` script relaxes `hudson.model.DirectoryBrowserSupport.CSP` (127.0.0.1-only Jenkins); copied to `~/.jenkins/init.groovy.d/` and applied once through the script console
+- [ ] Docs: local-jenkins.md, runbook, CHANGELOG, CONSTITUTION log; one run of each changed job
