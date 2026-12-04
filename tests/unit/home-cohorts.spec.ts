@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { pickHomeCohorts, type HomeCohortInput } from '../../lib/homeCohorts';
 
-// Unit level: which cohorts the new home page shows (home redesign, /preview/home). No database, no network.
+// Unit level: which cohorts the new home page shows (home page, SCP-136). No database, no network.
 const c = (slug: string, extra: Partial<HomeCohortInput> = {}): HomeCohortInput => ({ slug, title: slug.toUpperCase(), enrollmentClosed: false, ...extra });
 const slugs = (list: HomeCohortInput[]) => list.map((x) => x.slug);
 

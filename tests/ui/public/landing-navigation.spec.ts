@@ -14,7 +14,7 @@ const NAV: [string, string][] = [['Home', '/'], ['Courses', '/courses'], ['About
 test.describe('PRD02 Public landing experience @regression', () => {
   test('[PUB-LAND-001][PUB-LAND-010][PUB-LAND-011] the homepage loads and browses without sign-in', async ({ page }) => {
     await page.goto('/');
-    await expect(page.getByRole('heading', { level: 1 })).toContainText('Tech Mastery');
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('at work');
     await page.mouse.wheel(0, 2500);
     await expect(page.locator('.cl-modalContent')).toHaveCount(0);
     await expectOnPath(page, '/');
@@ -22,31 +22,38 @@ test.describe('PRD02 Public landing experience @regression', () => {
 
   test('[PUB-LAND-003][PUB-LAND-007] the primary CTAs are visible and usable without login', async ({ page }) => {
     await page.goto('/');
+    // SCP-136: the hero's main button scrolls to the open cohorts; "Explore courses" opens the catalog.
     const explore = page.getByRole('link', { name: 'Explore Courses' });
     await expect(explore).toBeVisible();
     await expect(explore).toBeEnabled();
-    await expect(page.getByRole('link', { name: /Apply Now/i })).toBeVisible();
-    await expect(page.getByRole('link', { name: /Try it out/i })).toBeVisible();
+    const main = page.getByRole('link', { name: 'See open cohorts' }).first();
+    await expect(main).toBeVisible();
+    await main.click();
+    await expect(page).toHaveURL(/#cohorts$/);
+    await expect(page.getByRole('heading', { name: 'Pick your cohort.' })).toBeInViewport();
   });
 
   test('[PUB-LAND-004][PUB-LAND-012] benefits and the value proposition are stated', async ({ page }) => {
     await page.goto('/');
-    await expect(page.getByText(/Python Engineering/i).first()).toBeVisible();
     await expect(page.getByText(/live cohorts/i).first()).toBeVisible();
-    await expect(page.getByText(/practice labs/i).first()).toBeVisible();
+    await expect(page.getByText(/Python/).first()).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Labs that run in your browser' })).toBeVisible();
   });
 
   test('[PUB-LAND-005] a course overview is available from the homepage', async ({ page }) => {
     await page.goto('/');
-    await expect(page.getByRole('heading', { name: 'Shivam Academy' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Pick your cohort.' })).toBeVisible();
+    // Open cohorts as catalog cards, or the "next batch opens soon" state when none is open: never an empty section.
+    const cohorts = page.locator('#cohorts');
+    await expect(cohorts.getByRole('link', { name: /View Details/i }).first().or(cohorts.getByTestId('home-no-open-cohort'))).toBeVisible();
     await expect(page.getByRole('link', { name: 'Explore Courses' })).toHaveAttribute('href', '/courses');
   });
 
   test('[PUB-LAND-006] (SCP-57) testimonials / social proof are shown on the homepage', async ({ page }) => {
-    // The workbook marks this passed; the homepage has no testimonials section (they live on course pages,
-    // and components/Testimonials.tsx is not used anywhere: PRD section 13 E5). Kept as written so it shows in Allure.
+    // Fixed by the SCP-136 home page: a "What learners say" section with the quotes from data/testimonials.ts.
     await page.goto('/');
-    await expect(page.getByText(/testimonial|what our learners say|learners say|reviews/i).first()).toBeVisible({ timeout: 5000 });
+    await expect(page.getByRole('heading', { name: 'What learners say' })).toBeVisible();
+    await expect(page.locator('figure blockquote').first()).toBeVisible();
   });
 
   test('[PUB-LAND-008] the homepage leads to course discovery', async ({ page }) => {

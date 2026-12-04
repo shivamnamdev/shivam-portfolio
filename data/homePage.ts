@@ -10,6 +10,8 @@ export const homeHero = {
     "Small live cohorts where you write the code yourself, in labs that run in your browser, with your doubts answered as you go.",
   primaryCta: "See open cohorts",
   secondaryCta: "Watch the intro",
+  // Always shown beside the main button; other public specs (mobile, keyboard, discovery) open /courses through this link.
+  secondaryLink: "Explore courses",
   // Paste a YouTube link (watch?v=, youtu.be/, /shorts/) to show the play button on the photo. Empty = no button.
   videoUrl: "",
   nameTag: { name: "Shivam Namdev", role: "QA & Automation Lead · Your instructor" },

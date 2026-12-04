@@ -42,7 +42,14 @@ export default function HomeHero({ next }: { next: NextCohort | null }) {
 
         {/* Promise */}
         <Reveal className="relative z-10 order-2 lg:order-1 flex flex-col items-start pt-8 lg:pt-0 lg:pr-6 min-w-0">
-          <p className="font-mono text-xs text-stone-400 tracking-[0.2em] uppercase mb-6">{homeHero.eyebrow}</p>
+          {next ? (
+            <Link href={`/courses/${next.slug}`} data-testid="home-next-cohort" className="inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-4 py-1.5 text-sm text-stone-200 hover:border-emerald-400 mb-6">
+              <span className="relative flex h-2.5 w-2.5"><span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" /><span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500" /></span>
+              Enrolling now: <span className="font-semibold text-white">{next.title}</span>{next.statusText ? ` · ${next.statusText}` : ''}
+            </Link>
+          ) : (
+            <p className="font-mono text-xs text-stone-400 tracking-[0.2em] uppercase mb-6">{homeHero.eyebrow}</p>
+          )}
           <h1 className="font-display font-bold tracking-tight text-white text-[2.75rem] leading-[0.98] sm:text-6xl lg:text-7xl xl:text-[5.25rem] mb-7 [text-wrap:balance]">
             {homeHero.headlineLead}{' '}
             <span className="relative inline-block text-amber-400">
@@ -57,14 +64,7 @@ export default function HomeHero({ next }: { next: NextCohort | null }) {
             <a href="#cohorts" className={`inline-flex items-center gap-2 px-8 py-4 rounded-full text-lg font-black ${CTA_ENROLL}`}>
               {homeHero.primaryCta} <ArrowRight size={20} />
             </a>
-            {next ? (
-              <Link href={`/courses/${next.slug}`} data-testid="home-next-cohort" className="inline-flex items-center gap-2 text-sm text-stone-300 hover:text-white">
-                <span className="relative flex h-2.5 w-2.5"><span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" /><span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500" /></span>
-                Enrolling now: <span className="font-semibold text-white">{next.title}</span>{next.statusText ? ` · ${next.statusText}` : ''}
-              </Link>
-            ) : (
-              <Link href="/courses" className="text-sm font-semibold text-stone-300 underline underline-offset-4 decoration-stone-600 hover:text-white">Browse all courses</Link>
-            )}
+            <Link href="/courses" className="inline-flex items-center px-7 py-4 rounded-full border border-white/15 text-white font-bold hover:bg-white/5 transition-colors">{homeHero.secondaryLink}</Link>
           </div>
         </Reveal>
       </div>

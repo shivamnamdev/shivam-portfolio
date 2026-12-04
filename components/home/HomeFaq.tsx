@@ -14,7 +14,7 @@ export default function HomeFaq({ whatsappNumber }: { whatsappNumber: string }) 
           <p className="text-stone-400 text-lg">
             Still unsure?{' '}
             <a href={`https://wa.me/${whatsappNumber}`} target="_blank" rel="noopener noreferrer" className="text-white underline underline-offset-4 decoration-amber-500 hover:text-amber-300">Message on WhatsApp</a>{' '}
-            or read the <Link href="/refund" className="text-white underline underline-offset-4 decoration-stone-600 hover:text-amber-300">refund policy</Link>.
+            or read <Link href="/refund" className="text-white underline underline-offset-4 decoration-stone-600 hover:text-amber-300">how refunds work</Link>.
           </p>
         </Reveal>
         <Reveal delay={0.08} className="border-t border-white/10">
