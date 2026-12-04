@@ -177,3 +177,4 @@ Append one line per significant change to architecture, schema, or integrations:
 - 2026-12-02 — Slice 3 of the local Jenkins done (installed, all six jobs run once on QA); results and open items in `docs/blast/task_plan.md` — owner request; no SQL, no new package
 - 2026-12-02 — SCP-130 local Jenkins runs are wrapped in `caffeinate -dims` on macOS (`scripts/ci/run-suite.mjs`) — a display sleep mid-run suspended the browser network (`ERR_NETWORK_IO_SUSPENDED`); no SQL, no new package
 - 2026-12-03 — Home page redesign preview at `/preview/home` (admin only, under the existing `/preview` guard; `lib/homeCohorts.ts` picks the open cohorts from the catalog, no pricing logic) — owner approved the section order; no SQL, no new package
+- 2026-12-03 — Home preview restyled "personal and bold" (owner choice): photo hero, optional YouTube intro video in a dialog (`lib/homeVideo.ts`, embeds only www.youtube.com, already allowed by the CSP) — SCP-136; no SQL, no new package

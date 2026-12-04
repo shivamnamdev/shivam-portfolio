@@ -32,7 +32,7 @@ test.describe('Home page preview @regression', () => {
     await expect(page.getByTestId('home-preview-notice')).toContainText(NOTICE);
     await expect(page.getByRole('heading', { level: 1 })).toContainText("the way you'll use it at work");
 
-    const order = ['SOUND FAMILIAR?', 'HOW A COHORT WORKS', 'OPEN FOR ENROLLMENT', 'Frequently Asked Questions'];
+    const order = ['Sound familiar?', 'How a cohort works', 'Open for enrollment', 'From past batches', 'Your instructor', 'Inside the platform', 'Before you enroll'];
     const tops: number[] = [];
     for (const text of order) {
       const el = page.getByText(text, { exact: true }).first();
