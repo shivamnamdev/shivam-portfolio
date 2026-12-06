@@ -443,3 +443,13 @@ Data shapes (`data/homePage.ts`, `lib/homeCohorts.ts`, `lib/homeLinks.ts`):
 - [x] Step 3 sections: hero, journey, paths, how every course works, courses (start today / live), learners, instructor, platform, FAQ, final call. Anchor `#cohorts` is now `#courses`
 - [x] Step 4 UI specs updated (PUB-LAND-001/003/004/005/006/007, HOME-UI-001..005); public suite 80 passed in Chromium (Firefox and WebKit are not installed locally). Screenshots in `.tmp/home-v2/`
 - [x] Found while taking screenshots: with "reduce motion" on, every home section stayed invisible (Reveal rendered a plain div in the browser but a motion div on the server, a hydration mismatch that kept opacity 0). Live since SCP-136. Fixed in `components/home/Reveal.tsx`; regression test HOME-UI-006 fails on the old code and passes on the fix
+
+## 2026-12-06 Open Labs: HackerRank-style labs for every course (branch feat/open-labs-blueprint) — Blueprint APPROVED 2026-12-06 (owner: "approve, go with your recommendations"; Q1 amended: one open challenge per track, guest Submit, sign-in dialog on Next to save progress)
+Full text: `docs/architecture/open-labs.md`. Owner request: labs written in the portal (not GitHub files), new Labs navigation, Git, Linux and Python first, HackerRank-style screen for all courses; owner will describe each course's lab shape (form in section 9 of the document).
+North Star: author a challenge in one form, prove it with "Run my solution", publish, learner practises on `/labs` with Run (samples) and Submit (all tests, hidden tests on the server).
+Data shapes: `Track`, `Challenge`, `Check` (stdout, call, git-state, fs-state, used-command) in `content_docs` kind `lab` (no SQL); `LabAttempt` table `lab_attempts` (SQL step 11, owner runs on QA first). No new package; Python Submit reuses the sandboxed worker of `lib/runExam.ts`.
+- [x] Owner approves the Blueprint and answers Q1 to Q7 (section 11): all recommendations taken, Q1 amended (section 3a), 2026-12-06
+- [ ] L1 foundation (types, validators, evaluators, admin API, verify, OpenAPI, unit tests)
+- [ ] L2 admin Labs screen
+- [ ] L3 learner Python labs (`/labs`, Run, Submit, history; SQL step 11)
+- [ ] L4 Git labs, L5 Linux simulator, L6 import and reports, L7 per-course shapes
