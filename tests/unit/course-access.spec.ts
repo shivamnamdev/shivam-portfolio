@@ -43,4 +43,9 @@ test.describe('Course access rules @regression', () => {
   test('[CAC-UNIT-008] courseGate: a visitor with no session is left to the sign-in redirect of the proxy', () => {
     expect(courseGate({ signedIn: false, slugValid: true, hasAccess: false })).toBe('show');
   });
+
+  // SCP-140: /learning/stackframe.js skips the proxy (file extension), so the gate must refuse it without a session lookup.
+  test('[CAC-UNIT-009] courseGate: a malformed slug is denied even with no session (a path such as stackframe.js)', () => {
+    expect(courseGate({ signedIn: false, slugValid: false, hasAccess: null })).toBe('denied');
+  });
 });
