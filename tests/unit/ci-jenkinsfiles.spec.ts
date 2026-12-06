@@ -41,9 +41,23 @@ test.describe('ci jenkinsfiles @unit', () => {
     }
   });
 
-  test('[CI-UNIT-013] only the regression pipeline has the nightly trigger', () => {
+  test('[CI-UNIT-013] only the regression pipeline has the nightly trigger, and only the weekly pipeline has the Sunday trigger', () => {
     expect(read('jenkins/Jenkinsfile.regression')).toContain("cron('H 2 * * *')");
     for (const job of JOBS.filter(j => j !== 'regression')) expect(read(`jenkins/Jenkinsfile.${job}`)).not.toContain('cron(');
+    expect(read('jenkins/Jenkinsfile.weekly')).toContain("cron('H 1 * * 0')");   // 0 = Sunday (SCP-141)
+  });
+
+  test('[CI-UNIT-030] the weekly pipeline runs the six jobs in files mode, carries on after a failure, binds no credential and publishes the report (SCP-141)', () => {
+    const f = read('jenkins/Jenkinsfile.weekly');
+    for (const job of JOBS) expect(f).toContain(`'${job}'`);
+    expect(f).toContain('wait: true, propagate: false');
+    expect(f).toContain("name: 'PORTAL_MODE', value: 'files'");
+    expect(f).not.toContain('credentialsId');
+    expect(f).not.toContain('PROD_URL');
+    expect(f).toContain('node scripts/ci/weekly-report.mjs');
+    expect(f).toContain("reportName: 'Weekly Report', reportDir: 'weekly-report'");
+    expect(f).toContain("archiveArtifacts artifacts: 'weekly-report/**'");
+    expect(runbook).toContain('shivam-weekly');
   });
 
   test('[CI-UNIT-014] every credential id a Jenkinsfile binds is listed in the runbook, and the plugin list has what the Jenkinsfiles use', () => {

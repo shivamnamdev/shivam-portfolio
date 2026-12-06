@@ -11,6 +11,7 @@ Design and decisions: [local-jenkins.md](local-jenkins.md). Status: slices 1 and
 | shivam-ui | `jenkins/Jenkinsfile.ui` | `tests/ui` (Chromium) | manual |
 | shivam-regression | `jenkins/Jenkinsfile.regression` | every `@regression` spec in unit, api, db, ui | manual and nightly (`H 2 * * *`) |
 | shivam-perf | `jenkins/Jenkinsfile.perf` | budget specs on the dev server, then the production-build cases (`next build`, `next start` on 3101) | manual |
+| shivam-weekly | `jenkins/Jenkinsfile.weekly` | starts the six jobs above one after another (files mode), then builds the weekly report | every Sunday (`H 1 * * 0`, about 01:00) and manual |
 
 Each job has one parameter, `PORTAL_MODE` (`files` or `database`): `database` sets the four `PORTAL_*` flags for the run, as in the cutover rehearsal. The same command works by hand: `node scripts/ci/run-suite.mjs api --dry-run` prints it; without `--dry-run` it runs it (with the QA variables set in your shell).
 
@@ -52,6 +53,14 @@ Manage Jenkins > Lockable Resources > add a resource named `qa-database`. All jo
 - Every job ends its console with a **run summary**: totals (passed, failed, flaky, skipped, expected failures, did not run, duration), one row per test folder, each failed or flaky test with its file and first error line, and the 5 slowest tests. It is printed by `scripts/ci/run-summary.mjs` from `test-results/results.json` (a Playwright JSON report written only under Jenkins). `shivam-perf` prints two: one after the budget run, one after the production-build run.
 - **Allure Report** and **Playwright Report** links on each build page (HTML Publisher, kept per build). The Allure report is built with the `allure` package already in `package.json` (no Java, no Allure plugin). `allure-results` is deleted in the Install stage so a report covers one build only.
 - Jenkins blocks scripts in published HTML by default, so the reports would be blank. `jenkins/init.groovy.d/report-csp.groovy` relaxes that policy for this 127.0.0.1-only Jenkins (owner's choice, 2026-12-03): copy it to `~/.jenkins/init.groovy.d/`, it runs at every Jenkins start. To apply it without a restart, run its `System.setProperty(...)` line once in Manage Jenkins > Script Console. To undo: delete the file and restart Jenkins.
+
+## 6b. The weekly run and report (SCP-141)
+- **Job:** `shivam-weekly`, created like the others (section 4) with Script Path `jenkins/Jenkinsfile.weekly`; it has no parameters and needs no credential (the jobs it starts bind their own). After the first build the Sunday trigger (`H 1 * * 0`, Sunday about 01:00 in the Mac's time zone) is active; to arm it before that, open the job once and run **Build Now**, or save the job after one build.
+- **What it does:** runs `shivam-unit`, `shivam-api`, `shivam-db`, `shivam-ui`, `shivam-regression` and `shivam-perf` in that order with `PORTAL_MODE=files`, waits for each and carries on after a failure, then runs `scripts/ci/weekly-report.mjs`. The jobs share the `qa-database` lock, so nothing overlaps. Expect several hours; the job stops after 12 hours.
+- **Report:** the **Weekly Report** link on the build page (HTML) and a table at the end of the console: one row per job with the Jenkins result, tests (total, passed, failed, flaky, skipped), duration and a link to that job's build (where its Allure and Playwright reports are), a totals row and the verdict (`ALL PASSED` or `NEEDS ATTENTION`), each failed test, and the change since the previous weekly run (failures up or down, new failures, fixed). Files `weekly-report.html` and `weekly-report.json` are archived on the build; the next weekly run reads the JSON to compare.
+- **Counts come from** each job's last `test-results/results.json` in `~/.jenkins/workspace/shivam-<job>/`. A report older than the weekly run is ignored (the row then shows the Jenkins result only). `shivam-perf` leaves the production-build run's report.
+- **Sunday and the nightly:** the nightly regression (`H 2 * * *`) also runs on Sundays. If it is still running when the weekly chain reaches regression, they queue behind each other (each job takes one run at a time); nothing breaks, the report just takes longer.
+- **A sleeping Mac** skips the run (same as the nightly); start `shivam-weekly` by hand.
 
 ## 7. Rules
 - Do not do manual QA on the QA database (or run the dev server flows that write to it) while a job runs.

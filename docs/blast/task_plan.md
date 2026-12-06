@@ -443,3 +443,13 @@ Data shapes (`data/homePage.ts`, `lib/homeCohorts.ts`, `lib/homeLinks.ts`):
 - [x] Step 3 sections: hero, journey, paths, how every course works, courses (start today / live), learners, instructor, platform, FAQ, final call. Anchor `#cohorts` is now `#courses`
 - [x] Step 4 UI specs updated (PUB-LAND-001/003/004/005/006/007, HOME-UI-001..005); public suite 80 passed in Chromium (Firefox and WebKit are not installed locally). Screenshots in `.tmp/home-v2/`
 - [x] Found while taking screenshots: with "reduce motion" on, every home section stayed invisible (Reveal rendered a plain div in the browser but a motion div on the server, a hydration mismatch that kept opacity 0). Live since SCP-136. Fixed in `components/home/Reveal.tsx`; regression test HOME-UI-006 fails on the old code and passes on the fix
+
+## 2026-12-06 Weekly Jenkins run and report (SCP-141, branch feat/SCP-141-jenkins-weekly) — Blueprint APPROVED 2026-12-06 ("go, with your recommendation", run on Sunday)
+
+North Star: once a week every verification runs and one report says what passed, failed and changed. Details and data shapes: `docs/architecture/local-jenkins.md` section 9.
+
+- [x] Step 1 Jira SCP-141, branch, this plan
+- [x] Step 2 `scripts/ci/weekly.mjs` (pure) + `weekly-report.mjs` (CLI) with unit tests CI-WEEK-001..008
+- [x] Step 3 `jenkins/Jenkinsfile.weekly` (cron `H 1 * * 0`), CI-UNIT-013 and CI-UNIT-030, runbook section 6b
+- [ ] Step 4 owner creates the job `shivam-weekly` in Jenkins after the merge (runbook section 4) and starts it once; first real report checked then
+
