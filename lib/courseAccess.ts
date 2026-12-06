@@ -23,8 +23,8 @@ export function sharePreviewIsPublic(listed: boolean): boolean {
 // enrolment lookup itself failed: the page is then shown and asks again, and every route that returns lessons or links checks enrolment on the
 // server, so a failed lookup never exposes content (and never locks an enrolled learner out because of a database blip).
 export function courseGate(input: { signedIn: boolean; slugValid: boolean; hasAccess: boolean | null }): "show" | "denied" {
+  if (!input.slugValid) return "denied";       // SCP-140: first, so a path like /learning/x.js (the proxy skips paths with an extension) never reaches the session lookup
   if (!input.signedIn) return "show";          // the proxy sends a visitor to sign in before a page is rendered; nothing to decide here
-  if (!input.slugValid) return "denied";
   if (input.hasAccess === null) return "show";
   return input.hasAccess ? "show" : "denied";
 }

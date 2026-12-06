@@ -23,6 +23,7 @@ import { isGradedExam } from '@/lib/examRule';
 import { examResultView, PASS_MARK, MAX_ATTEMPTS } from '@/lib/examResult';
 import ExamResultModal, { type ExamResultData } from '@/components/learning/ExamResultModal';
 import { canViewSolution, hasCode, NO_CODE_MESSAGE } from '@/lib/labRules';
+import { hideAmd } from '@/lib/amdGuard';
 import { hasMeaningfulDraft, hasRealCode } from '@/lib/labDraft';
 import { buildReviewSteps } from '@/lib/labReview';
 import { advanceStarter, initialStarter, parseStarterSteps, type StarterStep } from '@/lib/labStarter';
@@ -240,11 +241,13 @@ export default function CoursePlayerPage(props: { params: Promise<{ slug: string
     const w = window as any;
     if (!w.__shivamPyodideReady) {
       w.__shivamPyodideReady = new Promise((resolve, reject) => {
-      const script = document.createElement("script");
-      script.src = "https://cdn.jsdelivr.net/pyodide/v0.25.0/full/pyodide.js";
-      script.onload = async () => {
+      // SCP-140: pyodide.js is fetched and run as an inline script with Monaco's `define.amd` hidden for that one synchronous run, so its bundled
+      // error-stack-parser does not register through Monaco's AMD loader (which then requests /learning/stackframe.js from our server).
+      const onLoaded = async (restoreAmd: () => void) => {
         try {
-          const py = await (window as any).loadPyodide({ indexURL: "https://cdn.jsdelivr.net/pyodide/v0.25.0/full/" });
+          let py: any;
+          try { py = await (window as any).loadPyodide({ indexURL: "https://cdn.jsdelivr.net/pyodide/v0.25.0/full/" }); }
+          finally { restoreAmd(); }   // loadPyodide adds pyodide.asm.js as a script too, so the loader stays hidden until it is done
           // 🚨 THE FIX: Install Jedi and create our secret autocomplete function!
           await py.loadPackage("micropip");
           const micropip = py.pyimport("micropip");
@@ -267,8 +270,16 @@ export default function CoursePlayerPage(props: { params: Promise<{ slug: string
           resolve(py);
         } catch (err) { reject(err); }
       };
-      script.onerror = (err) => reject(err);
-      document.body.appendChild(script);
+      fetch("https://cdn.jsdelivr.net/pyodide/v0.25.0/full/pyodide.js")
+        .then((res) => { if (!res.ok) throw new Error(`pyodide.js ${res.status}`); return res.text(); })
+        .then((code) => {
+          const script = document.createElement("script");
+          script.text = code;
+          const restoreAmd = hideAmd(window as any);
+          try { document.body.appendChild(script); } catch (e) { restoreAmd(); throw e; }
+          return onLoaded(restoreAmd);
+        })
+        .catch(reject);
       });
     }
     let cancelled = false;

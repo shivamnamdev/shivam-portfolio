@@ -403,6 +403,17 @@ test.describe('PRD07 Python course: progress, Q&A and lab (writes)', () => {
         await expect(page.locator('.suggest-widget').getByText('print').first()).toBeVisible({ timeout: 10000 });
       });
 
+      test('[LRN-PY-024] opening the lab while Python loads never asks our server for stackframe.js (SCP-140)', async ({ page }) => {
+        const stray: string[] = [];
+        page.on('request', (r) => { if (/\/stackframe(\.js)?(\?|$)/.test(new URL(r.url()).pathname + '?')) stray.push(r.url()); });
+        await page.route(/cdn\.jsdelivr\.net\/pyodide\/.*\/pyodide\.js$/, async (r) => { await new Promise((s) => setTimeout(s, 8000)); await r.continue(); });
+        await openCourse(page, S2, SLUG);
+        await tab(page, /Practice/).click();
+        await expect(page.locator('.monaco-editor').first()).toBeVisible({ timeout: 60000 });
+        await labReady(page);
+        expect(stray).toEqual([]);
+      });
+
       test('[LRN-PY-019] submitting an empty editor is refused with a message and saves nothing (SCP-56)', async ({ page }) => {
         const errors: string[] = [];
         page.on('pageerror', e => errors.push(e.message));
