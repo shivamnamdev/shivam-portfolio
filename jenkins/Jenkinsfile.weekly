@@ -1,0 +1,46 @@
+// jenkins/Jenkinsfile.weekly: the "weekly" pipeline (SCP-141, docs/architecture/local-jenkins.md section 9, runbook: docs/architecture/local-jenkins-runbook.md).
+// Every Sunday it runs the six jobs one after another (files mode), carries on after a failure, then builds one report of all verifications.
+// It reads no .env file and binds no credential: the jobs it starts do that themselves.
+pipeline {
+  agent any
+  options {
+    disableConcurrentBuilds()
+    timestamps()
+    ansiColor('xterm')
+    timeout(time: 720, unit: 'MINUTES')
+    buildDiscarder(logRotator(numToKeepStr: '20'))
+  }
+  environment {
+    PATH = "/opt/homebrew/bin:/usr/local/bin:${env.PATH}"
+  }
+  triggers { cron('H 1 * * 0') }
+  stages {
+    stage('Checkout') {
+      steps { sh 'node -v && git rev-parse --short HEAD' }
+    }
+    stage('Run all jobs') {
+      steps {
+        script {
+          env.WEEKLY_STARTED = sh(returnStdout: true, script: 'date -u +%Y-%m-%dT%H:%M:%SZ').trim()
+          def args = []
+          for (def name in ['unit', 'api', 'db', 'ui', 'regression', 'perf']) {
+            def run = build(job: "shivam-${name}", wait: true, propagate: false, parameters: [string(name: 'PORTAL_MODE', value: 'files')])
+            args << "--job \"${name}|${run.result}|${run.duration}|${run.absoluteUrl}\""
+          }
+          env.WEEKLY_JOB_ARGS = args.join(' ')
+        }
+      }
+    }
+    stage('Weekly report') {
+      steps {
+        sh "node scripts/ci/weekly-report.mjs --started ${env.WEEKLY_STARTED} --build ${env.BUILD_NUMBER} --out weekly-report ${env.WEEKLY_JOB_ARGS}"
+      }
+    }
+  }
+  post {
+    always {
+      archiveArtifacts artifacts: 'weekly-report/**', allowEmptyArchive: true
+      publishHTML(target: [reportName: 'Weekly Report', reportDir: 'weekly-report', reportFiles: 'index.html', keepAll: true, alwaysLinkToLastBuild: true, allowMissing: true])
+    }
+  }
+}
