@@ -33,7 +33,7 @@ Common settings: `PORT=3100 E2E_SEED_PERSONAS=1 NEXT_PUBLIC_QA_FIXTURES=1`, `--w
 - Jenkins listens on `127.0.0.1:8080` only.
 
 ## 5. Triggers and reports
-- Manual "Build with parameters" for every job; the regression job also runs nightly (`H 2 * * *`; the Mac must be awake, see risks). No webhook from GitHub (a local server is not reachable from it); polling is off by default.
+- Manual "Build with parameters" for every job; every night the `shivam-nightly` chain runs all six jobs one by one (`H(30-59) 0 * * *`, SCP-143; the Mac must be awake, see risks). Until SCP-143 the regression job had its own nightly timer (`H 2 * * *`). No webhook from GitHub (a local server is not reachable from it); polling is off by default.
 - JUnit XML (`test-results/junit.xml`, added to `playwright.config.ts` through a reporter entry that is active only when `JENKINS_URL` is set), Playwright HTML report archived, Allure result folder archived (the existing `report:allure` script).
 
 ## 6. What would be installed (needs the owner's yes, nothing done yet)
@@ -86,4 +86,16 @@ Stop and uninstall the Homebrew service; delete `jenkins/` and `scripts/ci/`; th
 
 ## 15. First run findings (2026-11-30)
 Jenkins LTS 2.580.2 installed with Homebrew and started on 127.0.0.1:8080; AnsiColor was missing and was installed through the Jenkins API; the six jobs were created through the API. Two defects found by the first `shivam-unit` runs and fixed: (1) a `file://` repository is refused by the Git plugin, so the jobs read the public GitHub repo; (2) the unit suite started the dev server (Playwright `webServer`), which cannot start without Clerk keys, so the unit suite now sets `PW_NO_WEBSERVER=1` and the config honours it (CI-UNIT-008).
+
+## 9. Weekly run and report (SCP-141, owner request 2026-12-06)
+
+**North Star:** once a week, every verification runs and the owner gets one report that says what passed, what failed and what changed since last week.
+
+- **Integrations:** Jenkins only; no new plugin (`build` step is in `workflow-aggregator`, HTML is shown by `htmlpublisher`), no credential, no e-mail, no SQL.
+- **Source of truth:** each job's last Playwright JSON report (`test-results/results.json` in its workspace) and the Jenkins result and duration of the build the weekly job started. The previous weekly report (`weekly-report.json`, archived) is the comparison.
+- **Delivery payload:** the Weekly Report page and console table of the build; `weekly-report.json` shape is `{ startedAt, verdict, unhealthy[], rows[{ name, result, durationMs, url, passed, failed, flaky, skipped, expectedFailures, total, failures[], hasResults }], totals, changes[{ name, hasPrevious, newFailures[], fixed[], failedDelta }], hasPrevious }` (`scripts/ci/weekly.mjs`, unit tests CI-WEEK-001..008).
+- **Behavioural rules:** files mode; never stops at the first failure; the build result of `shivam-weekly` is not changed by the report (the report says `NEEDS ATTENTION`); a job without a fresh report is shown with its Jenkins result only; a job that never ran is unhealthy.
+- **Schedule:** `H 1 * * 0` (Sunday). Open choice for later: e-mail the report (needs an SMTP credential in Jenkins).
+
+**Changed 2026-12-07 (SCP-143, owner request):** the chain runs every night instead of every Sunday. Job `shivam-nightly` (`jenkins/Jenkinsfile.nightly`, `H(30-59) 0 * * *`), report `scripts/ci/nightly.mjs` and `nightly-report.mjs` (tests CI-NIGHT-001..008), compared with the previous night. The regression job's own nightly timer is removed so it does not run twice. The Sunday `shivam-weekly` job was never created in Jenkins and is gone. The owner keeps the Mac on; the chain keeps it awake between jobs with `caffeinate` (runbook 6b).
 

@@ -19,7 +19,6 @@ pipeline {
   parameters {
     choice(name: 'PORTAL_MODE', choices: ['files', 'database'], description: 'files: the PORTAL_* flags are not set (the default of the code). database: all four are set to database.')
   }
-  triggers { cron('H 2 * * *') }
   stages {
     stage('Install') {
       // allure-results is cleaned so the Allure report covers this build only (SCP-135)
