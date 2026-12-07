@@ -9,9 +9,9 @@ Design and decisions: [local-jenkins.md](local-jenkins.md). Status: slices 1 and
 | shivam-api | `jenkins/Jenkinsfile.api` | `tests/api` | manual |
 | shivam-db | `jenkins/Jenkinsfile.db` | `tests/db` | manual |
 | shivam-ui | `jenkins/Jenkinsfile.ui` | `tests/ui` (Chromium) | manual |
-| shivam-regression | `jenkins/Jenkinsfile.regression` | every `@regression` spec in unit, api, db, ui | manual and nightly (`H 2 * * *`) |
+| shivam-regression | `jenkins/Jenkinsfile.regression` | every `@regression` spec in unit, api, db, ui | manual, and every night through `shivam-nightly` |
 | shivam-perf | `jenkins/Jenkinsfile.perf` | budget specs on the dev server, then the production-build cases (`next build`, `next start` on 3101) | manual |
-| shivam-weekly | `jenkins/Jenkinsfile.weekly` | starts the six jobs above one after another (files mode), then builds the weekly report | every Sunday (`H 1 * * 0`, about 01:00) and manual |
+| shivam-nightly | `jenkins/Jenkinsfile.nightly` | starts the six jobs above one after another (files mode), then builds the nightly report | every night (`H(30-59) 0 * * *`, about 00:30-01:00) and manual |
 
 Each job has one parameter, `PORTAL_MODE` (`files` or `database`): `database` sets the four `PORTAL_*` flags for the run, as in the cutover rehearsal. The same command works by hand: `node scripts/ci/run-suite.mjs api --dry-run` prints it; without `--dry-run` it runs it (with the QA variables set in your shell).
 
@@ -54,16 +54,17 @@ Manage Jenkins > Lockable Resources > add a resource named `qa-database`. All jo
 - **Allure Report** and **Playwright Report** links on each build page (HTML Publisher, kept per build). The Allure report is built with the `allure` package already in `package.json` (no Java, no Allure plugin). `allure-results` is deleted in the Install stage so a report covers one build only.
 - Jenkins blocks scripts in published HTML by default, so the reports would be blank. `jenkins/init.groovy.d/report-csp.groovy` relaxes that policy for this 127.0.0.1-only Jenkins (owner's choice, 2026-12-03): copy it to `~/.jenkins/init.groovy.d/`, it runs at every Jenkins start. To apply it without a restart, run its `System.setProperty(...)` line once in Manage Jenkins > Script Console. To undo: delete the file and restart Jenkins.
 
-## 6b. The weekly run and report (SCP-141)
-- **Job:** `shivam-weekly`, created like the others (section 4) with Script Path `jenkins/Jenkinsfile.weekly`; it has no parameters and needs no credential (the jobs it starts bind their own). After the first build the Sunday trigger (`H 1 * * 0`, Sunday about 01:00 in the Mac's time zone) is active; to arm it before that, open the job once and run **Build Now**, or save the job after one build.
-- **What it does:** runs `shivam-unit`, `shivam-api`, `shivam-db`, `shivam-ui`, `shivam-regression` and `shivam-perf` in that order with `PORTAL_MODE=files`, waits for each and carries on after a failure, then runs `scripts/ci/weekly-report.mjs`. The jobs share the `qa-database` lock, so nothing overlaps. Expect several hours; the job stops after 12 hours.
-- **Report:** the **Weekly Report** link on the build page (HTML) and a table at the end of the console: one row per job with the Jenkins result, tests (total, passed, failed, flaky, skipped), duration and a link to that job's build (where its Allure and Playwright reports are), a totals row and the verdict (`ALL PASSED` or `NEEDS ATTENTION`), each failed test, and the change since the previous weekly run (failures up or down, new failures, fixed). Files `weekly-report.html` and `weekly-report.json` are archived on the build; the next weekly run reads the JSON to compare.
-- **Counts come from** each job's last `test-results/results.json` in `~/.jenkins/workspace/shivam-<job>/`. A report older than the weekly run is ignored (the row then shows the Jenkins result only). `shivam-perf` leaves the production-build run's report.
-- **Sunday and the nightly:** the nightly regression (`H 2 * * *`) also runs on Sundays. If it is still running when the weekly chain reaches regression, they queue behind each other (each job takes one run at a time); nothing breaks, the report just takes longer.
-- **A sleeping Mac** skips the run (same as the nightly); start `shivam-weekly` by hand.
+## 6b. The nightly run and report (SCP-141, made nightly by SCP-143)
+- **Job:** `shivam-nightly`, created like the others (section 4) with Script Path `jenkins/Jenkinsfile.nightly`; no parameters, no credential (the jobs it starts bind their own). The timer is active after its first build: run **Build Now** once after creating it.
+- **What it does:** every night at about 00:30-01:00 it runs `shivam-unit`, `shivam-api`, `shivam-db`, `shivam-ui`, `shivam-regression` and `shivam-perf` in that order with `PORTAL_MODE=files`, waits for each and carries on after a failure, then runs `scripts/ci/nightly-report.mjs`. Measured times: unit 1 min, api 20, db 1, ui 70, regression 83, perf 4, so about 3 hours: the report is ready by about 04:00. The jobs share the `qa-database` lock, so nothing overlaps. The chain stops after 12 hours.
+- **In the morning:** open `http://127.0.0.1:8080/job/shivam-nightly/lastBuild/` and click **Nightly Report** (or read the table at the end of its console). One row per job with the Jenkins result, tests (total, passed, failed, flaky, skipped), duration and a link to that job's build (where its Allure and Playwright reports are), a totals row and the verdict (`ALL PASSED` or `NEEDS ATTENTION`), each failed test, and the change since the previous night (failures up or down, new failures, fixed). `nightly-report.html` and `nightly-report.json` are archived; the next night reads the JSON to compare.
+- **Counts come from** each job's last `test-results/results.json` in `~/.jenkins/workspace/shivam-<job>/`. A report older than the night's run is ignored (the row then shows the Jenkins result only). `shivam-perf` leaves the production-build run's report.
+- **The regression job has no timer of its own any more** (its `H 2 * * *` moved into the chain). Jenkins drops the old timer from the job when regression next runs from the new Jenkinsfile, which is the first nightly chain.
+- **Keep the Mac awake.** Jenkins cannot wake a sleeping Mac, and a sleeping Mac at 00:30 skips the night (nothing is an error, the report just is not there). Before leaving it: plugged in, and System Settings > Battery (or Energy) > Options > "Prevent automatic sleeping on power adapter when the display is off" on. The display may sleep and the screen may lock. During the chain the job also runs `caffeinate` for up to 5 hours, so the Mac does not fall asleep between two jobs.
+- **Missed night:** start `shivam-nightly` by hand.
 
 ## 7. Rules
 - Do not do manual QA on the QA database (or run the dev server flows that write to it) while a job runs.
 - Jenkins never runs `tests/prod`. The owner's dev server on port 3000 is not used; tests use 3100 (3101 for the production-build perf cases).
-- A Mac that sleeps skips the nightly run; start the job by hand next day.
+- A Mac that sleeps skips the nightly run; start `shivam-nightly` by hand next day.
 - Stop Jenkins: `brew services stop jenkins-lts`. Remove it: uninstall the formula and delete `~/.jenkins`.

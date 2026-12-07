@@ -1,0 +1,51 @@
+// jenkins/Jenkinsfile.nightly: the "nightly" pipeline (SCP-141, SCP-143, docs/architecture/local-jenkins.md section 9, runbook: docs/architecture/local-jenkins-runbook.md).
+// Every night it runs the six jobs one after another (files mode), carries on after a failure, then builds one report of all verifications.
+// It reads no .env file and binds no credential: the jobs it starts do that themselves.
+pipeline {
+  agent any
+  options {
+    disableConcurrentBuilds()
+    timestamps()
+    ansiColor('xterm')
+    timeout(time: 720, unit: 'MINUTES')
+    buildDiscarder(logRotator(numToKeepStr: '20'))
+  }
+  environment {
+    PATH = "/opt/homebrew/bin:/usr/local/bin:${env.PATH}"
+  }
+  triggers { cron('H(30-59) 0 * * *') }   // every night, about 00:30-01:00; the six jobs take about 3 hours (SCP-143)
+  stages {
+    stage('Start') {
+      steps {
+        sh 'node -v && git rev-parse --short HEAD'
+        // Keep the Mac awake between the jobs too (each job's test run already has its own caffeinate, SCP-130). It ends by itself after 5 hours.
+        // JENKINS_NODE_COOKIE keeps Jenkins from killing it when this step ends. It cannot wake a Mac that is already asleep (runbook 6b).
+        sh 'if command -v caffeinate >/dev/null; then JENKINS_NODE_COOKIE=dontKillMe nohup caffeinate -dims -t 18000 >/dev/null 2>&1 & fi'
+      }
+    }
+    stage('Run all jobs') {
+      steps {
+        script {
+          env.NIGHTLY_STARTED = sh(returnStdout: true, script: 'date -u +%Y-%m-%dT%H:%M:%SZ').trim()
+          def args = []
+          for (def name in ['unit', 'api', 'db', 'ui', 'regression', 'perf']) {
+            def run = build(job: "shivam-${name}", wait: true, propagate: false, parameters: [string(name: 'PORTAL_MODE', value: 'files')])
+            args << "--job \"${name}|${run.result}|${run.duration}|${run.absoluteUrl}\""
+          }
+          env.NIGHTLY_JOB_ARGS = args.join(' ')
+        }
+      }
+    }
+    stage('Nightly report') {
+      steps {
+        sh "node scripts/ci/nightly-report.mjs --started ${env.NIGHTLY_STARTED} --build ${env.BUILD_NUMBER} --out nightly-report ${env.NIGHTLY_JOB_ARGS}"
+      }
+    }
+  }
+  post {
+    always {
+      archiveArtifacts artifacts: 'nightly-report/**', allowEmptyArchive: true
+      publishHTML(target: [reportName: 'Nightly Report', reportDir: 'nightly-report', reportFiles: 'index.html', keepAll: true, alwaysLinkToLastBuild: true, allowMissing: true])
+    }
+  }
+}
