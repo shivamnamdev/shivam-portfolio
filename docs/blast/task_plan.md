@@ -453,3 +453,10 @@ North Star: once a week every verification runs and one report says what passed,
 - [x] Step 3 `jenkins/Jenkinsfile.weekly` (cron `H 1 * * 0`), CI-UNIT-013 and CI-UNIT-030, runbook section 6b
 - [ ] Step 4 owner creates the job `shivam-weekly` in Jenkins after the merge (runbook section 4) and starts it once; first real report checked then
 
+## 2026-12-07 Nightly chain of all Jenkins jobs (SCP-143, branch feat/SCP-143-jenkins-nightly-chain) — owner request, changes the approved SCP-141 plan
+
+North Star: every morning the owner sees the results of every test. Same chain and report as SCP-141, run every night (about 00:30, about 3 hours), compared with the previous night; regression loses its own 02:00 timer.
+
+- [x] Jira SCP-143 (linked to SCP-141), branch
+- [x] Rename weekly to nightly (Jenkinsfile, scripts, tests CI-NIGHT-001..008), timer `H(30-59) 0 * * *`, caffeinate step, CI-UNIT-013/030, runbook 6b, local-jenkins.md
+- [ ] Owner creates `shivam-nightly` in Jenkins after the merge and runs it once; first morning report checked

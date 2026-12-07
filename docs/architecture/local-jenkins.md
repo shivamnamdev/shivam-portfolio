@@ -33,7 +33,7 @@ Common settings: `PORT=3100 E2E_SEED_PERSONAS=1 NEXT_PUBLIC_QA_FIXTURES=1`, `--w
 - Jenkins listens on `127.0.0.1:8080` only.
 
 ## 5. Triggers and reports
-- Manual "Build with parameters" for every job; the regression job also runs nightly (`H 2 * * *`; the Mac must be awake, see risks). No webhook from GitHub (a local server is not reachable from it); polling is off by default.
+- Manual "Build with parameters" for every job; every night the `shivam-nightly` chain runs all six jobs one by one (`H(30-59) 0 * * *`, SCP-143; the Mac must be awake, see risks). Until SCP-143 the regression job had its own nightly timer (`H 2 * * *`). No webhook from GitHub (a local server is not reachable from it); polling is off by default.
 - JUnit XML (`test-results/junit.xml`, added to `playwright.config.ts` through a reporter entry that is active only when `JENKINS_URL` is set), Playwright HTML report archived, Allure result folder archived (the existing `report:allure` script).
 
 ## 6. What would be installed (needs the owner's yes, nothing done yet)
@@ -96,4 +96,6 @@ Jenkins LTS 2.580.2 installed with Homebrew and started on 127.0.0.1:8080; AnsiC
 - **Delivery payload:** the Weekly Report page and console table of the build; `weekly-report.json` shape is `{ startedAt, verdict, unhealthy[], rows[{ name, result, durationMs, url, passed, failed, flaky, skipped, expectedFailures, total, failures[], hasResults }], totals, changes[{ name, hasPrevious, newFailures[], fixed[], failedDelta }], hasPrevious }` (`scripts/ci/weekly.mjs`, unit tests CI-WEEK-001..008).
 - **Behavioural rules:** files mode; never stops at the first failure; the build result of `shivam-weekly` is not changed by the report (the report says `NEEDS ATTENTION`); a job without a fresh report is shown with its Jenkins result only; a job that never ran is unhealthy.
 - **Schedule:** `H 1 * * 0` (Sunday). Open choice for later: e-mail the report (needs an SMTP credential in Jenkins).
+
+**Changed 2026-12-07 (SCP-143, owner request):** the chain runs every night instead of every Sunday. Job `shivam-nightly` (`jenkins/Jenkinsfile.nightly`, `H(30-59) 0 * * *`), report `scripts/ci/nightly.mjs` and `nightly-report.mjs` (tests CI-NIGHT-001..008), compared with the previous night. The regression job's own nightly timer is removed so it does not run twice. The Sunday `shivam-weekly` job was never created in Jenkins and is gone. The owner keeps the Mac on; the chain keeps it awake between jobs with `caffeinate` (runbook 6b).
 
