@@ -5,7 +5,8 @@ import { isApiPath, isPublicPath } from '../../lib/routeAccess';
 test.describe('Route access rules @regression', () => {
   test('[RTE-UNIT-001] the public pages and the public API routes are open', () => {
     for (const p of ['/', '/about', '/privacy', '/terms', '/refund', '/contact', '/mentorship', '/courses', '/courses/python-beginners-batch-2', '/share/abc',
-      '/api/create-order', '/api/verify-payment', '/api/enroll-free', '/api/send-email', '/api/banners', '/api/webhooks/clerk', '/api/admin/v1/courses']) {
+      '/api/create-order', '/api/verify-payment', '/api/enroll-free', '/api/send-email', '/api/banners', '/api/webhooks/clerk', '/api/admin/v1/courses',
+      '/labs', '/labs/python/hello', '/api/labs/tracks', '/api/labs/challenges/hello/submit']) {
       expect(isPublicPath(p), p).toBe(true);
     }
   });
@@ -18,7 +19,7 @@ test.describe('Route access rules @regression', () => {
   });
 
   test('[RTE-UNIT-003] a prefix stops at a path segment: lookalike paths are not public', () => {
-    for (const p of ['/coursesfoo', '/courses-admin', '/shared', '/api/admin/v1x', '/api/webhooks/clerkx', '/about/secret', '/api/banners/x']) {
+    for (const p of ['/coursesfoo', '/courses-admin', '/shared', '/api/admin/v1x', '/api/webhooks/clerkx', '/about/secret', '/api/banners/x', '/labsx', '/api/labsx']) {
       expect(isPublicPath(p), p).toBe(false);
     }
   });

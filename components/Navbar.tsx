@@ -41,6 +41,7 @@ export default function Navbar() {
         <div className="absolute left-1/2 hidden -translate-x-1/2 items-center gap-8 md:flex">
           <Link href="/" className={`text-sm font-bold transition-colors ${pathname === '/' ? 'text-amber-500' : 'text-stone-400 hover:text-white'}`}>Home</Link>
           <Link href="/courses" className={`text-sm font-bold transition-colors ${pathname.includes('/courses') ? 'text-amber-500' : 'text-stone-400 hover:text-white'}`}>Courses</Link>
+          <Link href="/labs" className={`text-sm font-bold transition-colors ${pathname.startsWith('/labs') ? 'text-amber-500' : 'text-stone-400 hover:text-white'}`}>Labs</Link>
           <Link href="/about" className={`text-sm font-bold transition-colors ${pathname === '/about' ? 'text-amber-500' : 'text-stone-400 hover:text-white'}`}>About</Link>
           <Link href="/contact" className={`text-sm font-bold transition-colors ${pathname === '/contact' ? 'text-amber-500' : 'text-stone-400 hover:text-white'}`}>Contact</Link>
         </div>
@@ -83,6 +84,8 @@ export default function Navbar() {
                 <Link href="/" onClick={() => setIsMobileMenuOpen(false)} className={`text-lg font-bold transition-colors ${pathname === '/' ? 'text-amber-500' : 'text-white'}`}>Home</Link>
                 <div className="h-px w-full bg-white/10"></div>
                 <Link href="/courses" onClick={() => setIsMobileMenuOpen(false)} className={`text-lg font-bold transition-colors ${pathname.includes('/courses') ? 'text-amber-500' : 'text-white'}`}>Courses</Link>
+                <div className="h-px w-full bg-white/10"></div>
+                <Link href="/labs" onClick={() => setIsMobileMenuOpen(false)} className={`text-lg font-bold transition-colors ${pathname.startsWith('/labs') ? 'text-amber-500' : 'text-white'}`}>Labs</Link>
                 <div className="h-px w-full bg-white/10"></div>
                 <Link href="/about" onClick={() => setIsMobileMenuOpen(false)} className={`text-lg font-bold transition-colors ${pathname === '/about' ? 'text-amber-500' : 'text-white'}`}>About</Link>
                 <div className="h-px w-full bg-white/10"></div>

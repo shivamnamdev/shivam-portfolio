@@ -1,0 +1,138 @@
+import { test, expect } from '@playwright/test';
+import { EMAIL } from '../support/personas';
+import { requireSeed } from '../support/guards';
+import { sessionFor, type Session } from '../support/api';
+import { adminDb } from '../support/db';
+
+// Open Labs slice L3 (SCP-142): the learner labs API. Needs SQL steps 11a (lab kinds in content_docs) and 11b (lab_attempts) on the QA database.
+// The track and challenges are written straight into content_docs (published), so this spec does not depend on the admin API.
+const T = 'qa-aapi-labl-track';
+const OPEN = 'qa-aapi-labl-open';
+const LOCKED = 'qa-aapi-labl-locked';
+const DRAFT = 'qa-aapi-labl-draft';
+const HIDDEN = 'HIDDEN-EXPECTED-42';
+const SOLUTION = 'a = int(input())\nb = int(input())\nprint(a + b)\n';
+const body = (title: string, open: boolean, order: number) => ({
+  title, difficulty: 'easy', tags: [], points: 10, order, open, statementMd: 'Read two numbers and print their sum.', starter: { code: '# your code' },
+  checks: [
+    { id: 's1', name: 'Sample 1', visibility: 'sample', kind: 'stdout', stdin: '2\n3', expected: '5', compare: 'trim' },
+    { id: 'h1', name: 'Hidden 1', visibility: 'hidden', kind: 'stdout', stdin: '40\n2', expected: '42', compare: 'trim' },
+    { id: 'h2', name: 'Hidden 2', visibility: 'hidden', kind: 'call', setup: `MARK = "${HIDDEN}"`, call: '1 + 1', expected: '2' },
+  ],
+  hints: ['FIRST-HINT-TEXT', 'SECOND-HINT-TEXT'], solution: { code: SOLUTION, explanationMd: 'SOLUTION-EXPLANATION' },
+});
+const doc = (slug: string, title: string, open: boolean, order: number, status = 'published') => ({
+  kind: 'lab_challenge', key: slug, status, created_by: 'qa', updated_by: 'qa',
+  doc: { title, trackSlug: T, kind: 'python', draft: body(title, open, order), published: status === 'published' ? body(title, open, order) : null, publishedAt: null },
+});
+const cleanup = async () => {
+  const db = adminDb();
+  await db.from('lab_attempts').delete().like('challenge_slug', 'qa-aapi-labl-%');
+  await db.from('content_docs').delete().like('key', 'qa-aapi-labl-%');
+  await db.from('rate_limits').delete().like('key', 'lab-submit%');
+};
+
+test.describe('Learner labs API (L3) @regression', () => {
+  test.describe.configure({ mode: 'serial' });
+  let learner: Session;
+  test.beforeAll(async ({ browser }) => {
+    requireSeed();
+    await cleanup();
+    const db = adminDb();
+    const t = await db.from('content_docs').insert([{ kind: 'lab_track', key: T, status: 'published', created_by: 'qa', updated_by: 'qa', doc: { title: 'QA learner track', kind: 'python', description: 'tests', order: 999 } }]);
+    expect(t.error).toBeNull();
+    const c = await db.from('content_docs').insert([doc(OPEN, 'QA open', true, 1), doc(LOCKED, 'QA locked', false, 2), doc(DRAFT, 'QA draft', false, 3, 'draft')]);
+    expect(c.error).toBeNull();
+    learner = await sessionFor(browser, EMAIL.edu);
+  });
+  test.beforeEach(() => { test.setTimeout(120_000); requireSeed(); });
+  test.afterAll(async () => { await cleanup(); await learner?.close(); });
+
+  test('[LABL-API-001] anyone gets the list: published challenges only, no tests, hints or solution in it', async ({ request }) => {
+    const res = await request.get('/api/labs/tracks');
+    expect(res.status()).toBe(200);
+    const j = await res.json();
+    const track = j.data.find((t: any) => t.slug === T);
+    expect(track.challenges.map((c: any) => c.slug)).toEqual([OPEN, LOCKED]);
+    const text = JSON.stringify(track);
+    for (const secret of [HIDDEN, 'FIRST-HINT-TEXT', 'print(a + b)', 'SOLUTION-EXPLANATION', '"42"']) expect(text, secret).not.toContain(secret);
+    expect(res.headers()['cache-control']).toContain('no-store');
+  });
+
+  test('[LABL-API-002] a guest opens the open challenge: samples only, never hidden data, hint text or the solution', async ({ request }) => {
+    const res = await request.get(`/api/labs/challenges/${OPEN}`);
+    expect(res.status()).toBe(200);
+    const d = (await res.json()).data;
+    expect(d.samples.map((s: any) => s.id)).toEqual(['s1']);
+    expect(d.tests.map((s: any) => s.id)).toEqual(['s1', 'h1', 'h2']);
+    expect(d.hintCount).toBe(2);
+    const text = JSON.stringify(d);
+    for (const secret of [HIDDEN, 'FIRST-HINT-TEXT', 'print(a + b)', 'SOLUTION-EXPLANATION', '"40\\n2"']) expect(text, secret).not.toContain(secret);
+  });
+
+  test('[LABL-API-003] a guest is refused a locked challenge, its hints and its Submit; drafts and unknown slugs are 404', async ({ request }) => {
+    const locked = await request.get(`/api/labs/challenges/${LOCKED}`);
+    expect(locked.status()).toBe(401);
+    expect(await locked.json()).toMatchObject({ success: false, locked: true, title: 'QA locked' });
+    expect(JSON.stringify(await locked.json())).not.toContain('FIRST-HINT-TEXT');
+    expect((await request.get(`/api/labs/hint/${LOCKED}/1`)).status()).toBe(401);
+    expect((await request.post(`/api/labs/challenges/${LOCKED}/submit`, { data: { code: SOLUTION } })).status()).toBe(401);
+    for (const p of [`/api/labs/challenges/${DRAFT}`, '/api/labs/challenges/qa-aapi-labl-none', '/api/labs/challenges/Bad%20Slug']) expect((await request.get(p)).status(), p).toBe(404);
+    expect((await request.get(`/api/labs/solution/${OPEN}`)).status()).toBe(401);
+    expect((await request.get('/api/labs/my-progress')).status()).toBe(401);
+  });
+
+  test('[LABL-API-004] hints are served one at a time; out of range is 404', async ({ request }) => {
+    const h1 = await request.get(`/api/labs/hint/${OPEN}/1`);
+    expect((await h1.json()).data).toEqual({ n: 1, text: 'FIRST-HINT-TEXT', of: 2 });
+    expect(JSON.stringify(await h1.json())).not.toContain('SECOND-HINT-TEXT');
+    for (const n of ['0', '3', 'x', '999']) expect((await request.get(`/api/labs/hint/${OPEN}/${n}`)).status(), n).toBe(404);
+  });
+
+  test('[LABL-API-005] a guest Submit on the open challenge is graded on the server against every test and not saved', async ({ request }) => {
+    const res = await request.post(`/api/labs/challenges/${OPEN}/submit`, { data: { code: SOLUTION } });
+    expect(res.status()).toBe(200);
+    const d = (await res.json()).data;
+    expect(d).toMatchObject({ passed: 3, total: 3, score: 10, allPassed: true, saved: false, canViewSolution: false });
+    expect(d.results.find((r: any) => r.id === 'h1')).toEqual({ id: 'h1', name: 'Hidden 1', visibility: 'hidden', pass: true });   // no expected, no actual
+    const wrong = (await (await request.post(`/api/labs/challenges/${OPEN}/submit`, { data: { code: 'print(5)' } })).json()).data;
+    expect(wrong).toMatchObject({ passed: 2, total: 3, allPassed: false, saved: false });   // sample and the call test pass, the hidden sum fails
+    expect(JSON.stringify(wrong)).not.toContain('"42"');
+    const { count } = await adminDb().from('lab_attempts').select('id', { count: 'exact', head: true }).eq('challenge_slug', OPEN);
+    expect(count).toBe(0);
+  });
+
+  test('[LABL-API-006] a bad Submit body is 400', async ({ request }) => {
+    for (const data of [{}, { code: '' }, { code: 5 }, { code: 'x'.repeat(20_001) }, { code: 'x', claim: 'yes' }, { code: 'x', hintsUsed: -1 }]) {
+      expect((await request.post(`/api/labs/challenges/${OPEN}/submit`, { data })).status(), JSON.stringify(data).slice(0, 40)).toBe(400);
+    }
+  });
+
+  test('[LABL-API-007] a signed-in learner: Submit is saved, the solution opens after it, progress shows the best score; a claim is re-graded', async () => {
+    expect((await learner.request.get(`/api/labs/solution/${LOCKED}`)).status()).toBe(403);   // before any submission
+    const first = (await (await learner.request.post(`/api/labs/challenges/${LOCKED}/submit`, { data: { code: 'print(5)', hintsUsed: 1, durationMs: 1234 } })).json()).data;
+    expect(first).toMatchObject({ passed: 2, total: 3, score: 6, saved: true, canViewSolution: true });
+    const sol = await learner.request.get(`/api/labs/solution/${LOCKED}`);
+    expect((await sol.json()).data).toEqual({ code: SOLUTION, explanationMd: 'SOLUTION-EXPLANATION' });
+    // a claim whose code is wrong is graded as wrong: the server never trusts the result the browser kept
+    const claim = (await (await learner.request.post(`/api/labs/challenges/${OPEN}/submit`, { data: { code: 'print(0)', claim: true } })).json()).data;
+    expect(claim).toMatchObject({ allPassed: false, saved: true, claimed: true });
+    await learner.request.post(`/api/labs/challenges/${LOCKED}/submit`, { data: { code: SOLUTION } });
+    const progress = (await (await learner.request.get('/api/labs/my-progress')).json()).data;
+    expect(progress[LOCKED]).toEqual({ best: 10, solved: true, attempts: 2 });
+    expect(progress[OPEN]).toMatchObject({ solved: false, attempts: 1 });
+    const page = (await (await learner.request.get(`/api/labs/challenges/${LOCKED}`)).json()).data;
+    expect(page.history).toHaveLength(2);
+    expect(page.history[0]).toMatchObject({ passed: 3, total: 3, score: 10 });
+    const { data: rows } = await adminDb().from('lab_attempts').select('challenge_version, hints_used, duration_ms, submitted').eq('challenge_slug', LOCKED).order('created_at');
+    expect(rows![0]).toMatchObject({ challenge_version: 1, hints_used: 1, duration_ms: 1234, submitted: 'print(5)' });
+  });
+
+  test('[LABL-API-008] guest grading is rate limited per address', async ({ request }) => {
+    await adminDb().from('rate_limits').delete().like('key', 'lab-submit%');
+    const statuses: number[] = [];
+    for (let i = 0; i < 4; i++) statuses.push((await request.post(`/api/labs/challenges/${OPEN}/submit`, { data: { code: 'print(5)' } })).status());
+    expect(statuses.slice(0, 3)).toEqual([200, 200, 200]);
+    expect(statuses[3]).toBe(429);
+  });
+});

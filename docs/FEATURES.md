@@ -47,6 +47,17 @@
 * **What it doesn't do:**
   * Auto-grade the code (It doesn't check if the output is "correct", it just executes whatever the student writes).
 
+## 5a. Open Labs (`/labs`, Python)
+* **Tech Used:** `@monaco-editor/react`, Pyodide in a Web Worker (Run), the server exam sandbox (Submit), `content_docs` and `lab_attempts` in Supabase.
+* **What it does:**
+  * Lists the published Python lab tracks and their challenges; one challenge per track is "Free to try" without an account.
+  * **Run** checks the code against the sample tests in the browser; **Submit** grades it on the server against every test, hidden ones included (their data never reaches the browser).
+  * Saves every Submit of a signed-in learner (best score, history); hints open one at a time; the solution opens after the first saved submission.
+  * Asks a guest to sign in when they move on from the free question, then saves the answer they already gave (re-graded on the server).
+* **What it doesn't do:**
+  * Git and Linux labs (slices L4 and L5), certificates, or a public leaderboard.
+  * Details: `docs/architecture/open-labs.md` sections 3, 3a and 15.
+
 ## 6. The Admin Portal (`/admin`)
 * **Tech Used:** Supabase, Clerk, Next.js Hooks.
 * **What it does:**
