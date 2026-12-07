@@ -460,3 +460,13 @@ North Star: every morning the owner sees the results of every test. Same chain a
 - [x] Jira SCP-143 (linked to SCP-141), branch
 - [x] Rename weekly to nightly (Jenkinsfile, scripts, tests CI-NIGHT-001..008), timer `H(30-59) 0 * * *`, caffeinate step, CI-UNIT-013/030, runbook 6b, local-jenkins.md
 - [ ] Owner creates `shivam-nightly` in Jenkins after the merge and runs it once; first morning report checked
+
+## 2026-12-06 Open Labs: HackerRank-style labs for every course (branch feat/open-labs-blueprint) — Blueprint APPROVED 2026-12-06 (owner: "approve, go with your recommendations"; Q1 amended: one open challenge per track, guest Submit, sign-in dialog on Next to save progress)
+Full text: `docs/architecture/open-labs.md`. Owner request: labs written in the portal (not GitHub files), new Labs navigation, Git, Linux and Python first, HackerRank-style screen for all courses; owner will describe each course's lab shape (form in section 9 of the document).
+North Star: author a challenge in one form, prove it with "Run my solution", publish, learner practises on `/labs` with Run (samples) and Submit (all tests, hidden tests on the server).
+Data shapes: `Track`, `Challenge`, `Check` (stdout, call, git-state, fs-state, used-command) in `content_docs` kind `lab` (no SQL); `LabAttempt` table `lab_attempts` (SQL step 11, owner runs on QA first). No new package; Python Submit reuses the sandboxed worker of `lib/runExam.ts`.
+- [x] Owner approves the Blueprint and answers Q1 to Q7 (section 11): all recommendations taken, Q1 amended (section 3a), 2026-12-06
+- [x] L1 foundation (2026-12-07, branch feat/SCP-142-labs-l1): types, validators, evaluators, learner view, python grader, admin API with verify and publish, OpenAPI, unit tests (46 passed with the contract spec) and API specs written but NOT run (need SQL step 11a on QA); `POST /labs/reorder` deferred to L2
+- [x] L2 admin Labs screen (2026-12-07, branch feat/SCP-142-labs-l2): `/admin/labs` and the challenge editor (tests table, Run my solution, Try as learner preview, publish controls); unit tests AUI-LAB-001..010, UI specs ADMUI-LAB-001..004 (labs API mocked until SQL 11a); owner reviewed, merged via PR #174
+- [ ] L3 learner Python labs (`/labs`, Run, Submit, history; SQL step 11)
+- [ ] L4 Git labs, L5 Linux simulator, L6 import and reports, L7 per-course shapes

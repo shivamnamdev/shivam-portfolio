@@ -1,0 +1,212 @@
+# Open Labs: HackerRank-style practice for every course (Blueprint, APPROVED 2026-12-06)
+
+Date: 2026-12-06. Branch: `feat/open-labs-blueprint` (from `main`). Status: **APPROVED by the owner on 2026-12-06 with the recommendations of section 11 (Q1 amended by the owner, see section 3a). No implementation code exists yet; slice L1 starts on the owner's word.**
+
+Owner request (2026-12-06): a new **Labs** navigation item where Git, Linux and Python labs can be practised; labs written in the portal (questions, tests, solutions) instead of GitHub files; "HackerRank type of labs for all of my courses". The owner will describe, course by course, how each course's labs must look (section 9 is the form for that).
+
+## 1. North Star
+
+The owner writes a lab challenge in the admin portal in one form (statement, starter, tests, hints, solution), proves it with one button, publishes it, and a learner practises it on `/labs` in a HackerRank-style screen: problem on the left, editor or terminal on the right, **Run** against the sample tests, **Submit** against all tests, a per-test pass or fail list, and a saved history. No GitHub file and no raw URL is involved.
+
+## 2. What we take from the enterprise Course Manager guide
+
+No VMs. The environment is the browser (Pyodide, the git simulator, a Linux simulator).
+
+| Course Manager concept | Open Labs equivalent |
+|---|---|
+| Course blueprint vs Event (a run) | **Challenge** (the definition) vs **Attempt** (one learner run); no cohort, no enrolment needed |
+| Manual with steps, draft, publish, versions | Challenge with draft, publish, discard (same behaviour as the curriculum editor) |
+| Learning Console preview | **Try as learner** on every challenge |
+| Lab actions and scripts (validate, reset) | **Checks** are data (no admin-written scripts); **Reset** restores the starter |
+| Tags | Tags and difficulty on every challenge (useful here) |
+| Activity and reports | Per-challenge attempts, pass rate, hints used, in Reports |
+| Entitlements | None: practice is open; paid-course labs are decision Q3 |
+
+Skipped on purpose (same reasons as the epic plan): templates, VMs, regions, CMHelper, scripts, Virtual Browser, File Drop, delayed provisioning, scheduling, consumption control, LMS and SSO.
+
+## 3. The learner screen (HackerRank pattern)
+
+Desktop: two panes. Left: title, difficulty, tags, points, statement (text and code blocks), constraints, sample cases, hints (revealed one at a time), solution (after the learner has submitted once, same rule as SCP-54 `canViewSolution`). Right: the workspace for the lab kind (below), a bar with **Run**, **Submit**, **Reset**, then a results panel: one row per test (name, pass or fail, expected vs actual for sample tests only; hidden tests show pass or fail and a name, never the data), the score (`passed of total`), and run time.
+Phone: panes become tabs (Problem, Code, Results). Keyboard: Ctrl or Cmd+Enter runs, Ctrl or Cmd+Shift+Enter submits.
+
+### 3a. The open question and the sign-in prompt (owner addition, 2026-12-06)
+
+One challenge of a track can be marked **open** (`open: true`): anyone, signed in or not, can read it, **Run** it and **Submit** it, and sees the real result. Every other challenge of the track shows a lock and needs sign-in to open.
+
+- A signed-out visitor's Submit is graded by the server like any other (the browser is never trusted for a score) but **stored nowhere on the server**. The submitted code and the result are kept only in that browser tab (`sessionStorage`), so a refresh does not lose them.
+- The moment the visitor presses **Next question** (or any locked challenge), a dialog opens: "Sign in to save your progress" with the result they just got, a **Sign in** button (Clerk, returning to the same challenge) and a **Create account** button. A secondary "Not now" keeps them on the open challenge (the next one stays locked); it never lets them skip the lock.
+- After sign-in the page sends the kept submission once to `POST /api/labs/challenges/{slug}/submit` with `claim: true`; the server **re-grades it** (it does not trust the stored result), saves it as the learner's first attempt, then the page moves on to the next question. If the re-grade fails or the code is empty, nothing is saved and the learner just continues.
+- Abuse limits for guests: server grading for a signed-out visitor is rate limited per client address (`rate_limit_take`, tighter than for signed-in learners), code size capped, same sandbox. If the limit is hit the page says so and still allows **Run** in the browser.
+- Only one open challenge per track is allowed (a validator rule, `LAB-UNIT` tests it); publishing a second open one in the same track is refused with a clear message, so the admin chooses which one is the taste.
+- Admin form: an **"Open to everyone (free sample of this track)"** switch with a one-line hint.
+
+Lab kinds (the workspace differs, the screen does not):
+
+| Kind | Workspace | Run (sample tests) | Submit (all tests) |
+|---|---|---|---|
+| `python` | Monaco editor, stdin box | In the browser, Pyodide (already in the learning page) | **On the server**, the existing sandboxed Pyodide worker (`lib/runExam.ts`, empty environment, 20 s limit), rate limited |
+| `git` | Terminal plus repo graph (`GitGraphVisualizer`, the existing git simulator) | Browser, simulator state compared with the expected state | Server compares the learner's command log against the checks by replaying it in the same pure simulator code |
+| `linux` | Terminal on a simulated file tree (new, written by us) | Browser, simulator | Same replay idea: the server replays the command log on the starting tree and checks the final tree |
+| later (`sql`, `javascript`, ...) | Added only when a course needs it | | |
+
+Hidden tests stay on the server for **Submit**, so a learner cannot read the answers in the page bundle (lesson of SCP-53 and SCP-45). Sample tests and the solution reveal are the only data sent to the browser.
+
+## 4. Source of truth and data shapes (data first)
+
+Challenges and tracks live in the existing `content_docs` table as new kinds `lab_track` and `lab_challenge`: **no new table.** *Correction found while building L1 (2026-12-07): `content_docs.kind` has a CHECK constraint from SQL step 7, so the two new kinds need one small statement, `docs/testing/sql/step11a-lab-doc-kinds.sql` (with rollback), run by the owner on QA first.* Types (hand-written validators in `lib/labs/`, no new package, per decision D7 of the epic):
+
+```ts
+type LabKind = 'python' | 'git' | 'linux';
+type Difficulty = 'easy' | 'medium' | 'hard';
+type Status = 'draft' | 'published' | 'archived';
+
+type Track = {                         // what the learner sees as a group: "Python Foundation", "Git", "Linux basics"
+  slug: string; title: string; kind: LabKind; courseSlug?: string;   // courseSlug ties a track to a course page ("Practice this course")
+  description: string; order: number; status: Status; version: number;
+};
+
+type Challenge = {
+  id: string; slug: string; trackSlug: string; kind: LabKind;
+  title: string; difficulty: Difficulty; tags: string[]; points: number; order: number;
+  open: boolean;                       // true: anyone may open and submit it without signing in (section 3a); at most ONE open challenge per track
+  statementMd: string;                 // rendered as escaped text and code blocks, never raw HTML
+  constraintsMd?: string;
+  starter: PythonStarter | GitStarter | LinuxStarter;
+  checks: Check[];                     // at least one 'sample'; hidden ones are server only
+  hints: string[];                     // revealed in order; each reveal is counted
+  solution: PythonSolution | CommandSolution;   // server only until the learner has submitted
+  timeLimitMs?: number;                // python only, capped by the server limit
+  status: Status; version: number; updatedAt: string; updatedBy: string;
+};
+
+type PythonStarter = { code: string; stdinSample?: string };
+type GitStarter    = { repo: GitRepoState };            // commits, branches, files, HEAD
+type LinuxStarter  = { tree: FsNode; cwd: string; user?: string };
+
+type Check =
+  | { id: string; name: string; visibility: 'sample' | 'hidden'; kind: 'stdout';   stdin?: string; expected: string; compare: 'exact' | 'trim' | 'ignore-case' }
+  | { id: string; name: string; visibility: 'sample' | 'hidden'; kind: 'call';     setup?: string; call: string; expected: string }        // python: "solve(3, 4)" == "7"
+  | { id: string; name: string; visibility: 'sample' | 'hidden'; kind: 'git-state'; rule: GitRule }                                          // branch exists, HEAD on X, file content, commit count, no merge commits...
+  | { id: string; name: string; visibility: 'sample' | 'hidden'; kind: 'fs-state';  rule: FsRule }                                           // path exists, mode 600, content contains, file absent...
+  | { id: string; name: string; visibility: 'sample' | 'hidden'; kind: 'used-command'; command: string; mustUse: boolean };                 // optional: the learner must (not) use a command
+
+type PythonSolution  = { code: string; explanationMd?: string };
+type CommandSolution = { commands: string[]; explanationMd?: string };
+```
+
+Learner side (this one **needs SQL**, written as `docs/testing/sql/step11-lab-attempts.sql` with a rollback and run by the owner on QA first; RLS on, no anon or authenticated grants, written only by server routes):
+
+```ts
+type LabAttempt = {                    // table lab_attempts, one row per Submit (Run is not stored)
+  id: string; userId: string; challengeId: string; challengeVersion: number;
+  submitted: string;                   // python code, or the command log for git and linux (capped, e.g. 64 KB)
+  passed: number; total: number; score: number; hintsUsed: number; durationMs: number; createdAt: string;
+};
+// Best score per (userId, challengeId) is derived, not stored. Guest submissions on the open challenge are not stored (section 3a); a claim after sign-in is re-graded and stored as a normal attempt.
+```
+
+Admin API (all new routes under `/api/admin/v1/labs`, same conventions as the epic: `{ success, data | error }`, `If-Match` version, audit row per write, owner and admin keys, Swagger entry per operation):
+`GET/POST /labs/tracks`, `PATCH/DELETE /labs/tracks/{slug}`, `GET/POST /labs/challenges`, `GET/PATCH/DELETE /labs/challenges/{id}`, `POST /labs/challenges/{id}/publish`, `POST .../discard`, `POST .../verify` (runs the stored solution against every check and returns the per-check result: the button that must be green before Publish), `POST /labs/reorder`.
+Learner API: `GET /api/labs/tracks`, `GET /api/labs/challenges/{slug}` (statement, starter, sample checks only), `POST /api/labs/challenges/{slug}/submit` (body `{ code | commands, claim?: boolean }`; signed-out allowed only when the challenge is `open`), `GET /api/labs/hint/{slug}/{n}`, `GET /api/labs/solution/{slug}` (only after a submission), `GET /api/labs/my-progress`.
+
+## 5. Authoring in the portal (Admin, new "Labs" screen)
+
+Sidebar item **Labs**: tracks on the left, challenges of the chosen track in the middle (drag to reorder, status badge), edit panel on the right.
+Edit form, in plain words, in this order: Title, Difficulty, Tags, Points, **Statement**, **Starter** (a code box, or a repo builder, or a file tree builder, by kind), **Tests** (a table: name, input or rule, expected, Sample or Hidden; "Add test"), **Hints**, **Solution** (+ explanation). Buttons: **Run my solution against the tests** (calls `/verify`; shows each test green or red), **Try as learner**, **Save draft**, **Publish** (disabled until verify is all green), **Discard draft**.
+Helpers that make it "easy": paste a statement with fenced code blocks; "Add test from the last run" (take the solution's output as the expected value, the author confirms it); duplicate a challenge; import a challenge from the existing GitHub assignment files (see slice L6).
+
+## 6. Linux simulator (the new part)
+
+A pure TypeScript module (`lib/labs/linuxSim.ts`), no browser or server dependency, so the same code runs in the page (Run) and on the server (Submit replay), and is unit-tested.
+First command set (extended per course request): `pwd cd ls (-l -a) cat echo touch mkdir rm (-r) cp mv head tail wc grep (-i -n -r) find chmod chown (shown only) sort uniq cut`, redirects `> >>`, pipes `|`, `man` style `--help` one-liners. Not supported commands answer `command not found` or a clear "not available in this lab". No network, no real processes, no shell scripting in the first version (variables, loops and `if` are a later slice if a course needs them). A real in-browser Linux (v86, WebVM) is **not** proposed because it is a new package and a large download; the owner can ask for it later.
+
+## 7. Security and abuse rules
+
+- Admin routes check on the server for every request (`requireAdmin` / key roles); learner code never reaches admin data.
+- Statement, hints and explanations render as escaped text and fenced code, never as HTML (PRD section 13 XSS lessons).
+- Python **Submit** runs only in the existing sandbox worker: empty environment, no network, time and memory limits; code size capped; per-user (per-address for signed-out visitors on the open challenge) rate limit through the existing `rate_limit_take`.
+- Hidden checks and the solution never appear in a response before the rule allows it; an API test asserts it (the SCP-45 / SCP-53 style signed-out probe).
+- Command logs for git and linux are replayed by the same pure simulator, never executed on a real shell.
+- Every admin write is audited; a lab's `version` is stored with each attempt, so editing a challenge never rewrites history.
+
+## 8. Slices (each shipped, unit-tested and shown to the owner before the next)
+
+| Slice | Content | Needs |
+|---|---|---|
+| **L1 Foundation** (BUILT 2026-12-07, see section 13) | Types, validators, `lib/labs/*` pure functions (python check runner contract, git and fs rule evaluators), admin API, `verify`, OpenAPI entries, unit tests (`LAB-UNIT-*`), API tests | no SQL, no package |
+| **L2 Admin screen** (BUILT 2026-12-07, see section 14) | Labs screen: tracks, challenge form, tests table, Run my solution, Try as learner, publish and discard | no SQL, no package |
+| **L3 Learner Python** | `/labs`, `/labs/[track]/[slug]` two-pane page, Run (browser) and Submit (server sandbox), history, hints, solution reveal, Labs item in the navigation; admin sees drafts only through "Try as learner" | **SQL step 11** (`lab_attempts`), owner runs it on QA first |
+| **L4 Git labs** | Git workspace on the existing simulator, repo builder in the admin form, import of the existing git lab JSON | no package |
+| **L5 Linux labs** | `linuxSim`, terminal workspace, file tree builder | no package |
+| **L6 Import and reports** | Import existing Python assignment files from GitHub as challenges (one button, like the catalog import), attempts and pass-rate report, per-course "Practice" link on course pages | no SQL |
+| **L7 Per-course shapes** | Each course's own lab layout as the owner describes it in section 9 (new kinds only if the form cannot express it) | decided per course |
+
+## 9. Per-course lab form (the owner fills one per course; the agent turns each into a track)
+
+For each course, answer:
+1. Course and track name; which lab kind (python, git, linux, or "new kind: ...").
+2. What one challenge looks like: only a statement and code? Multi-step tasks? Files the learner must open? Provided data files?
+3. How the answer is checked: output match, function calls, final state of a repo or file tree, commands used, or manual review.
+4. Number of challenges at launch and their difficulty spread.
+5. Scoring: points per challenge, pass mark, any streaks or badges (only if wanted).
+6. Whether the course's own lessons should link to its challenges ("Practice this lesson").
+7. Anything shown to learners that HackerRank does not have (instructor video per challenge, link to the lesson, discussion).
+
+Python Foundation, Git and Linux are the first three; others are added as the owner fills this form.
+
+## 10. Testing and documentation (Definition of done, CONSTITUTION section 10)
+
+- Unit tests in `tests/unit/` ship with each `lib/labs/*` function (happy path, boundaries, refusals): check evaluators, validators, simulator commands, replay, score calculation, statement escaping.
+- API tests: admin CRUD, `verify`, learner submit, hidden data never returned, solution refused before a submission, rate limit.
+- UI specs (`ADM-LAB-*`, `LAB-UI-*`) with real typing and tapping, including phone width (real input path rule), plus a `docs/testing/prd/` entry and manual cases.
+- Docs updated in the same change: OpenAPI, `docs/DATABASE.md` (step 11), `docs/FEATURES.md`, `docs/CONTENT_MANAGEMENT.md`, CONSTITUTION maintenance log, `docs/blast/` files.
+- PRD section 13: the changes are checked against known issues S2 (privileged writes server-side), XSS, and the no-store API header rule (SCP-81).
+
+## 11. Decisions (owner approved all recommendations on 2026-12-06; Q1 as amended)
+
+| # | Question | Recommendation |
+|---|---|---|
+| Q1 | May visitors who are not signed in use a challenge? | **Amended by the owner:** one challenge per track is open to everyone (Run and Submit, graded, not stored); everything else needs sign-in; after a guest submits and presses Next, a sign-in dialog offers to save progress (section 3a) |
+| Q2 | Linux: our own simulated shell (section 6) or a real in-browser Linux (new package, large download)? | Simulated shell |
+| Q3 | Should labs inside paid courses reuse these challenges later, or stay separate? | Separate for now; link from a lesson to a challenge in slice L6 |
+| Q4 | First learner slice: Python first (easiest, existing runner) or Git first (hardest to write today)? | Python first, then Git |
+| Q5 | Run the SQL step 11 (`lab_attempts`) on QA when slice L3 is ready? | Yes, on QA first, production after the owner's check |
+| Q6 | Points, leaderboard or badges? | Points and best score only; no public leaderboard (privacy) |
+| Q7 | Who may author: owner only, or also admin keys? | Owner and admin, same as curriculum |
+
+## 12. Open risks
+
+- Python hidden tests run on the server, so each Submit costs compute; the rate limit and 20 s cap bound it. If usage grows we move the runner off the web tier.
+- The Linux simulator is a bounded subset of a shell; each course will ask for more commands. Keep the command list in one table and unit test each.
+- Learners can copy samples; open practice is not exam-grade and gives no certificate.
+
+## 13. Slice L1 as built (2026-12-07, branch `feat/SCP-142-labs-l1`, SCP-142)
+
+Built: `lib/labs/` (`types`, `schema`, `evaluate`, `learnerView`, `pythonGrader`, `runPython`), `lib/adminApi/labs.ts` and `labsStore.ts`, 18 admin operations (12 route files) under `/api/admin/v1/labs`, permissions `labs:read` and `labs:write`, OpenAPI entries (the contract test passes), SQL step 11a, unit tests `tests/unit/labs-core.spec.ts` (LAB-UNIT-001..021 pure, 030..034 in the real sandbox) and API tests `tests/api/admin-api-labs.spec.ts` (AAPI-LAB-001..011). No new package.
+
+Differences from the Blueprint text above (decided while building, all small):
+- **SQL 11a is needed** (section 4 correction).
+- **`POST /labs/reorder` is deferred to L2.** `order` is an ordinary field of a challenge or track, changed with PATCH; the admin screen will send those updates when the author drags a row.
+- **Publish verifies by itself.** `POST .../publish` runs the draft's own solution against every check and refuses (422) when any fails, so the rule does not depend on the screen disabling a button.
+- **Git and Linux challenges can be authored, but `verify` and `publish` answer 422** ("needs the simulator") until slices L4 and L5, because a solution cannot be run without a simulator.
+- **Open rule**: only one *published* open challenge per track is checked at publish time; open drafts are allowed (section 3a).
+- **Python input()**: the prompt text is part of the output, the typed answer is not echoed (like piped stdin). Run in the browser (L3) must do the same.
+- **Python tamper note**: learner code and the grader share Python's modules inside the sandbox, so a determined learner could tamper with their own open-practice result. Accepted (section 12); the result line carries a one-time nonce so a printed fake line is ignored (tested).
+- **Learner view** lives in one tested function (`lib/labs/learnerView.ts`): hidden expected values, hint text and the solution never appear in it (LAB-UNIT-014, 015). The learner routes themselves come in L3.
+
+Not run here: the API specs (they need the QA database with SQL 11a, the seeded personas and a dev server). The unit suite ran in full: 428 passed, 3 skipped, 0 failed.
+
+## 14. Slice L2 as built (2026-12-07, branch `feat/SCP-142-labs-l2`, SCP-142)
+
+Built: sidebar item **Labs** (Content group); `/admin/labs` (tracks list with status filter, New track, a track panel with its fields, Publish / Archive / Restore, the track's challenges and "Create challenge"); `/admin/labs/{slug}` (challenge editor). Pure form logic in `lib/adminUi/labs.ts`; components `components/admin/labs/ChecksTable.tsx` and `LearnerPreview.tsx`; `LifecycleBar` takes an `allowed` list (tracks have no "move back to draft").
+
+The editor, in plain words: About (title, difficulty, points, tags, order, **Open to everyone**), Question, What the learner starts with, Tests (one card per test: name, id, Sample or Hidden, what it checks, and its fields; Up, Down, Remove; Add sample test, Add hidden test), Hints (up to 5), Solution (+ explanation, time limit). A bar at the bottom of the screen: **Save draft**, **Run my solution against the tests** (saves only the changed fields with If-Match, then calls verify and lists every test as Pass or Fail with what came out), **Publish** (asks first; disabled while there are unsaved edits), **Discard changes**, **Archive** / **Restore**, **Delete**. The side panel **Try as learner** renders what a learner receives, built by `lib/labs/learnerView.ts` from the form as it is now (hidden answers, hint text and the solution are absent).
+
+Decisions while building:
+- **"Create challenge" starts from a small working example** of the track's kind (`starterTemplate`), so verify is green at once and the author edits from there. A unit test runs the Python example in the real sandbox.
+- **Git and Linux starting states and rules are JSON boxes** with a one-line format hint; the visual repository and file tree builders stay in L4 and L5 as planned.
+- **The question is shown as plain text** (whitespace kept), never as HTML; rendering code blocks nicely is part of the learner page (L3).
+- Drag to reorder is not built: order is a number field on the track and on each challenge (the Blueprint's `POST /labs/reorder` stays deferred).
+
+Tests: `tests/unit/admin-ui-labs.spec.ts` (AUI-LAB-001..010: templates valid for the server, form round trip for every kind, JSON errors named, drift guard that every screen hint is a server refusal, changes-only updates, the Python template passes in the sandbox) and `tests/ui/admin/admin-labs.spec.ts` (ADMUI-LAB-001..004: real sign-in and pages, typing and tapping; the labs API is answered by an in-test store until SQL 11a is on QA; phone width 390 fits). The sidebar spec ADMUI-UNIT-NAV-001 now lists Labs. Unit suite: 438 passed, 3 skipped; the four UI specs pass.
+

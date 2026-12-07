@@ -1,0 +1,202 @@
+// lib/adminUi/labs.ts
+// Pure helpers behind the Labs admin screens (Open Labs slice L2): form <-> API body mapping, early hints, and a starter template for a new
+// challenge. The server decides every rule (lib/labs/schema.ts); unit tests run the same inputs through the server validators (drift guards).
+// The server modules import next/server, so the rules are mirrored here, not imported. lib/labs/types and learnerView are pure and shared.
+import { isSlug, sameJson } from "./forms";
+import type { ChallengeBody, Check, Difficulty, FsNode, GitRepoState, LabKind } from "../labs/types";
+
+export const KIND_LABEL: Record<LabKind, string> = { python: "Python", git: "Git", linux: "Linux" };
+export const DIFFICULTY_LABEL: Record<Difficulty, string> = { easy: "Easy", medium: "Medium", hard: "Hard" };
+export const CHECK_KIND_LABEL: Record<Check["kind"], string> = {
+  stdout: "Output matches", call: "Function returns", "git-state": "Repository state", "fs-state": "File state", "used-command": "Command used",
+};
+export const CHECK_KINDS_FOR: Record<LabKind, Check["kind"][]> = { python: ["stdout", "call"], git: ["git-state", "used-command"], linux: ["fs-state", "used-command"] };
+
+// ---- views the API returns ----
+export type TrackView = { slug: string; status: string; version: number; title: string; kind: LabKind; courseSlug?: string; description?: string; order?: number; updatedAt: string };
+export type ChallengeView = {
+  slug: string; status: string; version: number; trackSlug: string; kind: LabKind; title: string; draft: ChallengeBody; published: ChallengeBody | null;
+  publishedAt: string | null; hasUnpublishedChanges: boolean; updatedAt: string;
+};
+export type VerifyView = { results: { id: string; name: string; visibility: string; pass: boolean; actual?: string }[]; passed: number; total: number; allPassed: boolean };
+
+// ---- track form ----
+export type TrackForm = { slug: string; kind: LabKind; title: string; description: string; courseSlug: string; order: string };
+export const emptyTrackForm = (): TrackForm => ({ slug: "", kind: "python", title: "", description: "", courseSlug: "", order: "0" });
+export const trackToForm = (t: TrackView): TrackForm => ({ slug: t.slug, kind: t.kind, title: t.title, description: t.description ?? "", courseSlug: t.courseSlug ?? "", order: String(t.order ?? 0) });
+
+export function trackProblems(f: TrackForm, creating: boolean): string[] {
+  const out: string[] = [];
+  if (creating && !isSlug(f.slug.trim())) out.push("The slug needs lower-case letters, numbers, - or _ (up to 100 characters)");
+  if (!f.title.trim()) out.push("The title is required");
+  else if (f.title.trim().length > 120 || /[\u0000-\u001f\u007f]/.test(f.title)) out.push("The title must be one line of at most 120 characters");
+  if (f.description.length > 1000) out.push("The description must be at most 1,000 characters");
+  if (f.courseSlug.trim() && !isSlug(f.courseSlug.trim())) out.push("The course link must be a course slug, or empty");
+  if (!/^\d{1,6}$/.test(f.order.trim())) out.push("The order must be a whole number from 0");
+  return out;
+}
+// The body for create (with slug and kind) or for an update (only what changed; null-free).
+export function trackBody(f: TrackForm, creating: boolean, before?: TrackView): Record<string, unknown> {
+  const all: Record<string, unknown> = { title: f.title.trim(), description: f.description, order: Number(f.order.trim()), ...(f.courseSlug.trim() ? { courseSlug: f.courseSlug.trim() } : {}) };
+  if (creating) return { slug: f.slug.trim(), kind: f.kind, ...all };
+  const b = before ? trackToForm(before) : null;
+  return Object.fromEntries(Object.entries(all).filter(([k, v]) => !b || !sameJson(v, k === "order" ? Number(b.order) : (b as unknown as Record<string, unknown>)[k])));
+}
+
+// ---- challenge form ----
+// One row of the tests table. Fields that do not apply to the row's kind are ignored when the body is built.
+export type CheckRow = {
+  id: string; name: string; visibility: "sample" | "hidden"; kind: Check["kind"];
+  stdin: string; expected: string; compare: "exact" | "trim" | "ignore-case";   // stdout
+  setup: string; call: string;                                                 // call (+ expected)
+  ruleJson: string;                                                            // git-state, fs-state
+  command: string; mustUse: boolean;                                           // used-command
+};
+export type ChallengeForm = {
+  title: string; difficulty: Difficulty; tags: string; points: string; order: string; open: boolean;
+  statementMd: string; constraintsMd: string; timeLimitMs: string;
+  starterCode: string; stdinSample: string;                                     // python
+  starterJson: string; cwd: string;                                             // git (repo JSON), linux (tree JSON + cwd)
+  solutionCode: string; solutionCommands: string; explanationMd: string;       // python code, or one command per line
+  hints: string[]; checks: CheckRow[];
+};
+
+export const emptyCheckRow = (kind: Check["kind"], id: string, visibility: "sample" | "hidden" = "sample"): CheckRow => ({
+  id, name: visibility === "sample" ? `Sample ${id.replace(/\D/g, "") || 1}` : `Test ${id.replace(/\D/g, "") || 1}`, visibility, kind,
+  stdin: "", expected: "", compare: "trim", setup: "", call: "", ruleJson: "", command: "", mustUse: true,
+});
+// The next free id, t1, t2, ... (ids must be unique inside a challenge).
+export function nextCheckId(rows: Pick<CheckRow, "id">[]): string {
+  const used = new Set(rows.map((r) => r.id));
+  for (let i = 1; ; i++) if (!used.has(`t${i}`)) return `t${i}`;
+}
+
+function checkToRow(c: Check): CheckRow {
+  const row = emptyCheckRow(c.kind, c.id, c.visibility);
+  row.name = c.name;
+  if (c.kind === "stdout") Object.assign(row, { stdin: c.stdin ?? "", expected: c.expected, compare: c.compare });
+  if (c.kind === "call") Object.assign(row, { setup: c.setup ?? "", call: c.call, expected: c.expected });
+  if (c.kind === "git-state" || c.kind === "fs-state") row.ruleJson = JSON.stringify(c.rule, null, 2);
+  if (c.kind === "used-command") Object.assign(row, { command: c.command, mustUse: c.mustUse });
+  return row;
+}
+
+export function challengeToForm(b: ChallengeBody, kind: LabKind): ChallengeForm {
+  const s = b.starter as Record<string, unknown>;
+  const sol = b.solution as Record<string, unknown>;
+  return {
+    title: b.title, difficulty: b.difficulty, tags: b.tags.join(", "), points: String(b.points), order: String(b.order), open: b.open,
+    statementMd: b.statementMd, constraintsMd: b.constraintsMd ?? "", timeLimitMs: b.timeLimitMs ? String(b.timeLimitMs) : "",
+    starterCode: kind === "python" ? String(s.code ?? "") : "", stdinSample: kind === "python" ? String(s.stdinSample ?? "") : "",
+    starterJson: kind === "git" ? JSON.stringify(s.repo, null, 2) : kind === "linux" ? JSON.stringify(s.tree, null, 2) : "", cwd: kind === "linux" ? String(s.cwd ?? "/") : "",
+    solutionCode: kind === "python" ? String(sol.code ?? "") : "", solutionCommands: kind === "python" ? "" : ((sol.commands as string[]) ?? []).join("\n"),
+    explanationMd: String(sol.explanationMd ?? ""), hints: [...b.hints], checks: b.checks.map(checkToRow),
+  };
+}
+
+const parseJson = (text: string, what: string): { ok: true; value: unknown } | { ok: false; message: string } => {
+  try { return { ok: true, value: JSON.parse(text) }; } catch (e) { return { ok: false, message: `${what} is not valid JSON: ${(e as Error).message}` }; }
+};
+
+function rowToCheck(r: CheckRow): { ok: true; value: Check } | { ok: false; message: string } {
+  const base = { id: r.id.trim(), name: r.name.trim(), visibility: r.visibility };
+  switch (r.kind) {
+    case "stdout": return { ok: true, value: { ...base, kind: "stdout", ...(r.stdin ? { stdin: r.stdin } : {}), expected: r.expected, compare: r.compare } };
+    case "call": return { ok: true, value: { ...base, kind: "call", ...(r.setup.trim() ? { setup: r.setup } : {}), call: r.call.trim(), expected: r.expected } };
+    case "git-state": case "fs-state": {
+      const j = parseJson(r.ruleJson, `The rule of test "${base.name || base.id}"`);
+      return j.ok ? { ok: true, value: { ...base, kind: r.kind, rule: j.value } as Check } : j;
+    }
+    case "used-command": return { ok: true, value: { ...base, kind: "used-command", command: r.command.trim(), mustUse: r.mustUse } };
+  }
+}
+
+// The whole body the API takes. JSON boxes that do not parse are reported here, before anything is sent.
+export function formToBody(f: ChallengeForm, kind: LabKind): { ok: true; body: ChallengeBody } | { ok: false; message: string } {
+  const checks: Check[] = [];
+  for (const r of f.checks) { const c = rowToCheck(r); if (!c.ok) return c; checks.push(c.value); }
+  let starter: ChallengeBody["starter"];
+  if (kind === "python") starter = { code: f.starterCode, ...(f.stdinSample ? { stdinSample: f.stdinSample } : {}) };
+  else {
+    const j = parseJson(f.starterJson, kind === "git" ? "The starting repository" : "The starting file tree");
+    if (!j.ok) return j;
+    starter = kind === "git" ? { repo: j.value as GitRepoState } : { tree: j.value as FsNode, cwd: f.cwd.trim() || "/" };
+  }
+  const explanation = f.explanationMd.trim() ? { explanationMd: f.explanationMd } : {};
+  const solution = kind === "python" ? { code: f.solutionCode, ...explanation } : { commands: splitLines(f.solutionCommands), ...explanation };
+  return {
+    ok: true, body: {
+      title: f.title.trim(), difficulty: f.difficulty, tags: splitTags(f.tags), points: Number(f.points.trim()), order: Number(f.order.trim()), open: f.open,
+      statementMd: f.statementMd, ...(f.constraintsMd.trim() ? { constraintsMd: f.constraintsMd } : {}), ...(f.timeLimitMs.trim() ? { timeLimitMs: Number(f.timeLimitMs.trim()) } : {}),
+      starter, checks, hints: f.hints.filter((h) => h.trim()), solution,
+    },
+  };
+}
+export const splitTags = (s: string): string[] => s.split(",").map((t) => t.trim().toLowerCase()).filter(Boolean);
+export const splitLines = (s: string): string[] => s.split("\n").map((l) => l.trim()).filter(Boolean);
+
+// Early hints shown before saving (the server is still the judge). An empty list means the form looks fine.
+export function challengeProblems(f: ChallengeForm, kind: LabKind): string[] {
+  const out: string[] = [];
+  if (!f.title.trim()) out.push("The title is required");
+  else if (f.title.trim().length > 120 || /[\u0000-\u001f\u007f]/.test(f.title)) out.push("The title must be one line of at most 120 characters");
+  if (!f.statementMd.trim()) out.push("The question (statement) is required");
+  if (f.statementMd.length > 20_000) out.push("The question must be at most 20,000 characters");
+  if (!/^\d{1,4}$/.test(f.points.trim()) || Number(f.points) < 1 || Number(f.points) > 1000) out.push("Points must be a whole number from 1 to 1000");
+  if (!/^\d{1,6}$/.test(f.order.trim())) out.push("The order must be a whole number from 0");
+  if (f.timeLimitMs.trim() && (!/^\d+$/.test(f.timeLimitMs.trim()) || Number(f.timeLimitMs) < 100 || Number(f.timeLimitMs) > 20_000)) out.push("The time limit must be 100 to 20,000 milliseconds, or empty");
+  const tags = splitTags(f.tags);
+  if (tags.length > 8) out.push("At most 8 tags");
+  if (tags.some((t) => t.length > 30 || !/^[a-z0-9][a-z0-9 _+-]*$/.test(t))) out.push("Tags use lower-case letters, digits, spaces, _, + or - (up to 30 characters each)");
+  if (f.hints.filter((h) => h.trim()).length > 5) out.push("At most 5 hints");
+  if (f.hints.some((h) => h.length > 500)) out.push("Each hint must be at most 500 characters");
+  if (kind === "python" && !f.solutionCode.trim()) out.push("The solution is required (it is run against the tests before publishing)");
+  if (kind !== "python" && !splitLines(f.solutionCommands).length) out.push("The solution needs at least one command");
+  if (!f.checks.length) out.push("Add at least one test");
+  else if (!f.checks.some((c) => c.visibility === "sample")) out.push("At least one test must be a sample, so learners can try before submitting");
+  const ids = f.checks.map((c) => c.id.trim());
+  if (ids.some((id) => !/^[a-z0-9][a-z0-9_-]{0,39}$/.test(id))) out.push("Each test id uses lower-case letters, digits, - or _ (up to 40 characters)");
+  if (new Set(ids).size !== ids.length) out.push("Two tests have the same id");
+  if (f.checks.some((c) => !c.name.trim())) out.push("Every test needs a name");
+  if (f.checks.some((c) => !CHECK_KINDS_FOR[kind].includes(c.kind))) out.push(`A ${KIND_LABEL[kind]} challenge can only use: ${CHECK_KINDS_FOR[kind].map((k) => CHECK_KIND_LABEL[k]).join(", ")}`);
+  if (f.checks.some((c) => c.kind === "call" && !c.call.trim())) out.push("A \"Function returns\" test needs the call, for example add(2, 3)");
+  if (f.checks.some((c) => c.kind === "used-command" && !/^[A-Za-z0-9._-]{1,40}$/.test(c.command.trim()))) out.push("A \"Command used\" test needs one command word, for example grep");
+  return out;
+}
+
+// Only the parts of the draft that changed (so an update never resends what is already stored).
+export function challengeChanges(before: ChallengeBody, after: ChallengeBody): Partial<ChallengeBody> {
+  const out: Record<string, unknown> = {};
+  const keys = new Set([...Object.keys(before), ...Object.keys(after)]) as Set<keyof ChallengeBody>;
+  for (const k of keys) if (!sameJson(before[k], after[k]) && after[k] !== undefined) out[k] = after[k];
+  return out as Partial<ChallengeBody>;
+}
+
+// A new challenge starts from a small working example, so "Run my solution" passes at once and the author edits from there.
+export function starterTemplate(kind: LabKind, title: string): ChallengeBody {
+  const common = { title, difficulty: "easy" as const, tags: [], points: 10, order: 0, open: false, hints: [] as string[] };
+  if (kind === "python") return {
+    ...common, statementMd: "Read a name and print a greeting.\n\nExample: for `Asha` print `Hello, Asha!`",
+    starter: { code: "name = input()\n# print the greeting below\n" },
+    checks: [
+      { id: "t1", name: "Sample 1", visibility: "sample", kind: "stdout", stdin: "Asha", expected: "Hello, Asha!", compare: "trim" },
+      { id: "t2", name: "Test 2", visibility: "hidden", kind: "stdout", stdin: "Ravi", expected: "Hello, Ravi!", compare: "trim" },
+    ],
+    solution: { code: "name = input()\nprint(f\"Hello, {name}!\")\n" },
+  };
+  if (kind === "git") return {
+    ...common, statementMd: "Create a branch called `feature` and switch to it.",
+    starter: { repo: { commits: [{ id: "c1", message: "Initial commit", parents: [] }], branches: { main: "c1" }, head: { branch: "main" }, files: { "README.md": "# Project\n" } } },
+    checks: [
+      { id: "t1", name: "feature exists", visibility: "sample", kind: "git-state", rule: { type: "branch-exists", name: "feature" } },
+      { id: "t2", name: "On feature", visibility: "hidden", kind: "git-state", rule: { type: "head-on", branch: "feature" } },
+    ],
+    solution: { commands: ["git switch -c feature"] },
+  };
+  return {
+    ...common, statementMd: "Create a folder called `projects` in your home folder.",
+    starter: { tree: { dir: { home: { dir: { learner: { dir: {} } } } } }, cwd: "/home/learner" },
+    checks: [{ id: "t1", name: "projects exists", visibility: "sample", kind: "fs-state", rule: { type: "is-dir", path: "/home/learner/projects" } }],
+    solution: { commands: ["mkdir projects"] },
+  };
+}
