@@ -1,14 +1,16 @@
 // lib/labs/pythonGrader.ts
-// Turns Python checks into a grader script for the sandboxed worker (lib/runExam.ts, lib/examWorker.mjs). Pure: builds text and reads a report.
+// Turns Python checks into a grader script for the sandboxed worker (lib/runExam.ts, lib/examWorker.mjs) and for the browser Run worker
+// (public/labs/py-run-worker.js, sample tests only). Pure and runs in both places (no Buffer): builds text and reads a report.
 // The check data is passed as base64 JSON, never pasted into the script, so an author's text cannot become code in the grader.
 // Open practice is self-graded and gives no certificate: learner code shares Python's module objects with the grader, so a determined learner
 // can tamper with their own result. That is accepted (docs/architecture/open-labs.md section 12); hidden tests never leave the server.
 import type { CheckResult, PythonCheck } from "./types";
+import { fromBase64, toBase64 } from "./b64";
 
 export const MARKER = "@@LAB:";
 
 export function buildPythonGrader(checks: PythonCheck[], nonce: string): string {
-  const payload = Buffer.from(JSON.stringify(checks), "utf8").toString("base64");
+  const payload = toBase64(JSON.stringify(checks));
   if (!/^[A-Za-z0-9-]{8,64}$/.test(nonce)) throw new Error("nonce must be 8 to 64 letters, digits or dashes");
   return `
 import base64, json, io, builtins, contextlib, sys
@@ -76,7 +78,7 @@ export function parsePythonReport(report: string, nonce: string): CheckResult[] 
   const line = report.split("\n").reverse().find((l) => l.startsWith(prefix));
   if (!line) return null;
   try {
-    const data = JSON.parse(Buffer.from(line.slice(prefix.length).trim(), "base64").toString("utf8"));
+    const data = JSON.parse(fromBase64(line.slice(prefix.length).trim()));
     if (!Array.isArray(data)) return null;
     const out: CheckResult[] = [];
     for (const r of data) {

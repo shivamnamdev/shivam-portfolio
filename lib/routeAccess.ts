@@ -22,6 +22,8 @@ const PUBLIC_EXACT = [
 const PUBLIC_PREFIXES = [
   '/courses',
   '/share', // lets WhatsApp and other crawlers read the share thumbnail
+  '/labs', // Open Labs: the list and the open challenge of each track are for anyone; locked challenges are refused by /api/labs (section 3a)
+  '/api/labs', // every handler checks the session itself: guests reach only the list and the open challenge, the solution and progress need sign-in
   '/api/admin/v1', // answers its own 401/403 (lib/adminApi/guard.ts) so API keys work without a Clerk session; every route calls authorize()
 ] as const;
 

@@ -135,7 +135,7 @@ First command set (extended per course request): `pwd cd ls (-l -a) cat echo tou
 |---|---|---|
 | **L1 Foundation** (BUILT 2026-12-07, see section 13) | Types, validators, `lib/labs/*` pure functions (python check runner contract, git and fs rule evaluators), admin API, `verify`, OpenAPI entries, unit tests (`LAB-UNIT-*`), API tests | no SQL, no package |
 | **L2 Admin screen** (BUILT 2026-12-07, see section 14) | Labs screen: tracks, challenge form, tests table, Run my solution, Try as learner, publish and discard | no SQL, no package |
-| **L3 Learner Python** | `/labs`, `/labs/[track]/[slug]` two-pane page, Run (browser) and Submit (server sandbox), history, hints, solution reveal, Labs item in the navigation; admin sees drafts only through "Try as learner" | **SQL step 11** (`lab_attempts`), owner runs it on QA first |
+| **L3 Learner Python** (BUILT 2026-12-07, see section 15) | `/labs`, `/labs/[track]/[slug]` two-pane page, Run (browser) and Submit (server sandbox), history, hints, solution reveal, Labs item in the navigation; admin sees drafts only through "Try as learner" | **SQL step 11** (`lab_attempts`), owner runs it on QA first |
 | **L4 Git labs** | Git workspace on the existing simulator, repo builder in the admin form, import of the existing git lab JSON | no package |
 | **L5 Linux labs** | `linuxSim`, terminal workspace, file tree builder | no package |
 | **L6 Import and reports** | Import existing Python assignment files from GitHub as challenges (one button, like the catalog import), attempts and pass-rate report, per-course "Practice" link on course pages | no SQL |
@@ -210,3 +210,19 @@ Decisions while building:
 
 Tests: `tests/unit/admin-ui-labs.spec.ts` (AUI-LAB-001..010: templates valid for the server, form round trip for every kind, JSON errors named, drift guard that every screen hint is a server refusal, changes-only updates, the Python template passes in the sandbox) and `tests/ui/admin/admin-labs.spec.ts` (ADMUI-LAB-001..004: real sign-in and pages, typing and tapping; the labs API is answered by an in-test store until SQL 11a is on QA; phone width 390 fits). The sidebar spec ADMUI-UNIT-NAV-001 now lists Labs. Unit suite: 438 passed, 3 skipped; the four UI specs pass.
 
+
+## 15. Slice L3 as built (2026-12-07, branch `feat/SCP-142-labs-l3`, SCP-142)
+
+Built: **Labs** in the site navigation; `/labs` (every published Python track and its published challenges, "Free to try" on the open one, a lock on the others for guests, best score or "Solved" for signed-in learners) and `/labs/{track}/{slug}` (the two-pane challenge page of section 3; Problem, Code and Results tabs on a phone; Ctrl or Cmd+Enter runs, with Shift it submits).
+
+- **Run** happens in the learner's browser: `public/labs/py-run-worker.js` (Pyodide 0.25 from jsDelivr in a Web Worker, so an endless loop is ended after 20 s without freezing the page) runs the **sample tests only**, with the same grader script as the server (`lib/labs/pythonGrader.ts`, now free of `Buffer` through `lib/labs/b64.ts`). Nothing from Run is trusted or stored.
+- **Submit** is graded on the server against every test (`POST /api/labs/challenges/{slug}/submit`, the exam sandbox). Hidden tests come back as name and pass or fail only. Signed-in learners' attempts are saved in `lab_attempts` (**SQL step 11b**, `docs/testing/sql/step11b-lab-attempts.sql`; step 11 was already taken by the exam attempt number). Until 11b runs, Submit still grades and answers `saved: false`.
+- **Guests (section 3a)**: only the open challenge; Submit is graded, never stored, and kept in the tab (`sessionStorage`, 24 hours). **Next question** or any locked challenge opens "Sign in to save your progress" (Sign in, Create account, Not now; "Not now" never skips the lock). After sign-in the kept code is sent once with `claim: true`, re-graded and saved (`components/labs/useGuestClaim.ts`).
+- **Hints** one at a time (`GET /api/labs/hint/{slug}/{n}`); **solution** only for a signed-in learner with a saved submission (`GET /api/labs/solution/{slug}`); **history** (last submissions) on the page; `GET /api/labs/my-progress`.
+- Rate limits on server grading (`lib/labs/learner.ts submitLimits`): signed-in 6 a minute and 60 an hour per learner; guests 3 a minute and 20 an hour per address; one grade at a time per learner or address. The limiter fails open like the others (`lib/rateLimit.ts`).
+- `/labs` and `/api/labs` are public paths in `lib/routeAccess.ts`; every handler checks the session itself.
+- Statements, constraints, hints and explanations are shown as text and ``` code blocks (`splitStatement`), never as HTML.
+
+Deviations: the admin still previews drafts with **Try as learner** in the editor (L2); the learner page shows published challenges only. Git and Linux tracks stay off the learner list until L4 and L5.
+
+Tests: `tests/unit/labs-learner.spec.ts` (LABL-UNIT-001..012: list rules, live rule, open rule, next question, Submit body, limits, saved row and progress, hints, statement splitting, kept guest answer, base64 in both places); `tests/ui/labs/labs-learner.spec.ts` (LAB-UI-001..005: real pages and editor, real browser Run with Pyodide, typing and tapping, phone width, real sign-in and one claim; the learner API is answered by an in-test store until SQL 11a and 11b are on QA); `tests/api/labs-learner.spec.ts` (LABL-API-001..008: nothing secret in the list or the challenge, locks, hints, guest Submit not saved, bad bodies, saved attempts, solution after a submission, claim re-graded, guest rate limit) written, **run after SQL 11a and 11b on QA**.
