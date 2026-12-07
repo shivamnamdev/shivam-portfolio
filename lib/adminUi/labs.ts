@@ -214,6 +214,8 @@ export const GIT_RULE_TYPES: { type: GitRule["type"]; label: string; fields: Git
   { type: "commit-count", label: "A branch has so many commits", fields: ["branch", "min", "max"] },
   { type: "merged", label: "A branch is merged into another", fields: ["branch", "into"] },
   { type: "last-commit-message-contains", label: "The last commit message mentions", fields: ["branch", "text"] },
+  { type: "commit-message-contains", label: "A commit message on a branch mentions", fields: ["branch", "text"] },
+  { type: "file-exists", label: "A file exists", fields: ["path"] },
   { type: "file-contains", label: "A file contains text", fields: ["path", "text"] },
   { type: "file-equals", label: "A file holds exactly", fields: ["path", "text"] },
 ];
@@ -246,6 +248,8 @@ export function gitRuleFormToJson(f: GitRuleForm): string {
 
 // ---- the starting repository (slice L4) ----
 export const NEW_PROJECT_REPO: GitRepoState = { commits: [{ id: "c1", message: "Initial commit", parents: [] }], branches: { main: "c1" }, head: { branch: "main" }, files: { "README.md": "# Project\n" } };
+// An empty folder before `git init` (slice L6): the learner starts with git init.
+export const EMPTY_FOLDER_REPO: GitRepoState = { commits: [], branches: {}, head: { branch: "main" }, files: {}, initialized: false };
 
 // The repository in the JSON box, or null when it is not one (the server validates fully when the draft is saved).
 export function parseRepoJson(text: string): GitRepoState | null {
@@ -256,7 +260,10 @@ export function parseRepoJson(text: string): GitRepoState | null {
     if (!r.commits.every((c) => obj(c) && typeof c.id === "string" && typeof c.message === "string" && Array.isArray(c.parents))) return null;
     const ids = new Set(r.commits.map((c) => c.id));
     if (!Object.values(r.branches).every((t) => typeof t === "string" && ids.has(t))) return null;
-    if (!("branch" in r.head ? typeof r.head.branch === "string" && r.head.branch in r.branches : "detached" in r.head && ids.has(String(r.head.detached)))) return null;
+    const unborn = r.commits.length === 0;
+    if (unborn && Object.keys(r.branches).length) return null;
+    if (!("branch" in r.head ? typeof r.head.branch === "string" && (unborn || r.head.branch in r.branches) : !unborn && "detached" in r.head && ids.has(String(r.head.detached)))) return null;
+    if (r.initialized !== undefined && (r.initialized !== false || !unborn)) return null;
     if (!Object.values(r.files).every((t) => typeof t === "string")) return null;
     return r;
   } catch { return null; }
@@ -309,4 +316,25 @@ export function parseLinuxStart(json: string, cwd: string): LinuxStarter | null 
     const n = at.startsWith("/") ? lookup(tree, at) : null;
     return n && "dir" in n ? { tree, cwd: at } : null;
   } catch { return null; }
+}
+
+// Open Labs L6: the "Labs from the courses' data files" import screen (POST /import/labs).
+export type ImportAction = "create" | "created" | "exists" | "skipped" | "failed";
+export type ImportItem = { slug: string; title: string; course: string; kind: string; action: ImportAction; passes?: boolean; notes: string[] };
+export type ImportResult = { dryRun: boolean; created: number; remaining: number; results: ImportItem[] };
+export const IMPORT_ACTION_TEXT: Record<ImportAction, string> = {
+  create: "Will be created as a draft",
+  created: "Created as a draft",
+  exists: "Already in Labs (left alone)",
+  skipped: "Skipped",
+  failed: "Failed",
+};
+// One line above the table: what the run did and what is left, in plain words.
+export function importSummary(r: ImportResult): string {
+  const count = (a: ImportAction) => r.results.filter((i) => i.action === a).length;
+  const left = r.remaining === 1 ? "1 challenge is" : `${r.remaining} challenges are`;
+  if (r.dryRun) return `Preview, nothing was written: ${count("create")} to create, ${count("exists")} already in Labs, ${count("skipped")} skipped.`;
+  const made = `${r.created} ${r.created === 1 ? "draft" : "drafts"} created`;
+  const failed = count("failed") ? `, ${count("failed")} failed` : "";
+  return r.remaining ? `${made}${failed}. ${left} left: run "Import the next 5" again.` : `${made}${failed}. Nothing is left to import.`;
 }

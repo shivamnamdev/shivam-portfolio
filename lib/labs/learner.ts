@@ -10,7 +10,7 @@ export type ChallengeRow = { slug: string; status: string; version: number; doc:
 export type Progress = Record<string, { best: number; solved: boolean; attempts: number }>;
 
 export type CatalogChallenge = { slug: string; title: string; difficulty: Difficulty; points: number; tags: string[]; open: boolean; best?: number; solved?: boolean; attempts?: number };
-export type CatalogTrack = { slug: string; title: string; kind: LabKind; description: string; challenges: CatalogChallenge[] };
+export type CatalogTrack = { slug: string; title: string; kind: LabKind; description: string; courseSlug?: string; challenges: CatalogChallenge[] };
 
 // Kinds with a learner workspace: python (L3), git (L4) and linux (L5).
 export const LEARNER_KINDS: readonly LabKind[] = ["python", "git", "linux"];
@@ -33,9 +33,18 @@ export function catalogView(tracks: TrackRow[], challenges: ChallengeRow[], prog
           const p = progress?.[c.slug];
           return { slug: c.slug, title: body.title, difficulty: body.difficulty, points: body.points, tags: body.tags, open: body.open, ...(p ? { best: p.best, solved: p.solved, attempts: p.attempts } : {}) };
         });
-      return { slug: t.slug, title: t.doc.title, kind: t.doc.kind, description: t.doc.description ?? "", challenges: list };
+      return { slug: t.slug, title: t.doc.title, kind: t.doc.kind, description: t.doc.description ?? "", ...(t.doc.courseSlug ? { courseSlug: t.doc.courseSlug } : {}), challenges: list };
     })
     .filter((t) => t.challenges.length > 0);
+}
+
+// A table that is not there yet (SQL step 11b not run): Postgres says 42P01, PostgREST (Supabase) says PGRST205 from its schema cache.
+export const isMissingTable = (e: { code?: string } | null | undefined) => e?.code === "PGRST205" || e?.code === "42P01";
+
+// The live practice track for a course page ("Practice this course"): the first catalog track tied to that course, or null.
+export function practiceTrack(tracks: CatalogTrack[], courseSlug: string): { slug: string; title: string; href: string; challenges: number } | null {
+  const t = tracks.find((x) => x.courseSlug === courseSlug && x.challenges.length > 0);
+  return t ? { slug: t.slug, title: t.title, href: `/labs#${t.slug}`, challenges: t.challenges.length } : null;
 }
 
 // The published, learner-usable challenge, or null (unknown, draft, archived, wrong kind, or its track is not live).

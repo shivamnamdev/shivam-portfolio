@@ -21,6 +21,7 @@ export type GitRepoState = {
   branches: Record<string, string>;            // branch name -> tip commit id
   head: { branch: string } | { detached: string };
   files: Record<string, string>;               // the working tree: path -> text
+  initialized?: false;                         // an empty folder before `git init` (slice L6); absent means a repository
 };
 
 // ---- Rules a check can use ----
@@ -32,6 +33,8 @@ export type GitRule =
   | { type: "file-equals"; path: string; text: string }
   | { type: "file-contains"; path: string; text: string }
   | { type: "last-commit-message-contains"; branch: string; text: string }
+  | { type: "commit-message-contains"; branch: string; text: string }   // any commit on the branch (slice L6)
+  | { type: "file-exists"; path: string }                                // a file in the working tree (slice L6)
   | { type: "merged"; branch: string; into: string };
 
 export type FsRule =

@@ -7,7 +7,7 @@ import { LIMITS, type GitRepoState } from "./types";
 
 type Files = Record<string, string>;
 type SimCommit = { id: string; message: string; parents: string[]; tree: Files };
-export type GitSim = { commits: SimCommit[]; branches: Record<string, string>; head: { branch: string } | { detached: string }; index: Files; work: Files };
+export type GitSim = { commits: SimCommit[]; branches: Record<string, string>; head: { branch: string } | { detached: string }; index: Files; work: Files; initialized: boolean };
 export type GitStep = { sim: GitSim; output: string; ok: boolean };
 
 export const MAX_FILES = 100;
@@ -23,11 +23,16 @@ const PATH = /^[^\u0000-\u001f\u007f\s/][^\u0000-\u001f\u007f]{0,299}$/;
 export function startGit(repo: GitRepoState): GitSim {
   return {
     commits: repo.commits.map((c) => ({ id: c.id, message: c.message, parents: [...c.parents], tree: copy(repo.files) })),
-    branches: { ...repo.branches }, head: { ...repo.head } as GitSim["head"], index: copy(repo.files), work: copy(repo.files),
+    branches: { ...repo.branches }, head: { ...repo.head } as GitSim["head"],
+    // a repository with no commits yet starts with nothing staged: its files are untracked, as after `git init` in a folder with files
+    index: repo.commits.length ? copy(repo.files) : {}, work: copy(repo.files), initialized: repo.initialized !== false,
   };
 }
 export function repoState(sim: GitSim): GitRepoState {
-  return { commits: sim.commits.map((c) => ({ id: c.id, message: c.message, parents: [...c.parents] })), branches: { ...sim.branches }, head: { ...sim.head } as GitRepoState["head"], files: copy(sim.work) };
+  return {
+    commits: sim.commits.map((c) => ({ id: c.id, message: c.message, parents: [...c.parents] })), branches: { ...sim.branches }, head: { ...sim.head } as GitRepoState["head"], files: copy(sim.work),
+    ...(sim.initialized ? {} : { initialized: false as const }),
+  };
 }
 
 // ---- small helpers ----
@@ -127,6 +132,7 @@ function moveTo(sim: GitSim, head: GitSim["head"], target: string): GitStep | Gi
 function status(sim: GitSim): string {
   const h = headTree(sim);
   const lines = ["branch" in sim.head ? `On branch ${sim.head.branch}` : `HEAD detached at ${sim.head.detached}`];
+  if (!headId(sim)) lines.push("", "No commits yet", "");
   const staged: string[] = [], unstaged: string[] = [], untracked: string[] = [];
   for (const p of [...new Set([...Object.keys(h), ...Object.keys(sim.index)])].sort()) {
     if (h[p] === sim.index[p]) continue;
@@ -178,6 +184,7 @@ function log(sim: GitSim, args: string[]): GitStep {
   const oneline = args.includes("--oneline");
   const ref = args.find((a) => !a.startsWith("-"));
   const tip = ref ? resolve(sim, ref) : headId(sim);
+  if (!tip && !ref) return fail(sim, `fatal: your current branch '${headName(sim)}' does not have any commits yet`);
   if (!tip) return fail(sim, `fatal: ambiguous argument '${ref}': unknown revision`);
   const reach = ancestors(sim, tip);
   const decor = (id: string) => {
@@ -242,6 +249,12 @@ function switchTo(sim: GitSim, target: string): GitStep {
 function checkoutLike(sim: GitSim, args: string[], createFlags: string[]): GitStep {
   if (!args.length) return fail(sim, "fatal: you must specify a branch to switch to");
   if (createFlags.includes(args[0])) {
+    // no commits yet: the new name simply replaces the branch the first commit will make (as git does)
+    if (!headId(sim) && !args[2] && "branch" in sim.head) {
+      const name = args[1] ?? "";
+      if (!BRANCH.test(name) || name.includes("..")) return fail(sim, `fatal: '${name}' is not a valid branch name`);
+      return done({ ...sim, head: { branch: name } }, `Switched to a new branch '${name}'`);
+    }
     const made = createBranch(sim, args[1] ?? "", args[2]);
     if (!made.ok) return made;
     const r = moveTo(made.sim, { branch: args[1] }, made.sim.branches[args[1]]);
@@ -307,7 +320,8 @@ function reset(sim: GitSim, args: string[]): GitStep {
     for (const p of rest) { if (has(h, p)) index[p] = h[p]; else delete index[p]; }
     return done({ ...sim, index }, "Unstaged changes after reset");
   }
-  const target = asRef!;
+  if (!asRef) return rest.length ? fail(sim, `fatal: ambiguous argument '${rest[0]}'`) : done({ ...sim, index: {} });   // no commits yet: unstage everything
+  const target = asRef;
   const tree = commitOf(sim, target)!.tree;
   let next: GitSim = "branch" in sim.head ? { ...sim, branches: { ...sim.branches, [sim.head.branch]: target } } : { ...sim, head: { detached: target } };
   if (mode !== "--soft") next = { ...next, index: copy(tree) };
@@ -374,12 +388,16 @@ function show(sim: GitSim, args: string[]): GitStep {
   return done(sim, `commit ${c.id}\n\n    ${c.message}\n\n${diffText(parent, c.tree)}`.trimEnd());
 }
 
+// Before `git init` (slice L6) only these answer; everything else is "not a git repository", as in a real empty folder.
+const OUTSIDE_REPO = new Set([undefined, "help", "--help", "version", "--version", "init"]);
+
 function git(sim: GitSim, args: string[]): GitStep {
   const [sub, ...rest] = args;
+  if (!sim.initialized && !OUTSIDE_REPO.has(sub)) return fail(sim, "fatal: not a git repository (or any of the parent directories): .git\nhint: run git init first");
   switch (sub) {
     case undefined: case "help": case "--help": return done(sim, HELP);
     case "--version": case "version": return done(sim, "git version 2.45.0 (Open Labs simulator)");
-    case "init": return done(sim, "Reinitialized existing Git repository in /repo/.git/");
+    case "init": return sim.initialized ? done(sim, "Reinitialized existing Git repository in /repo/.git/") : done({ ...sim, initialized: true }, "Initialized empty Git repository in /repo/.git/");
     case "status": return done(sim, status(sim));
     case "add": return add(sim, rest);
     case "commit": return commit(sim, rest);

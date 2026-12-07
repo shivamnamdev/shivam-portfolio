@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { adminFetch, useAdminList } from '@/components/admin/useAdminApi';
 import LifecycleBar from '@/components/admin/LifecycleBar';
+import LabsImportPanel from '@/components/admin/labs/LabsImportPanel';
 import { DataTable, ErrorNote, PageHeader, Spinner, StatusBadge, buttonClass, ghostButtonClass, inputClass } from '@/components/admin/ui';
 import { DIFFICULTY_LABEL, KIND_LABEL, emptyTrackForm, starterTemplate, trackBody, trackProblems, trackToForm, type ChallengeView, type TrackForm, type TrackView } from '@/lib/adminUi/labs';
 import { ifMatchHeader, queryString, type Failure } from '@/lib/adminUi/client';
@@ -142,6 +143,7 @@ export default function LabsPage() {
           ]} />
       )}
       {selected && <TrackPanel key={selected.slug} track={selected} onChanged={(t) => { setSelected(t); void tracks.reload(); }} />}
+      <LabsImportPanel onImported={() => void tracks.reload()} />
     </div>
   );
 }

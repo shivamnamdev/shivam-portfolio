@@ -47,6 +47,7 @@ export const gitRule: Check<unknown> = tagged("type", {
   "commit-count": { branch: branchName, ...minMax },
   "file-equals": { path: pathText, text: fileText }, "file-contains": { path: pathText, text: text(LIMITS.fileText, 1) },
   "last-commit-message-contains": { branch: branchName, text: text(200, 1) }, merged: { branch: branchName, into: branchName },
+  "commit-message-contains": { branch: branchName, text: text(200, 1) }, "file-exists": { path: pathText },
 });
 export const fsRule: Check<unknown> = tagged("type", {
   exists: { path: pathText }, absent: { path: pathText }, "is-dir": { path: pathText },
@@ -105,6 +106,7 @@ const gitRepo: Check<GitRepoState> = (v) => {
       for (const [p, t] of entries) { if (!pathText(p).ok) return no("has an invalid path"); const tt = fileText(t); if (!tt.ok) return no(`${p} ${tt.message}`); }
       return ok(f as Record<string, string>);
     },
+    initialized: optional((x: unknown) => (x === false ? ok(false) : no("can only be false (an empty folder before git init)"))),
   })(v);
   if (!r.ok) return r;
   const repo = r.value as unknown as GitRepoState;
@@ -113,7 +115,11 @@ const gitRepo: Check<GitRepoState> = (v) => {
   for (const c of repo.commits) for (const p of c.parents) if (!ids.has(p)) return no(`commit ${c.id} has an unknown parent ${p}`);
   for (const [name, tip] of Object.entries(repo.branches)) if (!ids.has(tip)) return no(`branch ${name} points to an unknown commit`);
   const head = repo.head as Record<string, unknown>;
-  if (typeof head.branch === "string") { if (!(head.branch in repo.branches)) return no("head points to a branch that does not exist"); }
+  const unborn = repo.commits.length === 0;   // no commits yet: no branches, and HEAD names the branch the first commit will make
+  if (unborn && Object.keys(repo.branches).length) return no("a repository with no commits cannot have branches");
+  if (repo.initialized === false && !unborn) return no("an empty folder before git init cannot have commits");
+  if (typeof head.branch === "string") { if (!unborn && !(head.branch in repo.branches)) return no("head points to a branch that does not exist"); }
+  else if (unborn) return no("a repository with no commits must have head { branch }");
   else if (typeof head.detached === "string") { if (!ids.has(head.detached)) return no("head points to an unknown commit"); }
   else return no("head must be { branch } or { detached }");
   return ok(repo);

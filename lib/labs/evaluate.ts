@@ -99,6 +99,15 @@ export function evalGitRule(state: GitRepoState, rule: GitRule): Verdict {
       const c = t ? byId(state).get(t) : undefined;
       return c && c.message.toLowerCase().includes(rule.text.toLowerCase()) ? { pass: true, detail: "message found" } : { pass: false, detail: `the last commit on ${rule.branch} does not have the expected message` };
     }
+    case "commit-message-contains": {
+      const t = tip(rule.branch);
+      if (!t) return { pass: false, detail: `branch ${rule.branch} has no commits` };
+      const want = rule.text.toLowerCase();
+      const map = byId(state);
+      const hit = [...ancestors(state, t)].some((id) => map.get(id)?.message.toLowerCase().includes(want));
+      return hit ? { pass: true, detail: "message found" } : { pass: false, detail: `no commit on ${rule.branch} has the expected message` };
+    }
+    case "file-exists": return has(state.files, rule.path) ? { pass: true, detail: `${rule.path} exists` } : { pass: false, detail: `${rule.path} does not exist` };
     case "merged": {
       const a = tip(rule.branch), b = tip(rule.into);
       if (!a || !b) return { pass: false, detail: "a branch of this check does not exist" };

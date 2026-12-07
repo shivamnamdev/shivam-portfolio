@@ -4,6 +4,8 @@ import CourseSalesView from '@/components/catalog/CourseSalesView';
 import { auth } from '@clerk/nextjs/server';
 import { hasCourseAccess } from '@/lib/learnerApi';
 import { canOpenSalesPage } from '@/lib/courseAccess';
+import { loadCatalog } from '@/lib/labs/learnerStore';
+import { practiceTrack } from '@/lib/labs/learner';
 
 export default async function CourseSalesPage(props: { params: Promise<{ slug: string }> }) {
   const params = await props.params;
@@ -21,5 +23,8 @@ export default async function CourseSalesPage(props: { params: Promise<{ slug: s
     if (!canOpenSalesPage({ listed: false, hasAccess })) notFound();
   }
 
-  return <CourseSalesView course={course} support={support} />;
+  // "Practice this course" (Open Labs L6): a published lab track tied to this course. Labs never block the sales page, so any error means no link.
+  const practice = practiceTrack(await loadCatalog().catch(() => []), course.slug);
+
+  return <CourseSalesView course={course} support={support} practice={practice} />;
 }

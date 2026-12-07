@@ -115,7 +115,7 @@ test.describe('Admin UI labs @unit @regression', () => {
   });
 
   test('[AUI-LAB-011] git rule fields: every server rule type has a form, the form round-trips, and filled forms pass the server validator', () => {
-    const serverTypes = ['branch-exists', 'branch-absent', 'head-on', 'commit-count', 'file-equals', 'file-contains', 'last-commit-message-contains', 'merged'];
+    const serverTypes = ['branch-exists', 'branch-absent', 'head-on', 'commit-count', 'file-equals', 'file-contains', 'last-commit-message-contains', 'merged', 'commit-message-contains', 'file-exists'];
     expect(GIT_RULE_TYPES.map((t) => t.type).sort()).toEqual([...serverTypes].sort());
     const filled: Record<string, string> = { name: 'feature', branch: 'main', path: 'notes.txt', text: 'hello', min: '2', max: '3', into: 'main' };
     for (const t of GIT_RULE_TYPES) {

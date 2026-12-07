@@ -87,7 +87,7 @@ export type ExportFile = (typeof EXPORTS)[number];
 export const isExportFile = (s: string): s is ExportFile => (EXPORTS as readonly string[]).includes(s);
 
 // ---- reports (O3: counts only, never a name, e-mail or id of a person) --------------------------------------------------------------------
-export const REPORTS = ["enrolments-per-cohort", "signups-per-day", "coupon-usage"] as const;
+export const REPORTS = ["enrolments-per-cohort", "signups-per-day", "coupon-usage", "labs"] as const;
 export type ReportName = (typeof REPORTS)[number];
 export const isReport = (s: string): s is ReportName => (REPORTS as readonly string[]).includes(s);
 

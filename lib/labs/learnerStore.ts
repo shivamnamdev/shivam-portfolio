@@ -1,9 +1,8 @@
 // lib/labs/learnerStore.ts
 // Server only. Database reads and writes for the learner Labs routes (app/api/labs/*). The rules are in ./learner.ts.
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
-import { attemptRow, catalogView, liveChallenge, progressFrom, type CatalogTrack, type ChallengeRow, type Progress, type TrackRow } from "./learner";
+import { attemptRow, catalogView, isMissingTable, liveChallenge, progressFrom, type CatalogTrack, type ChallengeRow, type Progress, type TrackRow } from "./learner";
 
-const MISSING_TABLE = "42P01";
 
 export async function loadCatalog(progress?: Progress): Promise<CatalogTrack[]> {
   const [t, c] = await Promise.all([
@@ -34,20 +33,20 @@ export async function loadLiveChallenge(slug: string) {
 // Saves one attempt. Returns false (and logs) when the table is missing or the write fails: grading never fails because of the save.
 export async function saveLabAttempt(a: Parameters<typeof attemptRow>[0]): Promise<boolean> {
   const { error } = await supabaseAdmin.from("lab_attempts").insert([attemptRow(a)]);
-  if (error) { console.error("lab attempt not saved:", error.code === MISSING_TABLE ? "table lab_attempts missing (run SQL step 11b)" : error.message); return false; }
+  if (error) { console.error("lab attempt not saved:", isMissingTable(error) ? "table lab_attempts missing (run SQL step 11b)" : error.message); return false; }
   return true;
 }
 
 // A learner's progress over every challenge. An empty map when the table is missing (SQL 11b not run yet).
 export async function loadProgress(userId: string): Promise<Progress> {
   const { data, error } = await supabaseAdmin.from("lab_attempts").select("challenge_slug, score, passed, total").eq("user_id", userId).limit(5000);
-  if (error) { if (error.code === MISSING_TABLE) return {}; throw error; }
+  if (error) { if (isMissingTable(error)) return {}; throw error; }
   return progressFrom(data ?? []);
 }
 
 export async function hasSubmitted(userId: string, challengeSlug: string): Promise<boolean> {
   const { data, error } = await supabaseAdmin.from("lab_attempts").select("id").eq("user_id", userId).eq("challenge_slug", challengeSlug).limit(1);
-  if (error) { if (error.code === MISSING_TABLE) return false; throw error; }
+  if (error) { if (isMissingTable(error)) return false; throw error; }
   return (data ?? []).length > 0;
 }
 
@@ -55,6 +54,6 @@ export async function hasSubmitted(userId: string, challengeSlug: string): Promi
 export async function myAttempts(userId: string, challengeSlug: string) {
   const { data, error } = await supabaseAdmin.from("lab_attempts").select("passed, total, score, hints_used, created_at")
     .eq("user_id", userId).eq("challenge_slug", challengeSlug).order("created_at", { ascending: false }).limit(20);
-  if (error) { if (error.code === MISSING_TABLE) return []; throw error; }
+  if (error) { if (isMissingTable(error)) return []; throw error; }
   return (data ?? []).map((r) => ({ passed: r.passed, total: r.total, score: r.score, hintsUsed: r.hints_used, at: r.created_at }));
 }

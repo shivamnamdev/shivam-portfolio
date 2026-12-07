@@ -6,7 +6,8 @@ import { SIGNUP_WINDOWS, barWidths } from '@/lib/adminUi/people';
 
 type Rows<T> = { rows: T[]; total: number; truncated: boolean; generatedAt: string };
 const Bar = ({ pct }: { pct: number }) => <div className="h-2 w-full rounded bg-white/10"><div className="h-2 rounded bg-amber-500" style={{ width: `${pct}%` }} /></div>;
-const Card = ({ title, note, children }: { title: string; note?: string; children: React.ReactNode }) => <section className="mb-8 rounded-xl border border-white/10 bg-white/[0.03] p-4"><h2 className="text-sm font-bold text-white">{title}</h2>{note && <p className="mb-3 text-xs text-stone-500">{note}</p>}{children}</section>;
+const cardId = (title: string) => `report-${title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
+const Card = ({ title, note, children }: { title: string; note?: string; children: React.ReactNode }) => <section aria-labelledby={cardId(title)} className="mb-8 rounded-xl border border-white/10 bg-white/[0.03] p-4"><h2 id={cardId(title)} className="text-sm font-bold text-white">{title}</h2>{note && <p className="mb-3 text-xs text-stone-500">{note}</p>}{children}</section>;
 
 function PerCohort() {
   const r = useAdminGet<Rows<{ cohortSlug: string; enrolments: number }>>('/reports/enrolments-per-cohort');
@@ -55,11 +56,31 @@ function Coupons() {
   );
 }
 
+type LabRow = { challenge: string; title: string; track: string; status: string; attempts: number; learners: number; solved: number; passRate: number; avgHints: number };
+function Labs() {
+  const r = useAdminGet<Rows<LabRow> & { note?: string }>('/reports/labs');
+  return (
+    <Card title="Labs" note="Per challenge: Submit attempts, learners who tried it, learners who passed every test, and hints opened per attempt. Guests are not counted (their answers are not stored).">
+      <ErrorNote failure={r.failure} />
+      {r.loading && !r.data ? <Spinner /> : <>
+        {r.data?.note && <p role="status" className="mb-2 text-xs text-amber-300">{r.data.note}</p>}
+        <DataTable rows={r.data?.rows ?? []} rowKey={(x) => x.challenge} empty="No lab challenges yet."
+          columns={[
+            { header: 'Challenge', cell: (x) => <span><span className="text-stone-100">{x.title}</span><span className="block font-mono text-[11px] text-stone-500">{x.track} · {x.status}</span></span> },
+            { header: 'Attempts', cell: (x) => x.attempts }, { header: 'Learners', cell: (x) => x.learners }, { header: 'Solved', cell: (x) => x.solved },
+            { header: 'Pass rate', cell: (x) => (x.learners ? `${x.passRate}%` : '–') }, { header: 'Hints per attempt', cell: (x) => (x.attempts ? x.avgHints : '–') },
+          ]} />
+        {r.data && <p className="mt-2 text-xs text-stone-500">{r.data.total} attempt(s) counted{r.data.truncated ? ' (cut at 50,000)' : ''}.</p>}
+      </>}
+    </Card>
+  );
+}
+
 export default function ReportsPage() {
   return (
     <div>
       <PageHeader title="Reports" subtitle="Counts only. Names and e-mail addresses are never part of a report; the CSV downloads are on the Enrolments page." />
-      <PerCohort /><Signups /><Coupons />
+      <PerCohort /><Signups /><Coupons /><Labs />
     </div>
   );
 }

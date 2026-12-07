@@ -9,8 +9,8 @@ import { ghostButtonClass } from '@/components/admin/ui';
 import { repoState, runGit, startGit, type GitSim } from '@/lib/labs/gitSim';
 import type { GitRepoState } from '@/lib/labs/types';
 
-export default function RepoBuilder({ mode, start, fresh, onUse }: {
-  mode: 'start' | 'solution'; start: GitRepoState; fresh?: GitRepoState;
+export default function RepoBuilder({ mode, start, fresh, empty, onUse }: {
+  mode: 'start' | 'solution'; start: GitRepoState; fresh?: GitRepoState; empty?: GitRepoState;
   onUse: (result: { repo: GitRepoState; commands: string[] }) => void;
 }) {
   const [sim, setSim] = useState<GitSim>(() => startGit(start));
@@ -44,6 +44,7 @@ export default function RepoBuilder({ mode, start, fresh, onUse }: {
         </button>
         <button type="button" className={ghostButtonClass} onClick={() => restart(start)}>{mode === 'start' ? 'Start again from the saved repository' : 'Start again'}</button>
         {fresh && <button type="button" className={ghostButtonClass} onClick={() => restart(fresh)}>Start from a new project</button>}
+        {empty && <button type="button" className={ghostButtonClass} onClick={() => restart(empty)}>Start from an empty folder (before git init)</button>}
         {used && <span role="status" className="self-center text-xs text-emerald-400">{mode === 'start' ? 'Starting repository updated. Save the draft to keep it.' : `Solution updated (${cmds.length} commands). Save the draft to keep it.`}</span>}
       </div>
     </div>
