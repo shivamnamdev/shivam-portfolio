@@ -11,7 +11,8 @@ const OPEN = 'qa-aapi-labl-open';
 const LOCKED = 'qa-aapi-labl-locked';
 const DRAFT = 'qa-aapi-labl-draft';
 const HIDDEN = 'HIDDEN-EXPECTED-42';
-const SOLUTION = 'a = int(input())\nb = int(input())\nprint(a + b)\n';
+// A call test runs the program first with no input (lib/labs/pythonGrader.ts), so a solution that also has call tests must not fail on an empty stdin.
+const SOLUTION = 'try:\n    a = int(input())\n    b = int(input())\n    print(a + b)\nexcept EOFError:\n    pass\n';
 const body = (title: string, open: boolean, order: number) => ({
   title, difficulty: 'easy', tags: [], points: 10, order, open, statementMd: 'Read two numbers and print their sum.', starter: { code: '# your code' },
   checks: [
