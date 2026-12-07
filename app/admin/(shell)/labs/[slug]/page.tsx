@@ -6,8 +6,9 @@ import { adminFetch, useAdminGet } from '@/components/admin/useAdminApi';
 import ChecksTable from '@/components/admin/labs/ChecksTable';
 import LearnerPreview from '@/components/admin/labs/LearnerPreview';
 import RepoBuilder from '@/components/admin/labs/RepoBuilder';
+import TreeBuilder from '@/components/admin/labs/TreeBuilder';
 import { ConfirmDialog, ErrorNote, PageHeader, Spinner, StatusBadge, buttonClass, ghostButtonClass, inputClass } from '@/components/admin/ui';
-import { DIFFICULTY_LABEL, KIND_LABEL, NEW_PROJECT_REPO, parseRepoJson, challengeChanges, challengeProblems, challengeToForm, formToBody, type ChallengeForm, type ChallengeView, type VerifyView } from '@/lib/adminUi/labs';
+import { DIFFICULTY_LABEL, KIND_LABEL, NEW_LINUX_START, NEW_PROJECT_REPO, parseLinuxStart, parseRepoJson, challengeChanges, challengeProblems, challengeToForm, formToBody, type ChallengeForm, type ChallengeView, type VerifyView } from '@/lib/adminUi/labs';
 import { ifMatchHeader, type Failure } from '@/lib/adminUi/client';
 import type { Difficulty } from '@/lib/labs/types';
 
@@ -47,6 +48,8 @@ export default function ChallengeEditorPage() {
   const dirty = !built.ok || Object.keys(changes ?? {}).length > 0;
   const set = (patch: Partial<ChallengeForm>) => { setForm({ ...form, ...patch }); setNote(null); };
   const startRepo = (c.kind === 'git' && parseRepoJson(form.starterJson)) || NEW_PROJECT_REPO;
+  const linuxStart = c.kind === 'linux' ? parseLinuxStart(form.starterJson, form.cwd) : null;
+  const startFiles = linuxStart ?? NEW_LINUX_START;
   const base = `/labs/challenges/${encodeURIComponent(c.slug)}`;
 
   // Saves the draft when it changed; returns the stored challenge (or null on a refusal, which is shown).
@@ -131,10 +134,14 @@ export default function ChallengeEditorPage() {
                   <textarea aria-label="Starting repository JSON" rows={10} value={form.starterJson} onChange={(e) => set({ starterJson: e.target.value })} onBlur={() => setBuilderKey((k) => k + 1)} className={`${inputClass} mt-2 font-mono font-normal`} spellCheck={false} />
                 </details>
               </>) : (<>
-                <label className={label}>Starting file tree (JSON: {'{ "dir": { ... } }'})
-                  <textarea rows={10} value={form.starterJson} onChange={(e) => set({ starterJson: e.target.value })} className={`${inputClass} mt-1 font-mono font-normal`} spellCheck={false} /></label>
-                <label className={label}>Starting folder<input value={form.cwd} onChange={(e) => set({ cwd: e.target.value })} className={`${inputClass} mt-1 font-mono font-normal`} /></label>
-                <p className="text-xs text-stone-500">A visual file tree builder comes with slice L5; until then the starting state is written as JSON.</p>
+                {/* keyed like the repository builder: new starting files restart the solution recorder below from them */}
+                <TreeBuilder key={`start-${builderKey}`} mode="start" start={startFiles} fresh={NEW_LINUX_START}
+                  onUse={({ starter }) => { set({ starterJson: JSON.stringify(starter.tree, null, 2), cwd: starter.cwd }); setSolutionKey((k) => k + 1); }} />
+                {!linuxStart && <p role="alert" className="text-xs text-red-400">The starting files below are not valid, or the starting folder is not a folder in them. Build them above or fix the JSON.</p>}
+                <details className="text-xs text-stone-400"><summary className="cursor-pointer">Starting files as JSON (advanced)</summary>
+                  <textarea aria-label="Starting files JSON" rows={10} value={form.starterJson} onChange={(e) => set({ starterJson: e.target.value })} onBlur={() => setBuilderKey((k) => k + 1)} className={`${inputClass} mt-2 font-mono font-normal`} spellCheck={false} />
+                  <label className={`${label} mt-2`}>Starting folder<input value={form.cwd} onChange={(e) => set({ cwd: e.target.value })} onBlur={() => setBuilderKey((k) => k + 1)} className={`${inputClass} mt-1 font-mono font-normal`} /></label>
+                </details>
               </>)}
             </>)}
           </section>
@@ -161,6 +168,7 @@ export default function ChallengeEditorPage() {
               ? <label className={label}>Solution code<textarea rows={8} value={form.solutionCode} onChange={(e) => set({ solutionCode: e.target.value })} className={`${inputClass} mt-1 font-mono font-normal`} spellCheck={false} /></label>
               : <>
                   {c.kind === 'git' && <RepoBuilder key={`solution-${solutionKey}`} mode="solution" start={startRepo} onUse={({ commands }) => set({ solutionCommands: commands.join('\n') })} />}
+                  {c.kind === 'linux' && <TreeBuilder key={`solution-${solutionKey}`} mode="solution" start={startFiles} onUse={({ commands }) => set({ solutionCommands: commands.join('\n') })} />}
                   <label className={label}>Solution commands (one per line)<textarea rows={4} value={form.solutionCommands} onChange={(e) => set({ solutionCommands: e.target.value })} className={`${inputClass} mt-1 font-mono font-normal`} spellCheck={false} /></label>
                 </>}
             <label className={label}>Explanation (optional)<textarea rows={3} value={form.explanationMd} onChange={(e) => set({ explanationMd: e.target.value })} className={`${inputClass} mt-1 font-normal`} /></label>
@@ -184,7 +192,7 @@ export default function ChallengeEditorPage() {
         <aside className="space-y-6">
           <section aria-label="Results" className="rounded-xl border border-white/10 bg-white/[0.03] p-4">
             <h2 className="mb-2 text-sm font-bold text-white">Your solution against the tests</h2>
-            {!verify ? <p className="text-sm text-stone-400">{c.kind === 'python' ? 'Press "Run my solution against the tests" to check every test.' : `Checking ${KIND_LABEL[c.kind]} solutions needs the ${KIND_LABEL[c.kind]} simulator (slice ${c.kind === 'git' ? 'L4' : 'L5'}).`}</p> : (
+            {!verify ? <p className="text-sm text-stone-400">Press &quot;Run my solution against the tests&quot; to check every test.</p> : (
               <div data-testid="verify-results" className="space-y-2">
                 <p className={`text-sm font-bold ${verify.allPassed ? 'text-emerald-300' : 'text-red-300'}`}>{verify.passed} of {verify.total} tests pass{verify.allPassed ? ', ready to publish' : ''}</p>
                 <ul className="space-y-2">

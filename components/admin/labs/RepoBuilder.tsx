@@ -3,7 +3,7 @@
 // mode "start": run commands from the saved repository (or a new project) and keep the result as the learner's starting repository.
 // mode "solution": run commands from the starting repository and keep them as the solution (the commands verify replays).
 import { useState } from 'react';
-import GitTerminal, { type TermLine } from '@/components/labs/GitTerminal';
+import Terminal, { type TermLine } from '@/components/labs/Terminal';
 import RepoGraph from '@/components/labs/RepoGraph';
 import { ghostButtonClass } from '@/components/admin/ui';
 import { repoState, runGit, startGit, type GitSim } from '@/lib/labs/gitSim';
@@ -31,7 +31,7 @@ export default function RepoBuilder({ mode, start, fresh, onUse }: {
         ? 'Type git and file commands; the repository below changes as you go. When it looks right, keep it as the starting repository. The files are those of the branch you end on.'
         : 'Solve the challenge here, starting from the starting repository. Keep the commands as the solution; "Run my solution against the tests" replays them.'}</p>
       <div className="grid gap-3 lg:grid-cols-2">
-        <div className="h-64 overflow-hidden rounded border border-white/10"><GitTerminal lines={lines} onCommand={onCommand} /></div>
+        <div className="h-64 overflow-hidden rounded border border-white/10"><Terminal lines={lines} onCommand={onCommand} /></div>
         <div className="max-h-64 overflow-auto rounded border border-white/10 p-2">
           <RepoGraph repo={repo} />
           <p className="mt-2 text-xs text-stone-500">Files: <span className="font-mono text-stone-300">{Object.keys(repo.files).sort().join(', ') || 'none'}</span></p>

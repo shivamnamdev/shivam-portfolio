@@ -164,4 +164,31 @@ test.describe('AAPI labs @regression', () => {
     for (const a of ['create', 'update', 'publish', 'discard', 'archive', 'delete']) expect(actions, a).toContain(a);
     expect(JSON.stringify(audit)).not.toContain('print(a + b)');
   });
+
+  test('[AAPI-LAB-012] a linux challenge: verify replays the solution in the Linux simulator (L5); a starting folder outside the tree is refused', async () => {
+    const TL = 'qa-aapi-lab-track-linux';
+    expect((await admin.request.post(`${BASE}/labs/tracks`, { data: { slug: TL, kind: 'linux', title: 'QA Linux track' } })).status()).toBe(201);
+    const linux = {
+      slug: 'qa-aapi-lab-linux1', trackSlug: TL, title: 'Make a folder', difficulty: 'easy', statementMd: 'Create a folder projects with a private notes file.',
+      starter: { tree: { dir: { home: { dir: { learner: { dir: {} } } } } }, cwd: '/home/learner' },
+      checks: [
+        { id: 'f1', name: 'projects exists', visibility: 'sample', kind: 'fs-state', rule: { type: 'is-dir', path: '/home/learner/projects' } },
+        { id: 'f2', name: 'notes private', visibility: 'hidden', kind: 'fs-state', rule: { type: 'mode', path: '/home/learner/projects/notes.txt', mode: '600' } },
+      ],
+      solution: { commands: ['mkdir projects', 'touch projects/notes.txt', 'chmod 600 projects/notes.txt'] },
+    };
+    expect((await admin.request.post(`${BASE}/labs/challenges`, { data: linux })).status()).toBe(201);
+    const v = await admin.request.post(`${BASE}/labs/challenges/qa-aapi-lab-linux1/verify`);
+    expect(v.status()).toBe(200);
+    expect((await v.json()).data).toMatchObject({ passed: 2, total: 2, allPassed: true });
+    const v1 = (await get('/labs/challenges/qa-aapi-lab-linux1')).version;
+    await admin.request.patch(`${BASE}/labs/challenges/qa-aapi-lab-linux1`, { headers: hdr(v1), data: { solution: { commands: ['mkdir projects'] } } });
+    const bad = (await (await admin.request.post(`${BASE}/labs/challenges/qa-aapi-lab-linux1/verify`)).json()).data;
+    expect(bad).toMatchObject({ passed: 1, total: 2, allPassed: false });
+    expect((await admin.request.post(`${BASE}/labs/challenges/qa-aapi-lab-linux1/publish`)).status()).toBe(422);
+    expect((await admin.request.post(`${BASE}/labs/challenges`, { data: { ...linux, slug: 'qa-aapi-lab-linux2', starter: { ...linux.starter, cwd: '/home/nobody' } } })).status()).toBe(400);
+    expect((await admin.request.delete(`${BASE}/labs/challenges/qa-aapi-lab-linux1`)).status()).toBe(200);
+    expect((await admin.request.delete(`${BASE}/labs/tracks/${TL}`)).status()).toBe(200);
+  });
 });
+

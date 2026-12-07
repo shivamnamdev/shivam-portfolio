@@ -221,7 +221,7 @@ test.describe('Open Labs git simulator (L4) @unit', () => {
     expect(readGuest(store, 2)?.commands).toEqual(['git switch -c a']);
     m.set('labs:guest-submission', JSON.stringify({ slug: 'g', trackSlug: 't', commands: [], result: { passed: 1, total: 1, score: 1 }, at: 1 }));
     expect(readGuest(store, 2)).toBeNull();
-    expect(LEARNER_KINDS).toEqual(['python', 'git']);
+    expect(LEARNER_KINDS).toEqual(['python', 'git', 'linux']);   // linux joined in slice L5
   });
 });
 

@@ -13,7 +13,7 @@ export const LIMITS = {
   trackDescription: 1_000, timeLimitMs: 20_000,
 } as const;
 
-// ---- Starting states of the simulators (git in slice L4, linux in slice L5; defined now so checks can be written and tested) ----
+// ---- Starting states of the simulators (git: lib/labs/gitSim.ts, slice L4; linux: lib/labs/linuxSim.ts, slice L5) ----
 export type FsNode = { dir: Record<string, FsNode>; mode?: string } | { file: string; mode?: string };
 export type GitCommit = { id: string; message: string; parents: string[] };
 export type GitRepoState = {

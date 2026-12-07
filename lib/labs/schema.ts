@@ -4,8 +4,9 @@
 import { arrayOf, bool, int, objectOf, oneOf, optional, slug, str, type Check } from "../adminApi/validate";
 import { badRequest, type FieldErrors } from "../adminApi/envelope";
 import {
-  DIFFICULTIES, LAB_KINDS, LIMITS, type ChallengeBody, type Check as LabCheck, type FsNode, type GitRepoState, type LabKind, type Track,
+  DIFFICULTIES, LAB_KINDS, LIMITS, type ChallengeBody, type Check as LabCheck, type FsNode, type GitRepoState, type LabKind, type LinuxStarter, type Track,
 } from "./types";
+import { lookup } from "./evaluate";
 
 const ok = <T,>(value: T) => ({ ok: true as const, value });
 const no = (message: string) => ({ ok: false as const, message });
@@ -162,6 +163,11 @@ export function challengeProblems(kind: LabKind, b: Partial<ChallengeBody>): Fie
       if (!CHECK_KINDS[kind].includes(c.kind)) { f.checks = `a ${kind} challenge cannot use a "${c.kind}" check (allowed: ${CHECK_KINDS[kind].join(", ")})`; break; }
     }
     if (!f.checks && b.checks.length && !b.checks.some((c) => c.visibility === "sample")) f.checks = "at least one check must be a sample, so learners can try before submitting";
+  }
+  if (kind === "linux" && b.starter && "tree" in b.starter) {
+    const s = b.starter as LinuxStarter;
+    const n = s.cwd.startsWith("/") ? lookup(s.tree, s.cwd) : null;
+    if (!n || !("dir" in n)) f.starter = `the starting folder ${s.cwd} must be a folder in the starting tree`;
   }
   return f;
 }

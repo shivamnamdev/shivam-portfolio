@@ -165,5 +165,34 @@ test.describe('Learner labs API (L3) @regression', () => {
     expect((await request.post('/api/labs/challenges/qa-aapi-labl-git/submit', { data: { code: 'print(1)' } })).status()).toBe(400);
     expect((await request.post(`/api/labs/challenges/${OPEN}/submit`, { data: { commands: ['ls'] } })).status()).toBe(400);   // a python challenge takes code
   });
-});
 
+  test('[LABL-API-010] a linux challenge: the command log is replayed on the server from the starting files; code is refused; hidden rules stay hidden', async ({ request }) => {
+    const db = adminDb();
+    await db.from('rate_limits').delete().like('key', 'lab-submit%');
+    const tree = { dir: { home: { dir: { learner: { dir: { 'app.log': { file: 'ok\nERROR a\n' } } } } } } };
+    const linuxBody = {
+      title: 'QA linux', difficulty: 'easy', tags: [], points: 10, order: 1, open: true, statementMd: 'Keep the errors in errors.txt, readable only by you.', starter: { tree, cwd: '/home/learner' },
+      checks: [
+        { id: 's1', name: 'errors.txt exists', visibility: 'sample', kind: 'fs-state', rule: { type: 'exists', path: '/home/learner/errors.txt' } },
+        { id: 'h1', name: 'Hidden mode', visibility: 'hidden', kind: 'fs-state', rule: { type: 'mode', path: '/home/learner/errors.txt', mode: '600' } },
+      ],
+      hints: [], solution: { commands: ['grep ERROR app.log > errors.txt', 'chmod 600 errors.txt'] },
+    };
+    expect((await db.from('content_docs').insert([
+      { kind: 'lab_track', key: 'qa-aapi-labl-ltrack', status: 'published', created_by: 'qa', updated_by: 'qa', doc: { title: 'QA linux track', kind: 'linux', description: '', order: 997 } },
+      { kind: 'lab_challenge', key: 'qa-aapi-labl-linux', status: 'published', created_by: 'qa', updated_by: 'qa', doc: { title: 'QA linux', trackSlug: 'qa-aapi-labl-ltrack', kind: 'linux', draft: linuxBody, published: linuxBody, publishedAt: null } },
+    ])).error).toBeNull();
+    const list = (await (await request.get('/api/labs/tracks')).json()).data;
+    expect(list.find((t: any) => t.slug === 'qa-aapi-labl-ltrack')?.kind).toBe('linux');
+    const page = (await (await request.get('/api/labs/challenges/qa-aapi-labl-linux')).json()).data;
+    expect(page.samples.map((x: any) => x.id)).toEqual(['s1']);
+    expect(page.starter).toEqual({ tree, cwd: '/home/learner' });
+    expect(JSON.stringify(page)).not.toContain('600');
+    const half = (await (await request.post('/api/labs/challenges/qa-aapi-labl-linux/submit', { data: { commands: ['touch errors.txt'] } })).json()).data;
+    expect(half).toMatchObject({ passed: 1, total: 2, allPassed: false, saved: false });
+    expect(half.results[1]).toEqual({ id: 'h1', name: 'Hidden mode', visibility: 'hidden', pass: false });
+    const full = (await (await request.post('/api/labs/challenges/qa-aapi-labl-linux/submit', { data: { commands: linuxBody.solution.commands } })).json()).data;
+    expect(full).toMatchObject({ passed: 2, total: 2, allPassed: true });
+    expect((await request.post('/api/labs/challenges/qa-aapi-labl-linux/submit', { data: { code: 'print(1)' } })).status()).toBe(400);
+  });
+});

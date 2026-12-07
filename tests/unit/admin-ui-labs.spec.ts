@@ -1,15 +1,16 @@
 import { test, expect } from '@playwright/test';
 import {
-  GIT_RULE_TYPES, NEW_PROJECT_REPO, gitRuleFormToJson, gitRuleToForm, parseRepoJson, challengeChanges, challengeProblems, challengeToForm, emptyCheckRow, emptyTrackForm, formToBody, nextCheckId, splitTags, starterTemplate, trackBody, trackProblems,
+  FS_RULE_TYPES, GIT_RULE_TYPES, NEW_LINUX_START, NEW_PROJECT_REPO, fsRuleFormToJson, fsRuleToForm, gitRuleFormToJson, gitRuleToForm, parseLinuxStart, parseRepoJson, challengeChanges, challengeProblems, challengeToForm, emptyCheckRow, emptyTrackForm, formToBody, nextCheckId, splitTags, starterTemplate, trackBody, trackProblems,
   type ChallengeForm, type TrackView,
 } from '../../lib/adminUi/labs';
-import { challengeProblems as serverProblems, challengeShape, gitRule, trackCreateShape } from '../../lib/labs/schema';
-import { gradeGit } from '../../lib/labs/gradeCommands';
+import { challengeProblems as serverProblems, challengeShape, fsRule, gitRule, trackCreateShape } from '../../lib/labs/schema';
+import { gradeCommandLab, gradeGit, gradeLinux } from '../../lib/labs/gradeCommands';
+import { isCommandKind, promptFor, replayCommands, runCommand, startCommandLab } from '../../lib/labs/commandLab';
 import { parseObject } from '../../lib/adminApi/validate';
 import { sameJson } from '../../lib/adminUi/forms';
 import { NAV } from '../../lib/adminUi/nav';
 import { runPythonChecks } from '../../lib/labs/runPython';
-import type { CommandSolution, GitStarter, LabKind, PythonCheck, PythonSolution } from '../../lib/labs/types';
+import type { CommandSolution, GitStarter, LabKind, LinuxStarter, PythonCheck, PythonSolution } from '../../lib/labs/types';
 
 // Open Labs slice L2 (SCP-142): the pure helpers behind the Labs admin screens. Drift guards run the same input through the server validators,
 // so a form the screen calls fine is one the server accepts, and the hints the screen shows match what the server refuses.
@@ -154,5 +155,58 @@ test.describe('Admin UI labs @unit @regression', () => {
     const results = gradeGit((t.starter as GitStarter).repo, t.checks, (t.solution as CommandSolution).commands);
     expect(results.every((r) => r.pass)).toBe(true);
   });
-});
 
+  test('[AUI-LAB-015] file rule fields: every server rule type has a form, the form round-trips, filled forms pass the server validator', () => {
+    const fill = { path: '/home/learner/a.txt', text: 'hello', mode: '600' };
+    for (const spec of FS_RULE_TYPES) {
+      const json = fsRuleFormToJson({ type: spec.type, path: '', text: '', mode: '', ...Object.fromEntries(spec.fields.map((k) => [k, fill[k]])) });
+      expect(fsRule(JSON.parse(json)).ok, spec.type).toBe(true);
+      expect(fsRuleToForm(json)).toMatchObject({ type: spec.type, ...Object.fromEntries(spec.fields.map((k) => [k, fill[k]])) });
+    }
+    expect(new Set(FS_RULE_TYPES.map((t) => t.type))).toEqual(new Set(['exists', 'absent', 'is-dir', 'file-equals', 'file-contains', 'mode']));
+    expect(fsRuleToForm('not json').type).toBe('exists');
+    const f = challengeToForm(starterTemplate('linux', 'x'), 'linux');
+    f.checks = [...f.checks, { ...emptyCheckRow('fs-state', 't9', 'hidden') }];
+    const r = formToBody(f, 'linux');
+    expect(r.ok && r.body.checks.at(-1)).toMatchObject({ kind: 'fs-state', rule: { type: 'exists', path: '' } });   // a new test is sent with the default rule
+  });
+
+  test('[AUI-LAB-016] the starting files box: valid files and folder are read, broken ones or a missing folder are refused', () => {
+    const json = JSON.stringify(NEW_LINUX_START.tree);
+    expect(parseLinuxStart(json, '/home/learner')).toEqual(NEW_LINUX_START);
+    expect(parseLinuxStart(json, '')).toEqual({ tree: NEW_LINUX_START.tree, cwd: '/' });
+    for (const [t, cwd] of [['nope', '/'], ['[]', '/'], ['{"file":"x"}', '/'], [json, '/home/nobody'], [json, '/home/learner/notes.txt'], [json, 'home']]) {
+      expect(parseLinuxStart(t, cwd), `${t.slice(0, 20)} ${cwd}`).toBeNull();
+    }
+    expect(challengeShape('linux').starter(NEW_LINUX_START).ok).toBe(true);
+    expect(serverProblems('linux', { starter: NEW_LINUX_START })).toEqual({});
+  });
+
+  test('[AUI-LAB-017] the linux template\'s own solution passes its tests, and both command kinds grade through one entry point', () => {
+    const t = starterTemplate('linux', 'Folder');
+    const sol = (t.solution as CommandSolution).commands;
+    expect(gradeLinux(t.starter as LinuxStarter, t.checks, sol).every((r) => r.pass)).toBe(true);
+    expect(gradeCommandLab('linux', t.starter, t.checks, sol)).toEqual(gradeLinux(t.starter as LinuxStarter, t.checks, sol));
+    expect(gradeCommandLab('linux', t.starter, t.checks, ['ls']).every((r) => r.pass)).toBe(false);
+    const g = starterTemplate('git', 'Branch');
+    expect(gradeCommandLab('git', g.starter, g.checks, (g.solution as CommandSolution).commands).every((r) => r.pass)).toBe(true);
+    const mixed = gradeLinux(t.starter as LinuxStarter, [{ id: 'x', name: 'x', visibility: 'sample', kind: 'stdout', expected: '', compare: 'trim' }], sol);
+    expect(mixed[0]).toMatchObject({ pass: false });                                     // a python test can never pass a linux lab
+  });
+
+  test('[AUI-LAB-018] the shared terminal: prompts, replay with clear, and the kind switch', () => {
+    expect(isCommandKind('git') && isCommandKind('linux') && !isCommandKind('python')).toBe(true);
+    const l = startCommandLab('linux', NEW_LINUX_START);
+    expect(promptFor(l)).toBe('learner@labs:~$');
+    const r = runCommand(l, 'mkdir p && cd p');
+    expect(r.line).toEqual({ cmd: 'mkdir p && cd p', output: '', ok: true, prompt: 'learner@labs:~$' });
+    expect(promptFor(r.state)).toBe('learner@labs:~/p$');
+    const back = replayCommands('linux', NEW_LINUX_START, ['ls', 'clear', 'mkdir p', 'cd p']);
+    expect(back.lines.map((x) => x.cmd)).toEqual(['mkdir p', 'cd p']);                  // clear empties the screen
+    expect(back.lines[1].prompt).toBe('learner@labs:~$');
+    expect(promptFor(back.state)).toBe('learner@labs:~/p$');
+    const g = replayCommands('git', { repo: NEW_PROJECT_REPO }, ['git switch -c feature']);
+    expect(g.state.kind).toBe('git');
+    expect(g.lines[0]).toMatchObject({ prompt: '$', ok: true });
+  });
+});
