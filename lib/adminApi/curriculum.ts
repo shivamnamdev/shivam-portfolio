@@ -4,7 +4,7 @@
 // Blueprint: docs/architecture/admin-portal-phase2-content-api.md
 import { createHash, randomBytes } from "node:crypto";
 import { badRequest, conflict, notFound, unprocessable } from "./envelope";
-import { arrayOf, bool, httpsUrl, objectOf, oneOf, optional, str, type Check } from "./validate";
+import { arrayOf, bool, httpsUrl, objectOf, oneOf, optional, slug, str, type Check } from "./validate";
 
 export const LIMITS = { modules: 60, lessonsPerModule: 200, resourcesPerLesson: 20 } as const;
 export const ASSIGNMENT_HOSTS = ["raw.githubusercontent.com"] as const;
@@ -20,7 +20,8 @@ export type Assignment = {
   carryOverCode?: boolean;
   isExam?: boolean; serverGraded?: boolean; expectedOutcomeUrl?: string;
 };
-export type Lesson = { id: string; kind: "video" | "document"; title?: string; description?: string; assignment?: Assignment; resources?: Resource[] };
+// practice: the slug of an Open Labs challenge ("Practice this lesson", open-labs.md section 19); learners see it only while that challenge is live.
+export type Lesson = { id: string; kind: "video" | "document"; title?: string; description?: string; assignment?: Assignment; resources?: Resource[]; practice?: string };
 export type Module = { id: string; title: string; advanced: boolean; lessons: Lesson[] };
 // examId: which exam of the library the course uses (set with the exam switch); publishedExamId: the one learners are graded with (copied on publish).
 export type CurriculumDoc = { modules: Module[]; published: Module[] | null; publishedAt?: string; examId?: string; publishedExamId?: string };
@@ -58,6 +59,7 @@ const lessonShape = {
   description: optional(str({ max: 500 })),
   assignment: optional(assignmentCheck),
   resources: optional(arrayOf(resourceCheck, { max: LIMITS.resourcesPerLesson })),
+  practice: optional(slug),
 };
 export const lessonCheck: Check<Lesson> = (v) => {
   const r = objectOf(lessonShape)(v);
@@ -82,6 +84,7 @@ export const lessonPatchShape = {
   description: optional(str({ max: 500 })),
   assignment: (v: unknown) => (v === null ? { ok: true as const, value: null } : v === undefined ? { ok: true as const, value: undefined } : assignmentCheck(v)),
   resources: optional(arrayOf(resourceCheck, { max: LIMITS.resourcesPerLesson })),
+  practice: (v: unknown) => (v === null ? { ok: true as const, value: null } : v === undefined ? { ok: true as const, value: undefined } : slug(v)),
 };
 export const reorderModulesShape = { moduleIds: arrayOf(moduleId, { min: 1, max: LIMITS.modules }) };
 export const reorderLessonsShape = { layout: arrayOf(objectOf({ moduleId, lessonIds: arrayOf(lessonId, { max: LIMITS.lessonsPerModule }) }), { min: 1, max: LIMITS.modules }) };
@@ -174,12 +177,13 @@ export function addLesson(mods: Module[], moduleId: string, lesson: Lesson, posi
   checkCurriculum(next);
   return next;
 }
-export function patchLesson(mods: Module[], id: string, patch: { title?: string; description?: string; assignment?: Assignment | null; resources?: Resource[] }): Module[] {
+export function patchLesson(mods: Module[], id: string, patch: { title?: string; description?: string; assignment?: Assignment | null; resources?: Resource[]; practice?: string | null }): Module[] {
   const next = copy(mods); const { mi, li } = lessonPos(next, id); const l = next[mi].lessons[li];
   if (patch.title !== undefined) l.title = patch.title;
   if (patch.description !== undefined) l.description = patch.description;
   if (patch.assignment === null) delete l.assignment; else if (patch.assignment !== undefined) l.assignment = clean(patch.assignment);
   if (patch.resources !== undefined) { if (patch.resources.length) l.resources = patch.resources; else delete l.resources; }
+  if (patch.practice === null) delete l.practice; else if (patch.practice !== undefined) l.practice = patch.practice;
   return next;
 }
 export function removeLesson(mods: Module[], id: string): Module[] {
@@ -313,7 +317,7 @@ export function summary(mods: Module[]) {
 
 // ---------- conversion to and from today's data/learning-content.ts shape ----------
 
-type LegacyModule = { moduleTitle: string; isAdvancedModule?: boolean; videoIds?: string[]; githubAssignments?: Record<string, Record<string, unknown>>; resources?: Record<string, unknown> };
+type LegacyModule = { moduleTitle: string; isAdvancedModule?: boolean; videoIds?: string[]; githubAssignments?: Record<string, Record<string, unknown>>; resources?: Record<string, unknown>; practice?: Record<string, string> };
 const ASSIGNMENT_KEYS = ["title", "labType", "rawUrl", "solutionUrl", "starterCodeUrl", "instructionsUrl", "starterRepoUrl", "expectedStateUrl", "validatorUrl", "carryOverCode", "isExam", "serverGraded", "expectedOutcomeUrl"];
 
 // Copies today's data into the new shape. Anything that cannot be kept is listed in `dropped` (never silently lost): an assignment or resource
@@ -353,12 +357,14 @@ export function toLegacy(mods: Module[]): LegacyModule[] {
   return mods.map((m) => {
     const githubAssignments: Record<string, Record<string, unknown>> = {};
     const resources: Record<string, unknown> = {};
+    const practice: Record<string, string> = {};
     for (const l of m.lessons) {
+      if (l.practice) practice[l.id] = l.practice;
       if (l.assignment) githubAssignments[l.id] = { ...l.assignment };
       if (l.resources?.length) {
         resources[l.id] = l.kind === "document" ? { title: l.title ?? l.resources[0].title, description: l.description, url: l.resources[0].url, type: l.resources[0].type } : l.resources.map((r) => ({ ...r }));
       }
     }
-    return { moduleTitle: m.title, ...(m.advanced ? { isAdvancedModule: true } : {}), videoIds: m.lessons.map((l) => l.id), githubAssignments, resources } as LegacyModule;
+    return { moduleTitle: m.title, ...(m.advanced ? { isAdvancedModule: true } : {}), videoIds: m.lessons.map((l) => l.id), githubAssignments, resources, ...(Object.keys(practice).length ? { practice } : {}) } as LegacyModule;
   });
 }

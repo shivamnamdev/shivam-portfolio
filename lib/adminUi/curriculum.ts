@@ -8,7 +8,7 @@ export type Assignment = {
   title: string; labType?: "python" | "git"; rawUrl?: string; solutionUrl?: string; starterCodeUrl?: string; instructionsUrl?: string; starterRepoUrl?: string;
   expectedStateUrl?: string; validatorUrl?: string; carryOverCode?: boolean; isExam?: boolean; serverGraded?: boolean; expectedOutcomeUrl?: string;
 };
-export type Lesson = { id: string; kind: "video" | "document"; title?: string; description?: string; assignment?: Assignment; resources?: Resource[] };
+export type Lesson = { id: string; kind: "video" | "document"; title?: string; description?: string; assignment?: Assignment; resources?: Resource[]; practice?: string };
 export type Module = { id: string; title: string; advanced: boolean; lessons: Lesson[] };
 
 export const ASSIGNMENT_HOSTS = ["raw.githubusercontent.com"] as const;

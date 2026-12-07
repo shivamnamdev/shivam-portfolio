@@ -41,6 +41,22 @@ export function catalogView(tracks: TrackRow[], challenges: ChallengeRow[], prog
 // A table that is not there yet (SQL step 11b not run): Postgres says 42P01, PostgREST (Supabase) says PGRST205 from its schema cache.
 export const isMissingTable = (e: { code?: string } | null | undefined) => e?.code === "PGRST205" || e?.code === "42P01";
 
+// "Practice this lesson" (L7): a module's practice map { lessonId: challenge slug } becomes { lessonId: { title, href } } for challenges that are live in
+// the public catalog; links to drafts, archived or deleted challenges are dropped, so a learner never sees a draft's title or slug.
+export type PracticeLink = { title: string; href: string };
+export function resolvePractice<M extends { practice?: unknown }>(modules: M[], tracks: CatalogTrack[]): Array<Omit<M, "practice"> & { practice?: Record<string, PracticeLink> }> {
+  const live = new Map<string, PracticeLink>();
+  for (const t of tracks) for (const c of t.challenges) live.set(c.slug, { title: c.title, href: `/labs/${t.slug}/${c.slug}` });
+  return modules.map((m) => {
+    const { practice, ...rest } = m;
+    const out: Record<string, PracticeLink> = {};
+    if (practice && typeof practice === "object" && !Array.isArray(practice)) {
+      for (const [lesson, slug] of Object.entries(practice as Record<string, unknown>)) { const l = typeof slug === "string" ? live.get(slug) : undefined; if (l) out[lesson] = l; }
+    }
+    return Object.keys(out).length ? { ...rest, practice: out } : rest;
+  });
+}
+
 // The live practice track for a course page ("Practice this course"): the first catalog track tied to that course, or null.
 export function practiceTrack(tracks: CatalogTrack[], courseSlug: string): { slug: string; title: string; href: string; challenges: number } | null {
   const t = tracks.find((x) => x.courseSlug === courseSlug && x.challenges.length > 0);

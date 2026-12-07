@@ -663,6 +663,7 @@ export default function CoursePlayerPage(props: { params: Promise<{ slug: string
             youtubeId: isDoc ? null : id,
             docUrl: isDoc ? docData?.url : null,
             githubAssignment: module.githubAssignments ? module.githubAssignments[id] : null,
+            practice: module.practice?.[id] ?? null, // "Practice this lesson": a live Open Labs challenge, resolved on the server (L7)
             attachedMaterials: !isDoc && module.resources ? module.resources[id] : null, // Option 1 Attached Materials  
             // title: ytDataMap[id]?.title || `Lesson ${index + 1}`,
             // duration: ytDataMap[id]?.duration || "--:--",
@@ -1833,7 +1834,15 @@ sys.settrace(_trace_calls)
 
                 <div className="flex-grow flex flex-col relative overflow-y-auto">
                   
-                  {activeTab === 'description' && (<div className="p-6 md:p-8 prose prose-invert max-w-none"><p className="text-stone-300 whitespace-pre-wrap leading-relaxed text-sm md:text-base">{activeVideo.description}</p></div>)}
+                  {activeTab === 'description' && (<div className="p-6 md:p-8 prose prose-invert max-w-none">
+                    {activeVideo.practice && (
+                      <a href={activeVideo.practice.href} target="_blank" rel="noopener noreferrer" data-testid="practice-lesson-link" className="not-prose mb-5 flex items-center gap-3 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4 text-sm text-emerald-200 no-underline transition-colors hover:bg-emerald-500/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400">
+                        <Code size={18} className="shrink-0 text-emerald-400" aria-hidden="true" />
+                        <span className="flex-grow"><span className="block font-bold text-white">Practice this lesson</span><span className="block text-emerald-200/90">{activeVideo.practice.title}</span></span>
+                        <span aria-hidden="true">→</span><span className="sr-only">(opens in a new tab)</span>
+                      </a>
+                    )}
+                    <p className="text-stone-300 whitespace-pre-wrap leading-relaxed text-sm md:text-base">{activeVideo.description}</p></div>)}
                   {/* 🚨 THE NEW MATERIALS TAB PANEL */}
                   {activeTab === 'materials' && activeVideo.attachedMaterials && (
                     <div className="p-6 md:p-8 flex flex-col gap-4">

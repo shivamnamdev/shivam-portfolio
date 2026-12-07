@@ -1,6 +1,8 @@
 'use client';
 import { useState } from 'react';
 import { ErrorNote, buttonClass, ghostButtonClass, inputClass } from '../ui';
+import { useAdminList } from '../useAdminApi';
+import { practiceNote, practiceOptions, type ChallengeView } from '@/lib/adminUi/labs';
 import type { Failure } from '@/lib/adminUi/client';
 import { sameJson } from '@/lib/adminUi/forms';
 import {
@@ -11,7 +13,7 @@ import {
 // What the panel needs to know about the course's exam (from the curriculum read): can an exam be marked here, is the lesson in a locked module, which lesson is the exam now.
 export type ExamContext = { grader: boolean; moduleLocked: boolean; currentId: string | null; currentLabel: string; examId: string | null; exams: Array<{ id: string; title: string; questions: number; links: { title: string; rawUrl: string; starterCodeUrl: string; expectedOutcomeUrl: string } }> };
 
-export type LessonPatch = { title?: string; description?: string; assignment?: ReturnType<typeof formToAssignment> | null; resources?: Resource[] };
+export type LessonPatch = { title?: string; description?: string; assignment?: ReturnType<typeof formToAssignment> | null; resources?: Resource[]; practice?: string | null };
 
 const hintClass = 'mt-1 text-[11px] leading-snug text-stone-500';
 const emptyResource = (): Resource => ({ title: '', url: '', type: 'Link' });
@@ -29,6 +31,9 @@ export default function LessonPanel({ lesson, details, exam: examCtx, busy, fail
   const [form, setForm] = useState<AssignmentForm>(assignmentToForm(lesson.assignment));
   const [file, setFile] = useState<Resource>(split.file ?? { title: '', url: '', type: 'PDF' });
   const [extras, setExtras] = useState<Resource[]>(split.extras);
+  const [practice, setPractice] = useState(lesson.practice ?? '');
+  const challenges = useAdminList<ChallengeView>('/labs/challenges?limit=100');
+  const pNote = practiceNote(challenges.items, practice);
   const exam = !!lesson.assignment?.isExam;           // is the exam today
   const [isExam, setIsExam] = useState(exam);           // the switch
   const [outcome, setOutcome] = useState(lesson.assignment?.expectedOutcomeUrl ?? '');
@@ -59,6 +64,7 @@ export default function LessonPanel({ lesson, details, exam: examCtx, busy, fail
     }
     const nextRes = cleanResources(allResources());
     if (!sameJson(nextRes, lesson.resources ?? [])) patch.resources = nextRes;
+    if (practice !== (lesson.practice ?? '')) patch.practice = practice || null;
     const change = examChange({ lessonId: lesson.id, wasExam: exam, isExam, wasOutcome: lesson.assignment?.expectedOutcomeUrl ?? '', outcome: library ? (lesson.assignment?.expectedOutcomeUrl ?? '') : outcome, examId: examPick, wasExamId: pickToday });
     if (!Object.keys(patch).length && !change) { onClose(); return; }
     onSave(patch, change);
@@ -160,6 +166,20 @@ export default function LessonPanel({ lesson, details, exam: examCtx, busy, fail
           </>)}
         </fieldset>
       )}
+
+      <fieldset className="rounded-lg border border-white/10 p-3">
+        <legend className="px-2 text-sm font-bold text-white">Practice this lesson</legend>
+        <label className="block text-xs font-semibold text-stone-400">Practice challenge (Open Labs, optional)
+          <select value={practice} onChange={(e) => setPractice(e.target.value)} disabled={challenges.loading && !challenges.items.length} className={`${inputClass} mt-1 font-normal`}>
+            <option value="">None</option>
+            {practiceOptions(challenges.items, practice).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+          </select>
+        </label>
+        <p className={hintClass}>Learners see “Practice this lesson” under the lesson’s details, opening this challenge, while it is published.</p>
+        {pNote && <p role="note" className="mt-1 text-xs text-amber-300">{pNote}</p>}
+        {challenges.hasMore && <button type="button" className={`${ghostButtonClass} mt-2`} onClick={() => void challenges.loadMore()}>Load more challenges</button>}
+        <ErrorNote failure={challenges.failure} />
+      </fieldset>
 
       <fieldset className="rounded-lg border border-white/10 p-3">
         <legend className="px-2 text-sm font-bold text-white">{isDoc ? 'Extra materials' : 'Resources'} ({allResources().length} of {LIMITS.resourcesPerLesson})</legend>

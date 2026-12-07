@@ -45,3 +45,9 @@ base = 10
 double = base * 2
 ```
 Step 1 opens with `base = 10`; step 2 keeps what the learner typed; step 3 adds `double = base * 2` under it. Design: `docs/architecture/lab-starter-carryover.md`.
+
+## Linking a lesson to an Open Labs challenge ("Practice this lesson")
+In the admin portal: Curriculum, open the course, then "Edit lesson".
+1. Under **Practice this lesson**, pick a challenge in "Practice challenge (Open Labs, optional)". The list shows every challenge with its track and status.
+2. Save the lesson, then publish the curriculum as usual.
+*Result:* learners see a "Practice this lesson" box at the top of the lesson's Details tab, opening the challenge on `/labs` in a new tab. The box appears only while the challenge and its track are published; a link to a draft is kept but hidden (the editor says so). Pick "None" to remove the link. Details: `docs/architecture/open-labs.md` section 19.

@@ -111,7 +111,7 @@ test.describe('ADMUI curriculum editor @regression', () => {
     await panel.getByLabel('Link', { exact: true }).fill('https://evil.example/slides.pdf');
     await expect(panel.getByText(/Resource 1 link must be a link on/)).toBeVisible();
     await panel.getByLabel('Link', { exact: true }).fill('https://drive.google.com/file/d/qa');
-    await panel.getByRole('combobox').selectOption('PDF');
+    await panel.getByRole('combobox', { name: /^Type/ }).selectOption('PDF');
     await panel.getByRole('button', { name: 'Save lesson' }).click();
     await expect(page.getByRole('form', { name: /Edit lesson/ })).toHaveCount(0, { timeout: 15000 });
     const lesson = (await modules()).modules[0].lessons.find((l) => l.id === V1)!;
