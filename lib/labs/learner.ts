@@ -12,8 +12,8 @@ export type Progress = Record<string, { best: number; solved: boolean; attempts:
 export type CatalogChallenge = { slug: string; title: string; difficulty: Difficulty; points: number; tags: string[]; open: boolean; best?: number; solved?: boolean; attempts?: number };
 export type CatalogTrack = { slug: string; title: string; kind: LabKind; description: string; challenges: CatalogChallenge[] };
 
-// Kinds with a learner workspace: python (L3) and git (L4); linux follows in L5.
-export const LEARNER_KINDS: readonly LabKind[] = ["python", "git"];
+// Kinds with a learner workspace: python (L3), git (L4) and linux (L5).
+export const LEARNER_KINDS: readonly LabKind[] = ["python", "git", "linux"];
 
 const byOrder = <T extends { order: number; title: string }>(a: T, b: T) => a.order - b.order || a.title.localeCompare(b.title);
 

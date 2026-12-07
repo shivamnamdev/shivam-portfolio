@@ -47,7 +47,7 @@
 * **What it doesn't do:**
   * Auto-grade the code (It doesn't check if the output is "correct", it just executes whatever the student writes).
 
-## 5a. Open Labs (`/labs`, Python and Git)
+## 5a. Open Labs (`/labs`, Python, Git and Linux)
 * **Tech Used:** `@monaco-editor/react`, Pyodide in a Web Worker (Run), the server exam sandbox (Submit), `content_docs` and `lab_attempts` in Supabase.
 * **What it does:**
   * Lists the published Python lab tracks and their challenges; one challenge per track is "Free to try" without an account.
@@ -55,9 +55,10 @@
   * Saves every Submit of a signed-in learner (best score, history); hints open one at a time; the solution opens after the first saved submission.
   * Asks a guest to sign in when they move on from the free question, then saves the answer they already gave (re-graded on the server).
   * Git labs: a terminal on a simulated repository with a commit graph; Submit sends the commands, which the server replays and checks. Authors build the starting repository and record the solution by typing commands.
+  * Linux labs: a terminal on a simulated file tree (common file and text commands, pipes, redirects, wildcards) with a file panel; Submit sends the commands, which the server replays and checks. Authors build the starting files and record the solution by typing commands.
 * **What it doesn't do:**
-  * Linux labs (slice L5), git conflicts, rebase or remotes, certificates, or a public leaderboard.
-  * Details: `docs/architecture/open-labs.md` sections 3, 3a, 15 and 16.
+  * Git conflicts, rebase or remotes; shell scripting (variables, loops, `if`), editors, sed, awk or a real Linux; certificates, or a public leaderboard.
+  * Details: `docs/architecture/open-labs.md` sections 3, 3a, 15, 16 and 17.
 
 ## 6. The Admin Portal (`/admin`)
 * **Tech Used:** Supabase, Clerk, Next.js Hooks.

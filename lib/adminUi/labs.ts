@@ -3,7 +3,8 @@
 // challenge. The server decides every rule (lib/labs/schema.ts); unit tests run the same inputs through the server validators (drift guards).
 // The server modules import next/server, so the rules are mirrored here, not imported. lib/labs/types and learnerView are pure and shared.
 import { isSlug, sameJson } from "./forms";
-import type { ChallengeBody, Check, Difficulty, FsNode, GitRepoState, GitRule, LabKind } from "../labs/types";
+import type { ChallengeBody, Check, Difficulty, FsNode, FsRule, GitRepoState, GitRule, LabKind, LinuxStarter } from "../labs/types";
+import { lookup } from "../labs/evaluate";
 
 export const KIND_LABEL: Record<LabKind, string> = { python: "Python", git: "Git", linux: "Linux" };
 export const DIFFICULTY_LABEL: Record<Difficulty, string> = { easy: "Easy", medium: "Medium", hard: "Hard" };
@@ -104,7 +105,8 @@ function rowToCheck(r: CheckRow): { ok: true; value: Check } | { ok: false; mess
     case "stdout": return { ok: true, value: { ...base, kind: "stdout", ...(r.stdin ? { stdin: r.stdin } : {}), expected: r.expected, compare: r.compare } };
     case "call": return { ok: true, value: { ...base, kind: "call", ...(r.setup.trim() ? { setup: r.setup } : {}), call: r.call.trim(), expected: r.expected } };
     case "git-state": case "fs-state": {
-      const text = r.kind === "git-state" && !r.ruleJson.trim() ? gitRuleFormToJson(gitRuleToForm("")) : r.ruleJson;   // a new git test shows the default rule
+      // a new test shows the default rule of its kind
+      const text = r.ruleJson.trim() ? r.ruleJson : r.kind === "git-state" ? gitRuleFormToJson(gitRuleToForm("")) : fsRuleFormToJson(fsRuleToForm(""));
       const j = parseJson(text, `The rule of test "${base.name || base.id}"`);
       return j.ok ? { ok: true, value: { ...base, kind: r.kind, rule: j.value } as Check } : j;
     }
@@ -257,5 +259,54 @@ export function parseRepoJson(text: string): GitRepoState | null {
     if (!("branch" in r.head ? typeof r.head.branch === "string" && r.head.branch in r.branches : "detached" in r.head && ids.has(String(r.head.detached)))) return null;
     if (!Object.values(r.files).every((t) => typeof t === "string")) return null;
     return r;
+  } catch { return null; }
+}
+
+// ---- file rules as form fields (slice L5) ----
+// An fs-state test keeps its rule as JSON in the row (ruleJson), like a git test; the screen shows a type picker and only the fields it needs.
+export type FsRuleField = "path" | "text" | "mode";
+export const FS_RULE_TYPES: { type: FsRule["type"]; label: string; fields: FsRuleField[] }[] = [
+  { type: "exists", label: "A file or folder exists", fields: ["path"] },
+  { type: "is-dir", label: "A folder exists", fields: ["path"] },
+  { type: "absent", label: "A file or folder does not exist", fields: ["path"] },
+  { type: "file-contains", label: "A file contains text", fields: ["path", "text"] },
+  { type: "file-equals", label: "A file holds exactly", fields: ["path", "text"] },
+  { type: "mode", label: "A file or folder has a mode", fields: ["path", "mode"] },
+];
+export const FS_FIELD_LABEL: Record<FsRuleField, string> = { path: "Path from / (for example /home/learner/notes.txt)", text: "Text", mode: "Mode (for example 600)" };
+export type FsRuleForm = { type: FsRule["type"] } & Record<FsRuleField, string>;
+const EMPTY_FS_RULE: FsRuleForm = { type: "exists", path: "", text: "", mode: "" };
+
+export function fsRuleToForm(json: string): FsRuleForm {
+  try {
+    const r = JSON.parse(json) as Record<string, unknown>;
+    const spec = FS_RULE_TYPES.find((t) => t.type === r?.type);
+    if (!spec) return { ...EMPTY_FS_RULE };
+    const f: FsRuleForm = { ...EMPTY_FS_RULE, type: spec.type };
+    for (const k of spec.fields) if (typeof r[k] === "string") f[k] = r[k] as string;
+    return f;
+  } catch { return { ...EMPTY_FS_RULE }; }
+}
+export function fsRuleFormToJson(f: FsRuleForm): string {
+  const spec = FS_RULE_TYPES.find((t) => t.type === f.type) ?? FS_RULE_TYPES[0];
+  const rule: Record<string, unknown> = { type: spec.type };
+  for (const k of spec.fields) rule[k] = k === "text" ? f[k] : f[k].trim();
+  return JSON.stringify(rule);
+}
+
+// ---- the starting files (slice L5) ----
+export const NEW_LINUX_START: LinuxStarter = {
+  tree: { dir: { home: { dir: { learner: { dir: { "notes.txt": { file: "first note\n" } } } } } } },
+  cwd: "/home/learner",
+};
+
+// The starting files in the JSON box and the starting folder, or null when they do not fit together (the server validates fully on save).
+export function parseLinuxStart(json: string, cwd: string): LinuxStarter | null {
+  try {
+    const tree = JSON.parse(json) as FsNode;
+    if (!tree || typeof tree !== "object" || Array.isArray(tree) || !("dir" in tree) || !tree.dir || typeof tree.dir !== "object") return null;
+    const at = cwd.trim() || "/";
+    const n = at.startsWith("/") ? lookup(tree, at) : null;
+    return n && "dir" in n ? { tree, cwd: at } : null;
   } catch { return null; }
 }

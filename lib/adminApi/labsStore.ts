@@ -5,8 +5,8 @@ import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { runPythonChecks } from "@/lib/labs/runPython";
 import { assertChallenge } from "@/lib/labs/schema";
 import { scoreResults } from "@/lib/labs/evaluate";
-import type { ChallengeBody, CommandSolution, GitStarter, PythonCheck, PythonSolution } from "@/lib/labs/types";
-import { gradeGit } from "@/lib/labs/gradeCommands";
+import type { ChallengeBody, CommandSolution, PythonCheck, PythonSolution } from "@/lib/labs/types";
+import { gradeCommandLab } from "@/lib/labs/gradeCommands";
 import { authorize } from "./guard";
 import { ok, unprocessable } from "./envelope";
 import { ifMatchVersion, limitWrites } from "./request";
@@ -37,11 +37,11 @@ export async function challengesOfTrack(trackSlug: string): Promise<{ slug: stri
 
 export type VerifyResult = { results: { id: string; name: string; visibility: string; pass: boolean; actual?: string }[]; passed: number; total: number; allPassed: boolean };
 
-// Runs the author's own solution against every check of the DRAFT: Python in the sandbox, git by replaying the solution's commands in the
-// simulator (slice L4). Linux needs its simulator (L5).
+// Runs the author's own solution against every check of the DRAFT: Python in the sandbox, git and linux by replaying the solution's commands
+// in their simulator (slices L4 and L5).
 export async function verifyDoc(doc: ChallengeDoc): Promise<VerifyResult> {
-  if (doc.kind === "git") {
-    const graded = gradeGit((doc.draft.starter as GitStarter).repo, doc.draft.checks, (doc.draft.solution as CommandSolution).commands);
+  if (doc.kind === "git" || doc.kind === "linux") {
+    const graded = gradeCommandLab(doc.kind, doc.draft.starter, doc.draft.checks, (doc.draft.solution as CommandSolution).commands);
     const results = doc.draft.checks.map((c, i) => ({ id: c.id, name: c.name, visibility: c.visibility, pass: graded[i].pass, ...(graded[i].actual ? { actual: graded[i].actual } : {}) }));
     const s = scoreResults(results, doc.draft.points);
     return { results, passed: s.passed, total: s.total, allPassed: s.allPassed };

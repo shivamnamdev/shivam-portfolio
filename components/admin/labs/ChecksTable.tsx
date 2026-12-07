@@ -1,11 +1,17 @@
 'use client';
 import { ghostButtonClass, inputClass } from '@/components/admin/ui';
-import { CHECK_KINDS_FOR, CHECK_KIND_LABEL, GIT_FIELD_LABEL, GIT_RULE_TYPES, emptyCheckRow, gitRuleFormToJson, gitRuleToForm, nextCheckId, type CheckRow, type GitRuleForm } from '@/lib/adminUi/labs';
+import {
+  CHECK_KINDS_FOR, CHECK_KIND_LABEL, FS_FIELD_LABEL, FS_RULE_TYPES, GIT_FIELD_LABEL, GIT_RULE_TYPES, emptyCheckRow, fsRuleFormToJson, fsRuleToForm,
+  gitRuleFormToJson, gitRuleToForm, nextCheckId, type CheckRow,
+} from '@/lib/adminUi/labs';
 import type { LabKind } from '@/lib/labs/types';
 
 // The tests of a challenge, one card per test. Sample tests are shown to learners (input and expected); hidden tests only by name.
-const RULE_HELP: Record<string, string> = {
-  'fs-state': '{ "type": "is-dir", "path": "/home/learner/projects" } — types: exists, absent, is-dir, file-equals, file-contains, mode',
+// Git and file rules are a rule picker plus only the fields that rule needs; the row keeps the rule as JSON.
+type RuleSpec = { type: string; label: string; fields: string[] };
+const RULES = {
+  'git-state': { types: GIT_RULE_TYPES as RuleSpec[], labels: GIT_FIELD_LABEL as Record<string, string>, toForm: gitRuleToForm as (j: string) => Record<string, string>, toJson: gitRuleFormToJson as unknown as (f: Record<string, string>) => string },
+  'fs-state': { types: FS_RULE_TYPES as RuleSpec[], labels: FS_FIELD_LABEL as Record<string, string>, toForm: fsRuleToForm as (j: string) => Record<string, string>, toJson: fsRuleFormToJson as unknown as (f: Record<string, string>) => string },
 };
 
 export default function ChecksTable({ kind, rows, onChange }: { kind: LabKind; rows: CheckRow[]; onChange: (rows: CheckRow[]) => void }) {
@@ -43,29 +49,26 @@ export default function ChecksTable({ kind, rows, onChange }: { kind: LabKind; r
               <label className={label}>Setup before the call (optional)<input value={r.setup} placeholder="data = [3, 1, 2]" onChange={(e) => set(i, { setup: e.target.value })} className={`${inputClass} mt-1 font-mono font-normal`} /></label>
             </div>
           )}
-          {r.kind === 'git-state' && (() => {
-            const g = gitRuleToForm(r.ruleJson);
-            const spec = GIT_RULE_TYPES.find((t) => t.type === g.type)!;
-            const put = (patch: Partial<GitRuleForm>) => set(i, { ruleJson: gitRuleFormToJson({ ...g, ...patch }) });
+          {(r.kind === 'git-state' || r.kind === 'fs-state') && (() => {
+            const R = RULES[r.kind];
+            const g = R.toForm(r.ruleJson);
+            const spec = R.types.find((t) => t.type === g.type) ?? R.types[0];
+            const put = (patch: Record<string, string>) => set(i, { ruleJson: R.toJson({ ...g, ...patch }) });
             return (
               <div className="mt-3 grid gap-3 sm:grid-cols-3">
                 <label className={label}>Rule
-                  <select value={g.type} onChange={(e) => put({ type: e.target.value as GitRuleForm['type'] })} className={`${inputClass} mt-1 font-normal`}>
-                    {GIT_RULE_TYPES.map((t) => <option key={t.type} value={t.type}>{t.label}</option>)}</select></label>
+                  <select value={spec.type} onChange={(e) => put({ type: e.target.value })} className={`${inputClass} mt-1 font-normal`}>
+                    {R.types.map((t) => <option key={t.type} value={t.type}>{t.label}</option>)}</select></label>
                 {spec.fields.map((k) => (
-                  <label key={k} className={label}>{GIT_FIELD_LABEL[k]}
+                  <label key={k} className={`${label} ${r.kind === 'fs-state' && k === 'path' ? 'sm:col-span-2' : ''}`}>{R.labels[k]}
                     {k === 'text' && g.type === 'file-equals'
                       ? <textarea rows={2} value={g[k]} onChange={(e) => put({ [k]: e.target.value })} className={`${inputClass} mt-1 font-mono font-normal`} />
-                      : <input value={g[k]} inputMode={k === 'min' || k === 'max' ? 'numeric' : undefined} onChange={(e) => put({ [k]: e.target.value })} className={`${inputClass} mt-1 font-mono font-normal`} />}
+                      : <input value={g[k]} inputMode={k === 'min' || k === 'max' || k === 'mode' ? 'numeric' : undefined} onChange={(e) => put({ [k]: e.target.value })} className={`${inputClass} mt-1 font-mono font-normal`} />}
                   </label>
                 ))}
               </div>
             );
           })()}
-          {r.kind === 'fs-state' && (
-            <label className={`${label} mt-3`}>Rule (JSON)<textarea rows={3} value={r.ruleJson} onChange={(e) => set(i, { ruleJson: e.target.value })} className={`${inputClass} mt-1 font-mono font-normal`} />
-              <span className="mt-1 block font-normal text-stone-500">{RULE_HELP[r.kind]}</span></label>
-          )}
           {r.kind === 'used-command' && (
             <div className="mt-3 grid gap-3 sm:grid-cols-2">
               <label className={label}>{kind === 'git' ? 'Command (git-merge for git merge, git-switch, ...)' : 'Command word'}<input value={r.command} placeholder={kind === 'git' ? 'git-merge' : 'grep'} onChange={(e) => set(i, { command: e.target.value })} className={`${inputClass} mt-1 font-mono font-normal`} /></label>

@@ -8,12 +8,12 @@ import { auth } from "@clerk/nextjs/server";
 import { fail, isSlug, readJson } from "@/lib/learnerApi";
 import { clientIp, rateLimitAllows } from "@/lib/rateLimit";
 import { canOpen, parseSubmit, submitLimits, submittedText } from "@/lib/labs/learner";
-import { gradeGit } from "@/lib/labs/gradeCommands";
+import { gradeCommandLab } from "@/lib/labs/gradeCommands";
 import { learnerResult } from "@/lib/labs/learnerView";
 import { runPythonChecks } from "@/lib/labs/runPython";
 import { scoreResults } from "@/lib/labs/evaluate";
 import { loadLiveChallenge, saveLabAttempt } from "@/lib/labs/learnerStore";
-import type { CheckResult, GitStarter, PythonCheck } from "@/lib/labs/types";
+import type { CheckResult, PythonCheck } from "@/lib/labs/types";
 
 export const maxDuration = 60;
 export const dynamic = "force-dynamic";
@@ -33,10 +33,9 @@ export async function POST(req: Request, { params }: { params: Promise<{ slug: s
     const live = await loadLiveChallenge(slug);
     if (!live) return fail(404, "Challenge not found");
     if (!canOpen(live.body.open, !!userId)) return fail(401, "Sign in to submit this challenge");
-    if (live.kind !== "python" && live.kind !== "git") return fail(422, "This kind of lab cannot be submitted yet");
     const answer = parsed.value;
     if (live.kind === "python" && answer.code === undefined) return fail(400, "A Python challenge takes code");
-    if (live.kind === "git" && answer.commands === undefined) return fail(400, "A Git challenge takes the list of commands you ran");
+    if (live.kind !== "python" && answer.commands === undefined) return fail(400, `A ${live.kind === "git" ? "Git" : "Linux"} challenge takes the list of commands you ran`);
 
     for (const l of submitLimits(who)) {
       if (!(await rateLimitAllows(l.key, l.windowSeconds, l.limit))) {
@@ -47,9 +46,9 @@ export async function POST(req: Request, { params }: { params: Promise<{ slug: s
     grading.add(lockKey);
     try {
       let graded: CheckResult[];
-      if (live.kind === "git") {
-        // the learner's commands are replayed on the starting repository in the same simulator the browser used; the browser's state is never trusted
-        graded = gradeGit((live.body.starter as GitStarter).repo, live.body.checks, answer.commands as string[]);
+      if (live.kind === "git" || live.kind === "linux") {
+        // the learner's commands are replayed on the starting state in the same simulator the browser used; the browser's state is never trusted
+        graded = gradeCommandLab(live.kind, live.body.starter, live.body.checks, answer.commands as string[]);
       } else {
         const run = await runPythonChecks(answer.code as string, live.body.checks as PythonCheck[]);
         if (run.status === "timeout") return fail(408, "Your program ran for too long (the limit is 20 seconds)");

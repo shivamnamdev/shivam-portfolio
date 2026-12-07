@@ -1,7 +1,7 @@
 'use client';
 // /labs/{track}/{slug}: one challenge, HackerRank style (docs/architecture/open-labs.md sections 3, 3a, 15 and 16).
 // Left: statement, samples, hints (one at a time), solution (after a saved submission), history. Right: the workspace of the lab's kind
-// (Python: editor; Git: terminal, commit graph and files), Run (browser, samples) and Submit (server, every test).
+// (Python: editor; Git: terminal, commit graph and files; Linux: terminal and file tree), Run (browser, samples) and Submit (server, every test).
 // Phone: Problem, Code and Results tabs. Guests on the open question get the sign-in dialog when they move on.
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
@@ -13,14 +13,16 @@ import Statement from '@/components/labs/Statement';
 import ResultsList, { type ResultRow } from '@/components/labs/ResultsList';
 import SignInDialog from '@/components/labs/SignInDialog';
 import { useGuestClaim } from '@/components/labs/useGuestClaim';
-import GitTerminal, { type TermLine } from '@/components/labs/GitTerminal';
+import Terminal, { type TermLine } from '@/components/labs/Terminal';
 import RepoGraph from '@/components/labs/RepoGraph';
+import FileTree from '@/components/labs/FileTree';
 import { keepGuest, nextChallengeSlug, type CatalogTrack } from '@/lib/labs/learner';
 import type { LearnerChallenge } from '@/lib/labs/learnerView';
-import { repoState, runGit, startGit, type GitSim } from '@/lib/labs/gitSim';
-import { gradeGit } from '@/lib/labs/gradeCommands';
+import { repoState } from '@/lib/labs/gitSim';
+import { gradeCommandLab } from '@/lib/labs/gradeCommands';
+import { PLACEHOLDER, isCommandKind, promptFor, replayCommands, runCommand, startCommandLab, type CommandState } from '@/lib/labs/commandLab';
 import { describeCheck } from '@/lib/labs/describe';
-import type { Check, GitStarter, PythonCheck, PythonStarter } from '@/lib/labs/types';
+import type { Check, PythonCheck, PythonStarter } from '@/lib/labs/types';
 
 const Editor = dynamic(() => import('@monaco-editor/react'), { ssr: false, loading: () => <div className="p-4 text-sm text-stone-500">Loading the editor…</div> });
 
@@ -31,13 +33,6 @@ const DIFF: Record<string, string> = { easy: 'text-emerald-400', medium: 'text-a
 const codeKey = (slug: string) => `labs:code:${slug}`;
 const cmdsKey = (slug: string) => `labs:cmds:${slug}`;
 
-// Rebuilds the terminal from a saved command log (the same replay the server does for Submit).
-function replayTerminal(start: GitStarter, cmds: string[]): { sim: GitSim; lines: TermLine[] } {
-  let sim = startGit(start.repo);
-  const lines: TermLine[] = [];
-  for (const c of cmds) { const r = runGit(sim, c); sim = r.sim; lines.push({ cmd: c, output: r.output, ok: r.ok }); }
-  return { sim, lines };
-}
 function savedCmds(slug: string): string[] {
   try { const v = JSON.parse(window.localStorage.getItem(cmdsKey(slug)) || '[]'); return Array.isArray(v) && v.every((c) => typeof c === 'string') ? v.slice(0, 200) : []; } catch { return []; }
 }
@@ -59,12 +54,12 @@ export default function ChallengePage() {
   const [solution, setSolution] = useState<{ code?: string; commands?: string[]; explanationMd?: string } | null>(null);
   const [cmds, setCmds] = useState<string[]>([]);
   const [term, setTerm] = useState<TermLine[]>([]);
-  const [sim, setSim] = useState<GitSim | null>(null);
+  const [sim, setSim] = useState<CommandState | null>(null);
   const [view, setView] = useState<'graph' | 'files'>('graph');
   const [tab, setTab] = useState<Tab>('problem');
   const [dialog, setDialog] = useState(false);
   const pendingNext = useRef(false);
-  const gitLoaded = useRef(false);
+  const termLoaded = useRef(false);
   const started = useRef(Date.now());
 
   const load = useCallback(() => {
@@ -74,12 +69,12 @@ export default function ChallengePage() {
       if (!r.ok || !j?.success) { setMissing(true); return; }
       setLocked(null);
       setCh(j.data);
-      if (j.data.kind === 'git') {
-        if (!gitLoaded.current) {   // once per page: a reload after sign-in keeps the learner's terminal
-          gitLoaded.current = true;
+      if (isCommandKind(j.data.kind)) {
+        if (!termLoaded.current) {   // once per page: a reload after sign-in keeps the learner's terminal
+          termLoaded.current = true;
           const saved = savedCmds(slug);
-          const r = replayTerminal(j.data.starter as GitStarter, saved);
-          setSim(r.sim); setCmds(saved); setTerm(r.lines);
+          const r = replayCommands(j.data.kind, j.data.starter, saved);
+          setSim(r.state); setCmds(saved); setTerm(r.lines);
         }
       } else setCode((prev) => prev || window.localStorage.getItem(codeKey(slug)) || (j.data.starter as PythonStarter).code);
     }).catch(() => setMissing(true));
@@ -95,11 +90,11 @@ export default function ChallengePage() {
 
   const onCommand = (c: string) => {
     if (!sim) return;
-    if (c.trim() === 'clear') { setTerm([]); return; }   // clears the screen only; the log and the repository stay
-    if (cmds.length >= 200) { setTerm((t) => [...t, { cmd: c, output: 'This lab keeps at most 200 commands. Use Reset to start again.', ok: false }]); return; }
-    const r = runGit(sim, c);
+    if (c.trim() === 'clear') { setTerm([]); return; }   // clears the screen only; the log and the files stay
+    if (cmds.length >= 200) { setTerm((t) => [...t, { cmd: c, output: 'This lab keeps at most 200 commands. Use Reset to start again.', ok: false, prompt: promptFor(sim) }]); return; }
+    const r = runCommand(sim, c);
     const nextCmds = [...cmds, c];
-    setSim(r.sim); setCmds(nextCmds); setTerm((t) => [...t, { cmd: c, output: r.output, ok: r.ok }]);
+    setSim(r.state); setCmds(nextCmds); setTerm((t) => [...t, r.line]);
     try { window.localStorage.setItem(cmdsKey(slug), JSON.stringify(nextCmds)); } catch { /* storage blocked */ }
   };
 
@@ -108,8 +103,8 @@ export default function ChallengePage() {
   const doRun = useCallback(async () => {
     if (!ch || busy) return;
     setBusy('run'); setMessage(null); setTab('results');
-    if (ch.kind === 'git') {
-      const graded = gradeGit((ch.starter as GitStarter).repo, ch.samples, cmds);
+    if (isCommandKind(ch.kind)) {
+      const graded = gradeCommandLab(ch.kind, ch.starter, ch.samples, cmds);
       setRun(ch.samples.map((c, i) => ({ id: c.id, name: c.name, visibility: 'sample', pass: graded[i].pass, actual: graded[i].actual })));
       setBusy(null);
       return;
@@ -129,13 +124,13 @@ export default function ChallengePage() {
     try {
       const res = await fetch(`/api/labs/challenges/${encodeURIComponent(slug)}/submit`, {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...(ch.kind === 'git' ? { commands: cmds } : { code }), hintsUsed: hints.length, durationMs: Date.now() - started.current }),
+        body: JSON.stringify({ ...(isCommandKind(ch.kind) ? { commands: cmds } : { code }), hintsUsed: hints.length, durationMs: Date.now() - started.current }),
       });
       const j = await res.json().catch(() => null);
       if (!res.ok || !j?.success) { setMessage(j?.error ?? 'The submission could not be graded. Try again.'); return; }
       const d = j.data as SubmitData;
       setSubmit(d);
-      if (!isSignedIn) keepGuest(window.sessionStorage, { slug, trackSlug, ...(ch.kind === 'git' ? { commands: cmds } : { code }), result: { passed: d.passed, total: d.total, score: d.score }, at: Date.now() });
+      if (!isSignedIn) keepGuest(window.sessionStorage, { slug, trackSlug, ...(isCommandKind(ch.kind) ? { commands: cmds } : { code }), result: { passed: d.passed, total: d.total, score: d.score }, at: Date.now() });
       else if (d.saved) load();
       else setMessage('Graded, but your attempt could not be saved this time.');
     } catch { setMessage('The submission could not be sent. Check your connection.'); }
@@ -145,8 +140,8 @@ export default function ChallengePage() {
   const onNext = () => { if (!isSignedIn) { pendingNext.current = true; setDialog(true); return; } goNext(); };
   const reset = () => {
     if (!ch) return;
-    if (ch.kind === 'git') {
-      setSim(startGit((ch.starter as GitStarter).repo)); setCmds([]); setTerm([]);
+    if (isCommandKind(ch.kind)) {
+      setSim(startCommandLab(ch.kind, ch.starter)); setCmds([]); setTerm([]);
       try { window.localStorage.removeItem(cmdsKey(slug)); } catch { /* storage blocked */ }
     } else onCode((ch.starter as PythonStarter).code);
     setRun(null); setSubmit(null); setMessage(null);
@@ -191,7 +186,7 @@ export default function ChallengePage() {
   if (!ch) return <Shell><p className="text-stone-500">Loading the challenge…</p></Shell>;
 
   const samples = ch.samples;
-  const isGit = ch.kind === 'git';
+  const isCmd = isCommandKind(ch.kind);
   const tabBtn = (t: Tab, label: string) => (
     <button type="button" role="tab" aria-selected={tab === t} onClick={() => setTab(t)}
       className={`flex-1 rounded-lg px-3 py-2 text-sm font-bold ${tab === t ? 'bg-amber-500 text-black' : 'text-stone-300'}`}>{label}</button>
@@ -211,7 +206,7 @@ export default function ChallengePage() {
         {claimed && <p role="status" className="mt-3 rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3 text-sm text-emerald-300">{claimed}</p>}
 
         <div role="tablist" aria-label="Challenge" className="mt-4 flex gap-1 rounded-xl border border-white/10 bg-stone-950 p-1 lg:hidden">
-          {tabBtn('problem', 'Problem')}{tabBtn('code', isGit ? 'Terminal' : 'Code')}{tabBtn('results', 'Results')}
+          {tabBtn('problem', 'Problem')}{tabBtn('code', isCmd ? 'Terminal' : 'Code')}{tabBtn('results', 'Results')}
         </div>
 
         <div className="mt-4 grid gap-4 lg:grid-cols-2">
@@ -264,9 +259,12 @@ export default function ChallengePage() {
 
           <div className="min-w-0 space-y-4">
             <section aria-label="Code" className={`${tab === 'code' ? '' : 'hidden'} overflow-hidden rounded-2xl border border-white/10 bg-stone-950 lg:block`}>
-              {isGit && sim ? (
+              {isCmd && sim ? (
                 <div>
-                  <div className="h-[40vh] min-h-[260px] lg:h-[300px]"><GitTerminal lines={term} onCommand={onCommand} disabled={!!busy} /></div>
+                  <div className="h-[40vh] min-h-[260px] lg:h-[300px]"><Terminal lines={term} onCommand={onCommand} disabled={!!busy} prompt={promptFor(sim)} placeholder={PLACEHOLDER[sim.kind]} /></div>
+                  {sim.kind === 'linux' ? (
+                    <div className="max-h-72 overflow-auto border-t border-white/10 p-3"><h2 className="mb-2 text-xs font-bold text-stone-400">Files</h2><FileTree sim={sim.sim} /></div>
+                  ) : (
                   <div className="border-t border-white/10">
                     <div role="tablist" aria-label="Repository view" className="flex gap-1 p-2 text-xs">
                       {(['graph', 'files'] as const).map((v) => (
@@ -276,10 +274,11 @@ export default function ChallengePage() {
                     </div>
                     <div className="max-h-64 overflow-auto px-2 pb-3">
                       {view === 'graph'
-                        ? <RepoGraph repo={repoState(sim)} />
-                        : <ul aria-label="Files" className="space-y-1 font-mono text-xs text-stone-300">{Object.keys(sim.work).sort().map((f) => <li key={f}>{f}</li>)}{Object.keys(sim.work).length === 0 && <li className="text-stone-500">No files</li>}</ul>}
+                        ? <RepoGraph repo={repoState(sim.sim)} />
+                        : <ul aria-label="Files" className="space-y-1 font-mono text-xs text-stone-300">{Object.keys(sim.sim.work).sort().map((f) => <li key={f}>{f}</li>)}{Object.keys(sim.sim.work).length === 0 && <li className="text-stone-500">No files</li>}</ul>}
                     </div>
                   </div>
+                  )}
                 </div>
               ) : (
                 <div className="h-[50vh] min-h-[300px] lg:h-[420px]">
@@ -289,7 +288,7 @@ export default function ChallengePage() {
               )}
               <div className="flex flex-wrap items-center gap-2 border-t border-white/10 p-3">
                 <button type="button" onClick={doRun} disabled={!!busy} className="rounded-full border border-white/20 px-4 py-2 text-sm font-bold text-white hover:bg-white/10 disabled:opacity-50">{busy === 'run' ? 'Running…' : 'Run'}</button>
-                <button type="button" onClick={doSubmit} disabled={!!busy || (isGit ? cmds.length === 0 : !code.trim())} className="rounded-full bg-amber-500 px-4 py-2 text-sm font-bold text-black hover:bg-amber-400 disabled:opacity-50">{busy === 'submit' ? 'Submitting…' : 'Submit'}</button>
+                <button type="button" onClick={doSubmit} disabled={!!busy || (isCmd ? cmds.length === 0 : !code.trim())} className="rounded-full bg-amber-500 px-4 py-2 text-sm font-bold text-black hover:bg-amber-400 disabled:opacity-50">{busy === 'submit' ? 'Submitting…' : 'Submit'}</button>
                 <button type="button" onClick={reset} disabled={!!busy} className="rounded-full px-3 py-2 text-sm text-stone-400 hover:text-white">Reset</button>
                 <span className="ml-auto hidden text-xs text-stone-500 sm:inline">Ctrl+Enter runs · Ctrl+Shift+Enter submits</span>
               </div>
@@ -297,7 +296,7 @@ export default function ChallengePage() {
 
             <section aria-label="Results" className={`${tab === 'results' ? '' : 'hidden'} space-y-4 rounded-2xl border border-white/10 bg-stone-950 p-4 lg:block`}>
               {message && <p role="alert" className="text-sm text-red-400">{message}</p>}
-              {!run && !submit && !message && <p className="text-sm text-stone-500">{isGit ? 'Run the commands in the terminal, then press Run to check the sample tests. Submit checks every test.' : 'Run your code to check it against the sample tests. Submit checks every test.'}</p>}
+              {!run && !submit && !message && <p className="text-sm text-stone-500">{isCmd ? 'Run the commands in the terminal, then press Run to check the sample tests. Submit checks every test.' : 'Run your code to check it against the sample tests. Submit checks every test.'}</p>}
               {submit && (
                 <div className="space-y-3" data-testid="lab-submit-result">
                   <p className={`text-lg font-bold ${submit.allPassed ? 'text-emerald-400' : 'text-amber-400'}`}>{submit.allPassed ? 'All tests pass!' : 'Not yet'} · {submit.score} of {ch.points} points</p>
