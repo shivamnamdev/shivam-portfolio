@@ -1,14 +1,15 @@
 import { test, expect } from '@playwright/test';
 import {
-  challengeChanges, challengeProblems, challengeToForm, emptyCheckRow, emptyTrackForm, formToBody, nextCheckId, splitTags, starterTemplate, trackBody, trackProblems,
+  GIT_RULE_TYPES, NEW_PROJECT_REPO, gitRuleFormToJson, gitRuleToForm, parseRepoJson, challengeChanges, challengeProblems, challengeToForm, emptyCheckRow, emptyTrackForm, formToBody, nextCheckId, splitTags, starterTemplate, trackBody, trackProblems,
   type ChallengeForm, type TrackView,
 } from '../../lib/adminUi/labs';
-import { challengeProblems as serverProblems, challengeShape, trackCreateShape } from '../../lib/labs/schema';
+import { challengeProblems as serverProblems, challengeShape, gitRule, trackCreateShape } from '../../lib/labs/schema';
+import { gradeGit } from '../../lib/labs/gradeCommands';
 import { parseObject } from '../../lib/adminApi/validate';
 import { sameJson } from '../../lib/adminUi/forms';
 import { NAV } from '../../lib/adminUi/nav';
 import { runPythonChecks } from '../../lib/labs/runPython';
-import type { LabKind, PythonCheck, PythonSolution } from '../../lib/labs/types';
+import type { CommandSolution, GitStarter, LabKind, PythonCheck, PythonSolution } from '../../lib/labs/types';
 
 // Open Labs slice L2 (SCP-142): the pure helpers behind the Labs admin screens. Drift guards run the same input through the server validators,
 // so a form the screen calls fine is one the server accepts, and the hints the screen shows match what the server refuses.
@@ -111,4 +112,47 @@ test.describe('Admin UI labs @unit @regression', () => {
     expect(r.status).toBe('ok');
     if (r.status === 'ok') expect(r.results.every((x) => x.pass)).toBe(true);
   });
+
+  test('[AUI-LAB-011] git rule fields: every server rule type has a form, the form round-trips, and filled forms pass the server validator', () => {
+    const serverTypes = ['branch-exists', 'branch-absent', 'head-on', 'commit-count', 'file-equals', 'file-contains', 'last-commit-message-contains', 'merged'];
+    expect(GIT_RULE_TYPES.map((t) => t.type).sort()).toEqual([...serverTypes].sort());
+    const filled: Record<string, string> = { name: 'feature', branch: 'main', path: 'notes.txt', text: 'hello', min: '2', max: '3', into: 'main' };
+    for (const t of GIT_RULE_TYPES) {
+      const form = { ...gitRuleToForm(''), type: t.type, ...filled };
+      const json = gitRuleFormToJson(form);
+      const rule = JSON.parse(json);
+      expect(Object.keys(rule).sort(), t.type).toEqual(['type', ...t.fields].sort());   // only the fields of the type
+      expect(gitRule(rule).ok, t.type).toBe(true);
+      expect(gitRuleToForm(json), t.type).toMatchObject({ type: t.type, ...Object.fromEntries(t.fields.map((k) => [k, filled[k]])) });
+    }
+    expect(JSON.parse(gitRuleFormToJson({ ...gitRuleToForm(''), type: 'commit-count', branch: 'main', min: '', max: '4' }))).toEqual({ type: 'commit-count', branch: 'main', max: 4 });
+    expect(gitRuleToForm('not json').type).toBe('branch-exists');
+    expect(gitRuleToForm('{"type":"unknown"}').type).toBe('branch-exists');
+    expect(gitRule(JSON.parse(gitRuleFormToJson(gitRuleToForm('')))).ok).toBe(false);   // an empty name is refused by the server, with its message
+  });
+
+  test('[AUI-LAB-012] a new git test with no rule yet is sent with the default rule, not as broken JSON', () => {
+    const f = challengeToForm(starterTemplate('git', 'x'), 'git');
+    f.checks = [...f.checks, { ...emptyCheckRow('git-state', 't9', 'hidden') }];
+    const r = formToBody(f, 'git');
+    expect(r.ok).toBe(true);
+    if (r.ok) expect(r.body.checks.at(-1)).toMatchObject({ kind: 'git-state', rule: { type: 'branch-exists', name: '' } });
+  });
+
+  test('[AUI-LAB-013] the starting repository box: a valid repository is read, broken ones are refused', () => {
+    expect(parseRepoJson(JSON.stringify(NEW_PROJECT_REPO))).toEqual(NEW_PROJECT_REPO);
+    const bad = [
+      'nope', '[]', '{}', JSON.stringify({ ...NEW_PROJECT_REPO, branches: { main: 'zz' } }), JSON.stringify({ ...NEW_PROJECT_REPO, head: { branch: 'dev' } }),
+      JSON.stringify({ ...NEW_PROJECT_REPO, files: { a: 1 } }), JSON.stringify({ ...NEW_PROJECT_REPO, commits: [{ id: 'c1' }] }), JSON.stringify({ ...NEW_PROJECT_REPO, head: { detached: 'x' } }),
+    ];
+    for (const b of bad) expect(parseRepoJson(b), b.slice(0, 40)).toBeNull();
+    expect(challengeShape('git').starter({ repo: NEW_PROJECT_REPO }).ok).toBe(true);   // the new-project repository passes the server validator
+  });
+
+  test('[AUI-LAB-014] the git template\'s own solution passes its tests in the simulator, so "Run my solution" is green straight after Create', () => {
+    const t = starterTemplate('git', 'Branch');
+    const results = gradeGit((t.starter as GitStarter).repo, t.checks, (t.solution as CommandSolution).commands);
+    expect(results.every((r) => r.pass)).toBe(true);
+  });
 });
+

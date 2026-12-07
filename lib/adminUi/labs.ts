@@ -3,7 +3,7 @@
 // challenge. The server decides every rule (lib/labs/schema.ts); unit tests run the same inputs through the server validators (drift guards).
 // The server modules import next/server, so the rules are mirrored here, not imported. lib/labs/types and learnerView are pure and shared.
 import { isSlug, sameJson } from "./forms";
-import type { ChallengeBody, Check, Difficulty, FsNode, GitRepoState, LabKind } from "../labs/types";
+import type { ChallengeBody, Check, Difficulty, FsNode, GitRepoState, GitRule, LabKind } from "../labs/types";
 
 export const KIND_LABEL: Record<LabKind, string> = { python: "Python", git: "Git", linux: "Linux" };
 export const DIFFICULTY_LABEL: Record<Difficulty, string> = { easy: "Easy", medium: "Medium", hard: "Hard" };
@@ -104,7 +104,8 @@ function rowToCheck(r: CheckRow): { ok: true; value: Check } | { ok: false; mess
     case "stdout": return { ok: true, value: { ...base, kind: "stdout", ...(r.stdin ? { stdin: r.stdin } : {}), expected: r.expected, compare: r.compare } };
     case "call": return { ok: true, value: { ...base, kind: "call", ...(r.setup.trim() ? { setup: r.setup } : {}), call: r.call.trim(), expected: r.expected } };
     case "git-state": case "fs-state": {
-      const j = parseJson(r.ruleJson, `The rule of test "${base.name || base.id}"`);
+      const text = r.kind === "git-state" && !r.ruleJson.trim() ? gitRuleFormToJson(gitRuleToForm("")) : r.ruleJson;   // a new git test shows the default rule
+      const j = parseJson(text, `The rule of test "${base.name || base.id}"`);
       return j.ok ? { ok: true, value: { ...base, kind: r.kind, rule: j.value } as Check } : j;
     }
     case "used-command": return { ok: true, value: { ...base, kind: "used-command", command: r.command.trim(), mustUse: r.mustUse } };
@@ -199,4 +200,62 @@ export function starterTemplate(kind: LabKind, title: string): ChallengeBody {
     checks: [{ id: "t1", name: "projects exists", visibility: "sample", kind: "fs-state", rule: { type: "is-dir", path: "/home/learner/projects" } }],
     solution: { commands: ["mkdir projects"] },
   };
+}
+
+// ---- git rules as form fields (slice L4) ----
+// A git-state test keeps its rule as JSON in the row (ruleJson); the screen shows a type picker and only the fields that type needs.
+export type GitRuleField = "name" | "branch" | "path" | "text" | "min" | "max" | "into";
+export const GIT_RULE_TYPES: { type: GitRule["type"]; label: string; fields: GitRuleField[] }[] = [
+  { type: "branch-exists", label: "A branch exists", fields: ["name"] },
+  { type: "branch-absent", label: "A branch does not exist", fields: ["name"] },
+  { type: "head-on", label: "The learner is on a branch", fields: ["branch"] },
+  { type: "commit-count", label: "A branch has so many commits", fields: ["branch", "min", "max"] },
+  { type: "merged", label: "A branch is merged into another", fields: ["branch", "into"] },
+  { type: "last-commit-message-contains", label: "The last commit message mentions", fields: ["branch", "text"] },
+  { type: "file-contains", label: "A file contains text", fields: ["path", "text"] },
+  { type: "file-equals", label: "A file holds exactly", fields: ["path", "text"] },
+];
+export const GIT_FIELD_LABEL: Record<GitRuleField, string> = { name: "Branch name", branch: "Branch", path: "File", text: "Text", min: "At least (optional)", max: "At most (optional)", into: "Merged into" };
+export type GitRuleForm = { type: GitRule["type"] } & Record<GitRuleField, string>;
+const EMPTY_GIT_RULE: GitRuleForm = { type: "branch-exists", name: "", branch: "", path: "", text: "", min: "", max: "", into: "" };
+
+export function gitRuleToForm(json: string): GitRuleForm {
+  try {
+    const r = JSON.parse(json) as Record<string, unknown>;
+    const spec = GIT_RULE_TYPES.find((t) => t.type === r?.type);
+    if (!spec) return { ...EMPTY_GIT_RULE };
+    const f: GitRuleForm = { ...EMPTY_GIT_RULE, type: spec.type };
+    for (const k of spec.fields) if (r[k] !== undefined && r[k] !== null) f[k] = String(r[k]);
+    return f;
+  } catch { return { ...EMPTY_GIT_RULE }; }
+}
+
+// Only the fields of the chosen type go into the rule; min and max become numbers when filled in (the server checks the rest).
+export function gitRuleFormToJson(f: GitRuleForm): string {
+  const spec = GIT_RULE_TYPES.find((t) => t.type === f.type) ?? GIT_RULE_TYPES[0];
+  const rule: Record<string, unknown> = { type: spec.type };
+  for (const k of spec.fields) {
+    const v = f[k];
+    if (k === "min" || k === "max") { if (v.trim() !== "") rule[k] = /^\d+$/.test(v.trim()) ? Number(v.trim()) : v; continue; }
+    rule[k] = k === "text" ? v : v.trim();
+  }
+  return JSON.stringify(rule);
+}
+
+// ---- the starting repository (slice L4) ----
+export const NEW_PROJECT_REPO: GitRepoState = { commits: [{ id: "c1", message: "Initial commit", parents: [] }], branches: { main: "c1" }, head: { branch: "main" }, files: { "README.md": "# Project\n" } };
+
+// The repository in the JSON box, or null when it is not one (the server validates fully when the draft is saved).
+export function parseRepoJson(text: string): GitRepoState | null {
+  try {
+    const r = JSON.parse(text) as GitRepoState;
+    const obj = (v: unknown) => !!v && typeof v === "object" && !Array.isArray(v);
+    if (!obj(r) || !Array.isArray(r.commits) || !obj(r.branches) || !obj(r.head) || !obj(r.files)) return null;
+    if (!r.commits.every((c) => obj(c) && typeof c.id === "string" && typeof c.message === "string" && Array.isArray(c.parents))) return null;
+    const ids = new Set(r.commits.map((c) => c.id));
+    if (!Object.values(r.branches).every((t) => typeof t === "string" && ids.has(t))) return null;
+    if (!("branch" in r.head ? typeof r.head.branch === "string" && r.head.branch in r.branches : "detached" in r.head && ids.has(String(r.head.detached)))) return null;
+    if (!Object.values(r.files).every((t) => typeof t === "string")) return null;
+    return r;
+  } catch { return null; }
 }

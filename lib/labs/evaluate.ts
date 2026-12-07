@@ -114,8 +114,14 @@ export function commandWords(log: string[]): string[] {
   for (const line of log) for (const part of line.split(/\|\||&&|[|;]/)) { const w = part.trim().split(/\s+/)[0]; if (w) words.push(w); }
   return words;
 }
+// The git subcommands of a log ("git merge x" gives "merge"), so a check can name "git-merge" (one word, as the check id rules allow).
+export function gitSubcommands(log: string[]): string[] {
+  const subs: string[] = [];
+  for (const line of log) for (const part of line.split(/\|\||&&|[|;]/)) { const w = part.trim().split(/\s+/); if (w[0] === "git" && w[1] && !w[1].startsWith("-")) subs.push(w[1]); }
+  return subs;
+}
 export function evalUsedCommand(log: string[], check: Pick<UsedCommandCheck, "command" | "mustUse">): Verdict {
-  const used = commandWords(log).includes(check.command);
+  const used = check.command.startsWith("git-") ? gitSubcommands(log).includes(check.command.slice(4)) : commandWords(log).includes(check.command);
   if (check.mustUse) return used ? { pass: true, detail: `${check.command} used` } : { pass: false, detail: `the task asks you to use ${check.command}` };
   return used ? { pass: false, detail: `the task asks you not to use ${check.command}` } : { pass: true, detail: `${check.command} not used` };
 }

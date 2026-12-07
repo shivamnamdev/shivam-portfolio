@@ -120,15 +120,22 @@ test.describe('AAPI labs @regression', () => {
     expect((await admin.request.post(`${BASE}/labs/challenges/${C2}/publish`)).status()).toBe(200);
   });
 
-  test('[AAPI-LAB-009] a git challenge can be authored but not verified or published until its simulator exists', async () => {
+  test('[AAPI-LAB-009] a git challenge: verify replays the solution in the simulator (L4); a solution that fails its own tests cannot be published', async () => {
     const git = {
       slug: 'qa-aapi-lab-git1', trackSlug: T2, title: 'Create a branch', difficulty: 'easy', statementMd: 'Create a branch called dev.',
       starter: { repo: { commits: [{ id: 'c1', message: 'init', parents: [] }], branches: { main: 'c1' }, head: { branch: 'main' }, files: {} } },
       checks: [{ id: 'g1', name: 'dev exists', visibility: 'sample', kind: 'git-state', rule: { type: 'branch-exists', name: 'dev' } }], solution: { commands: ['git branch dev'] },
     };
     expect((await admin.request.post(`${BASE}/labs/challenges`, { data: git })).status()).toBe(201);
-    expect((await admin.request.post(`${BASE}/labs/challenges/qa-aapi-lab-git1/verify`)).status()).toBe(422);
-    expect((await admin.request.post(`${BASE}/labs/challenges/qa-aapi-lab-git1/publish`)).status()).toBe(422);
+    const v = await admin.request.post(`${BASE}/labs/challenges/qa-aapi-lab-git1/verify`);
+    expect(v.status()).toBe(200);
+    expect((await v.json()).data).toMatchObject({ passed: 1, total: 1, allPassed: true });
+    expect((await admin.request.post(`${BASE}/labs/challenges`, { data: { ...git, slug: 'qa-aapi-lab-git3', solution: { commands: ['git branch other'] } } })).status()).toBe(201);
+    const bad = await admin.request.post(`${BASE}/labs/challenges/qa-aapi-lab-git3/verify`);
+    expect((await bad.json()).data.results[0]).toMatchObject({ pass: false, actual: 'branch dev does not exist' });
+    const refused = await admin.request.post(`${BASE}/labs/challenges/qa-aapi-lab-git3/publish`);
+    expect(refused.status()).toBe(422);
+    expect((await refused.json()).error.message).toContain('fails 1 of 1');
     expect((await admin.request.post(`${BASE}/labs/challenges`, { data: { ...git, slug: 'qa-aapi-lab-git2', starter: { repo: { ...git.starter.repo, head: { branch: 'dev' } } } } })).status()).toBe(400);
   });
 
@@ -136,13 +143,14 @@ test.describe('AAPI labs @regression', () => {
     expect((await admin.request.delete(`${BASE}/labs/challenges/${C}`)).status()).toBe(422);
     const list = await get(`/labs/challenges?trackSlug=${T}`);
     expect(list.items.map((i: { slug: string }) => i.slug).sort()).toEqual([C, C2]);
-    expect((await get(`/labs/challenges?trackSlug=${T2}`)).items).toHaveLength(1);
+    expect((await get(`/labs/challenges?trackSlug=${T2}`)).items).toHaveLength(2);
     expect((await admin.request.delete(`${BASE}/labs/tracks/${T}`)).status()).toBe(422);
     for (const s of [C, C2]) {
       expect((await admin.request.post(`${BASE}/labs/challenges/${s}/archive`)).status()).toBe(200);
       expect((await admin.request.delete(`${BASE}/labs/challenges/${s}`)).status()).toBe(200);
     }
     expect((await admin.request.delete(`${BASE}/labs/challenges/qa-aapi-lab-git1`)).status()).toBe(200);
+    expect((await admin.request.delete(`${BASE}/labs/challenges/qa-aapi-lab-git3`)).status()).toBe(200);
     expect((await admin.request.post(`${BASE}/labs/tracks/${T}/publish`)).status()).toBe(200);
     expect((await admin.request.delete(`${BASE}/labs/tracks/${T}`)).status()).toBe(422);   // published
     await admin.request.post(`${BASE}/labs/tracks/${T}/archive`);
