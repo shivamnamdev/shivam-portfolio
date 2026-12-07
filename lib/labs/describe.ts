@@ -14,6 +14,8 @@ export function describeGitRule(r: GitRule): string {
     case "file-equals": return `File ${r.path} holds exactly the expected text`;
     case "file-contains": return `File ${r.path} contains "${r.text.length > 40 ? `${r.text.slice(0, 40)}…` : r.text}"`;
     case "last-commit-message-contains": return `The last commit on ${r.branch} mentions "${r.text}"`;
+    case "commit-message-contains": return `A commit on ${r.branch} mentions "${r.text}"`;
+    case "file-exists": return `File ${r.path} exists`;
     case "merged": return `Branch ${r.branch} is merged into ${r.into}`;
   }
 }

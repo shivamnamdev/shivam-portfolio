@@ -27,7 +27,7 @@ const PREVIEW_LABEL: Record<PreviewInfo['status'], string> = {
 
 // The course sales page, shared by the public /courses/{slug} and the admin-only /preview/courses/{slug}. The preview looks the same; it adds one slim
 // label and turns the checkout off (nothing can be bought from a preview, and the order routes refuse a draft anyway).
-export default function CourseSalesView({ course, support, preview }: { course: any; support: { whatsappNumber: string }; preview?: PreviewInfo }) {
+export default function CourseSalesView({ course, support, preview, practice }: { course: any; support: { whatsappNumber: string }; preview?: PreviewInfo; practice?: { href: string; title: string; challenges: number } | null }) {
   // Plan-based courses sell through plan cards (#pricing); others through the cohort box (#live-sessions).
   const hasPlans = !!course.pricingPlans?.length;
   const enrollTarget = hasPlans ? 'pricing' : 'live-sessions';
@@ -46,6 +46,11 @@ export default function CourseSalesView({ course, support, preview }: { course: 
           ? <div data-testid="preview-label" data-status={preview.status} role="status" className={`w-full mt-6 rounded-lg border px-4 py-2 text-center text-sm font-semibold ${preview.status === 'draft' ? 'border-amber-500/40 bg-amber-500/10 text-amber-300' : 'border-white/15 bg-white/5 text-stone-300'}`}>{PREVIEW_LABEL[preview.status]}{preview.note ? ` (${preview.note})` : ''}</div>
           : <div className="w-full pt-6"><Banners placement="course-page" /></div>}
         <HeroVSL course={course} />
+        {practice && (
+          <Link href={practice.href} data-testid="practice-link" className="-mt-12 md:-mt-20 inline-flex items-center gap-2 rounded-full border border-emerald-500/40 bg-emerald-500/10 px-5 py-2 text-sm font-semibold text-emerald-300 hover:bg-emerald-500/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400">
+            Practice this course: {practice.challenges} {practice.challenges === 1 ? 'challenge' : 'challenges'} in {practice.title} <span aria-hidden="true">→</span>
+          </Link>
+        )}
         <InstructorStory />
         <PainPoints painPoints={course.painPoints} />
         <Differentiators course={course} />

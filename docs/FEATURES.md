@@ -56,9 +56,13 @@
   * Asks a guest to sign in when they move on from the free question, then saves the answer they already gave (re-graded on the server).
   * Git labs: a terminal on a simulated repository with a commit graph; Submit sends the commands, which the server replays and checks. Authors build the starting repository and record the solution by typing commands.
   * Linux labs: a terminal on a simulated file tree (common file and text commands, pipes, redirects, wildcards) with a file panel; Submit sends the commands, which the server replays and checks. Authors build the starting files and record the solution by typing commands.
+  * Git labs can start in an empty folder before `git init`.
+  * The owner imports the courses' existing labs (`data/learning-content.ts`) as draft challenges from `/admin/labs` (Preview, then 5 at a time); nothing is published by the import.
+  * `/admin/reports` has a Labs card: attempts, learners, solved, pass rate and hints per challenge (counts only, no names).
+  * A course page shows "Practice this course" when a published lab track is tied to that course.
 * **What it doesn't do:**
   * Git conflicts, rebase or remotes; shell scripting (variables, loops, `if`), editors, sed, awk or a real Linux; certificates, or a public leaderboard.
-  * Details: `docs/architecture/open-labs.md` sections 3, 3a, 15, 16 and 17.
+  * Details: `docs/architecture/open-labs.md` sections 3, 3a, 15, 16, 17 and 18.
 
 ## 6. The Admin Portal (`/admin`)
 * **Tech Used:** Supabase, Clerk, Next.js Hooks.

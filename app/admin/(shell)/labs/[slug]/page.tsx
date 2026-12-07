@@ -8,7 +8,7 @@ import LearnerPreview from '@/components/admin/labs/LearnerPreview';
 import RepoBuilder from '@/components/admin/labs/RepoBuilder';
 import TreeBuilder from '@/components/admin/labs/TreeBuilder';
 import { ConfirmDialog, ErrorNote, PageHeader, Spinner, StatusBadge, buttonClass, ghostButtonClass, inputClass } from '@/components/admin/ui';
-import { DIFFICULTY_LABEL, KIND_LABEL, NEW_LINUX_START, NEW_PROJECT_REPO, parseLinuxStart, parseRepoJson, challengeChanges, challengeProblems, challengeToForm, formToBody, type ChallengeForm, type ChallengeView, type VerifyView } from '@/lib/adminUi/labs';
+import { DIFFICULTY_LABEL, EMPTY_FOLDER_REPO, KIND_LABEL, NEW_LINUX_START, NEW_PROJECT_REPO, parseLinuxStart, parseRepoJson, challengeChanges, challengeProblems, challengeToForm, formToBody, type ChallengeForm, type ChallengeView, type VerifyView } from '@/lib/adminUi/labs';
 import { ifMatchHeader, type Failure } from '@/lib/adminUi/client';
 import type { Difficulty } from '@/lib/labs/types';
 
@@ -127,7 +127,7 @@ export default function ChallengeEditorPage() {
             </>) : (<>
               {c.kind === 'git' ? (<>
                 {/* keyed on the saved JSON, so a new starting repository restarts the solution recorder below from it */}
-                <RepoBuilder key={`start-${builderKey}`} mode="start" start={startRepo} fresh={NEW_PROJECT_REPO}
+                <RepoBuilder key={`start-${builderKey}`} mode="start" start={startRepo} fresh={NEW_PROJECT_REPO} empty={EMPTY_FOLDER_REPO}
                   onUse={({ repo }) => { set({ starterJson: JSON.stringify(repo, null, 2) }); setSolutionKey((k) => k + 1); }} />
                 {!parseRepoJson(form.starterJson) && <p role="alert" className="text-xs text-red-400">The starting repository below is not valid. Build one above or fix the JSON.</p>}
                 <details className="text-xs text-stone-400"><summary className="cursor-pointer">Starting repository as JSON (advanced)</summary>

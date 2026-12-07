@@ -25,6 +25,11 @@ export default function LabsPage() {
   }, []);
   useEffect(load, [load]);
   const claimed = useGuestClaim(load);
+  // "Practice this course" links to /labs#{track}: the tracks arrive after the first paint, so scroll to the named one once they are shown.
+  useEffect(() => {
+    const id = decodeURIComponent(window.location.hash.slice(1));
+    if (tracks && id) document.getElementById(id)?.scrollIntoView({ block: 'start' });
+  }, [tracks]);
 
   return (
     <div className="relative flex min-h-screen flex-col bg-black">
@@ -38,7 +43,7 @@ export default function LabsPage() {
         {tracks && tracks.length === 0 && <p className="mt-8 text-stone-400">No labs are published yet. Come back soon.</p>}
         <div className="mt-10 space-y-8">
           {tracks?.map((t) => (
-            <section key={t.slug} aria-labelledby={`track-${t.slug}`} className="rounded-2xl border border-white/10 bg-stone-950/80 p-5 sm:p-6">
+            <section key={t.slug} id={t.slug} aria-labelledby={`track-${t.slug}`} className="scroll-mt-24 rounded-2xl border border-white/10 bg-stone-950/80 p-5 sm:p-6">
               <h2 id={`track-${t.slug}`} className="text-2xl font-bold text-white">{t.title}</h2>
               {t.description && <p className="mt-1 text-sm text-stone-400">{t.description}</p>}
               <ol className="mt-4 divide-y divide-white/5">

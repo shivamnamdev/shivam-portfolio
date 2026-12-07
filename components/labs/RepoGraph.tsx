@@ -7,6 +7,13 @@ import { graphLayout } from '@/lib/labs/graphLayout';
 const ROW = 30, LANE = 22, LEFT = 14, COLORS = ['#f59e0b', '#3b82f6', '#22c55e', '#a855f7', '#ef4444', '#14b8a6'];
 
 export default function RepoGraph({ repo }: { repo: GitRepoState }) {
+  if (repo.initialized === false || repo.commits.length === 0) {
+    return (
+      <figure aria-label="Commit graph" data-testid="repo-graph" className="p-2 font-mono text-xs text-stone-500">
+        {repo.initialized === false ? 'Not a git repository yet. Run git init to start one.' : `No commits yet on ${'branch' in repo.head ? repo.head.branch : 'HEAD'}. Add files and commit to make the first one.`}
+      </figure>
+    );
+  }
   const { rows, row, lane, lanes } = graphLayout(repo);
   const headId = 'branch' in repo.head ? repo.branches[repo.head.branch] : repo.head.detached;
   const x = (id: string) => LEFT + (lane.get(id) ?? 0) * LANE;
