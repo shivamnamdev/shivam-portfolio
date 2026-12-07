@@ -1,11 +1,10 @@
 'use client';
 import { ghostButtonClass, inputClass } from '@/components/admin/ui';
-import { CHECK_KINDS_FOR, CHECK_KIND_LABEL, emptyCheckRow, nextCheckId, type CheckRow } from '@/lib/adminUi/labs';
+import { CHECK_KINDS_FOR, CHECK_KIND_LABEL, GIT_FIELD_LABEL, GIT_RULE_TYPES, emptyCheckRow, gitRuleFormToJson, gitRuleToForm, nextCheckId, type CheckRow, type GitRuleForm } from '@/lib/adminUi/labs';
 import type { LabKind } from '@/lib/labs/types';
 
 // The tests of a challenge, one card per test. Sample tests are shown to learners (input and expected); hidden tests only by name.
 const RULE_HELP: Record<string, string> = {
-  'git-state': '{ "type": "branch-exists", "name": "feature" } — types: branch-exists, branch-absent, head-on, commit-count, file-equals, file-contains, last-commit-message-contains, merged',
   'fs-state': '{ "type": "is-dir", "path": "/home/learner/projects" } — types: exists, absent, is-dir, file-equals, file-contains, mode',
 };
 
@@ -44,13 +43,32 @@ export default function ChecksTable({ kind, rows, onChange }: { kind: LabKind; r
               <label className={label}>Setup before the call (optional)<input value={r.setup} placeholder="data = [3, 1, 2]" onChange={(e) => set(i, { setup: e.target.value })} className={`${inputClass} mt-1 font-mono font-normal`} /></label>
             </div>
           )}
-          {(r.kind === 'git-state' || r.kind === 'fs-state') && (
+          {r.kind === 'git-state' && (() => {
+            const g = gitRuleToForm(r.ruleJson);
+            const spec = GIT_RULE_TYPES.find((t) => t.type === g.type)!;
+            const put = (patch: Partial<GitRuleForm>) => set(i, { ruleJson: gitRuleFormToJson({ ...g, ...patch }) });
+            return (
+              <div className="mt-3 grid gap-3 sm:grid-cols-3">
+                <label className={label}>Rule
+                  <select value={g.type} onChange={(e) => put({ type: e.target.value as GitRuleForm['type'] })} className={`${inputClass} mt-1 font-normal`}>
+                    {GIT_RULE_TYPES.map((t) => <option key={t.type} value={t.type}>{t.label}</option>)}</select></label>
+                {spec.fields.map((k) => (
+                  <label key={k} className={label}>{GIT_FIELD_LABEL[k]}
+                    {k === 'text' && g.type === 'file-equals'
+                      ? <textarea rows={2} value={g[k]} onChange={(e) => put({ [k]: e.target.value })} className={`${inputClass} mt-1 font-mono font-normal`} />
+                      : <input value={g[k]} inputMode={k === 'min' || k === 'max' ? 'numeric' : undefined} onChange={(e) => put({ [k]: e.target.value })} className={`${inputClass} mt-1 font-mono font-normal`} />}
+                  </label>
+                ))}
+              </div>
+            );
+          })()}
+          {r.kind === 'fs-state' && (
             <label className={`${label} mt-3`}>Rule (JSON)<textarea rows={3} value={r.ruleJson} onChange={(e) => set(i, { ruleJson: e.target.value })} className={`${inputClass} mt-1 font-mono font-normal`} />
               <span className="mt-1 block font-normal text-stone-500">{RULE_HELP[r.kind]}</span></label>
           )}
           {r.kind === 'used-command' && (
             <div className="mt-3 grid gap-3 sm:grid-cols-2">
-              <label className={label}>Command word<input value={r.command} placeholder="grep" onChange={(e) => set(i, { command: e.target.value })} className={`${inputClass} mt-1 font-mono font-normal`} /></label>
+              <label className={label}>{kind === 'git' ? 'Command (git-merge for git merge, git-switch, ...)' : 'Command word'}<input value={r.command} placeholder={kind === 'git' ? 'git-merge' : 'grep'} onChange={(e) => set(i, { command: e.target.value })} className={`${inputClass} mt-1 font-mono font-normal`} /></label>
               <label className={label}>Rule
                 <select value={r.mustUse ? 'must' : 'never'} onChange={(e) => set(i, { mustUse: e.target.value === 'must' })} className={`${inputClass} mt-1 font-normal`}>
                   <option value="must">The learner must use it</option><option value="never">The learner must not use it</option></select></label>

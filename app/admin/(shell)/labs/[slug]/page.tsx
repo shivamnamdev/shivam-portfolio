@@ -5,8 +5,9 @@ import { useEffect, useState } from 'react';
 import { adminFetch, useAdminGet } from '@/components/admin/useAdminApi';
 import ChecksTable from '@/components/admin/labs/ChecksTable';
 import LearnerPreview from '@/components/admin/labs/LearnerPreview';
+import RepoBuilder from '@/components/admin/labs/RepoBuilder';
 import { ConfirmDialog, ErrorNote, PageHeader, Spinner, StatusBadge, buttonClass, ghostButtonClass, inputClass } from '@/components/admin/ui';
-import { DIFFICULTY_LABEL, KIND_LABEL, challengeChanges, challengeProblems, challengeToForm, formToBody, type ChallengeForm, type ChallengeView, type VerifyView } from '@/lib/adminUi/labs';
+import { DIFFICULTY_LABEL, KIND_LABEL, NEW_PROJECT_REPO, parseRepoJson, challengeChanges, challengeProblems, challengeToForm, formToBody, type ChallengeForm, type ChallengeView, type VerifyView } from '@/lib/adminUi/labs';
 import { ifMatchHeader, type Failure } from '@/lib/adminUi/client';
 import type { Difficulty } from '@/lib/labs/types';
 
@@ -27,6 +28,8 @@ export default function ChallengeEditorPage() {
   const [c, setC] = useState<ChallengeView | null>(null);
   const [form, setForm] = useState<ChallengeForm | null>(null);
   const [busy, setBusy] = useState(false);
+  const [builderKey, setBuilderKey] = useState(0);
+  const [solutionKey, setSolutionKey] = useState(0);
   const [failure, setFailure] = useState<Failure | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [verify, setVerify] = useState<VerifyView | null>(null);
@@ -43,6 +46,7 @@ export default function ChallengeEditorPage() {
   const changes = built.ok ? challengeChanges(c.draft, built.body) : null;
   const dirty = !built.ok || Object.keys(changes ?? {}).length > 0;
   const set = (patch: Partial<ChallengeForm>) => { setForm({ ...form, ...patch }); setNote(null); };
+  const startRepo = (c.kind === 'git' && parseRepoJson(form.starterJson)) || NEW_PROJECT_REPO;
   const base = `/labs/challenges/${encodeURIComponent(c.slug)}`;
 
   // Saves the draft when it changed; returns the stored challenge (or null on a refusal, which is shown).
@@ -118,10 +122,20 @@ export default function ChallengeEditorPage() {
               <label className={label}>Starter code<textarea rows={6} value={form.starterCode} onChange={(e) => set({ starterCode: e.target.value })} className={`${inputClass} mt-1 font-mono font-normal`} spellCheck={false} /></label>
               <label className={label}>Example input for the Run box (optional)<textarea rows={2} value={form.stdinSample} onChange={(e) => set({ stdinSample: e.target.value })} className={`${inputClass} mt-1 font-mono font-normal`} /></label>
             </>) : (<>
-              <label className={label}>{c.kind === 'git' ? 'Starting repository (JSON: commits, branches, head, files)' : 'Starting file tree (JSON: { "dir": { ... } })'}
-                <textarea rows={10} value={form.starterJson} onChange={(e) => set({ starterJson: e.target.value })} className={`${inputClass} mt-1 font-mono font-normal`} spellCheck={false} /></label>
-              {c.kind === 'linux' && <label className={label}>Starting folder<input value={form.cwd} onChange={(e) => set({ cwd: e.target.value })} className={`${inputClass} mt-1 font-mono font-normal`} /></label>}
-              <p className="text-xs text-stone-500">A visual {c.kind === 'git' ? 'repository' : 'file tree'} builder comes with slice {c.kind === 'git' ? 'L4' : 'L5'}; until then the starting state is written as JSON.</p>
+              {c.kind === 'git' ? (<>
+                {/* keyed on the saved JSON, so a new starting repository restarts the solution recorder below from it */}
+                <RepoBuilder key={`start-${builderKey}`} mode="start" start={startRepo} fresh={NEW_PROJECT_REPO}
+                  onUse={({ repo }) => { set({ starterJson: JSON.stringify(repo, null, 2) }); setSolutionKey((k) => k + 1); }} />
+                {!parseRepoJson(form.starterJson) && <p role="alert" className="text-xs text-red-400">The starting repository below is not valid. Build one above or fix the JSON.</p>}
+                <details className="text-xs text-stone-400"><summary className="cursor-pointer">Starting repository as JSON (advanced)</summary>
+                  <textarea aria-label="Starting repository JSON" rows={10} value={form.starterJson} onChange={(e) => set({ starterJson: e.target.value })} onBlur={() => setBuilderKey((k) => k + 1)} className={`${inputClass} mt-2 font-mono font-normal`} spellCheck={false} />
+                </details>
+              </>) : (<>
+                <label className={label}>Starting file tree (JSON: {'{ "dir": { ... } }'})
+                  <textarea rows={10} value={form.starterJson} onChange={(e) => set({ starterJson: e.target.value })} className={`${inputClass} mt-1 font-mono font-normal`} spellCheck={false} /></label>
+                <label className={label}>Starting folder<input value={form.cwd} onChange={(e) => set({ cwd: e.target.value })} className={`${inputClass} mt-1 font-mono font-normal`} /></label>
+                <p className="text-xs text-stone-500">A visual file tree builder comes with slice L5; until then the starting state is written as JSON.</p>
+              </>)}
             </>)}
           </section>
 
@@ -145,7 +159,10 @@ export default function ChallengeEditorPage() {
             <h2 className="text-sm font-bold text-white">Solution <span className="font-normal text-stone-500">(run against every test before publishing; learners see it after their first submission)</span></h2>
             {c.kind === 'python'
               ? <label className={label}>Solution code<textarea rows={8} value={form.solutionCode} onChange={(e) => set({ solutionCode: e.target.value })} className={`${inputClass} mt-1 font-mono font-normal`} spellCheck={false} /></label>
-              : <label className={label}>Solution commands (one per line)<textarea rows={4} value={form.solutionCommands} onChange={(e) => set({ solutionCommands: e.target.value })} className={`${inputClass} mt-1 font-mono font-normal`} spellCheck={false} /></label>}
+              : <>
+                  {c.kind === 'git' && <RepoBuilder key={`solution-${solutionKey}`} mode="solution" start={startRepo} onUse={({ commands }) => set({ solutionCommands: commands.join('\n') })} />}
+                  <label className={label}>Solution commands (one per line)<textarea rows={4} value={form.solutionCommands} onChange={(e) => set({ solutionCommands: e.target.value })} className={`${inputClass} mt-1 font-mono font-normal`} spellCheck={false} /></label>
+                </>}
             <label className={label}>Explanation (optional)<textarea rows={3} value={form.explanationMd} onChange={(e) => set({ explanationMd: e.target.value })} className={`${inputClass} mt-1 font-normal`} /></label>
             {c.kind === 'python' && <label className={label}>Time limit in milliseconds (optional, up to 20,000)<input value={form.timeLimitMs} inputMode="numeric" onChange={(e) => set({ timeLimitMs: e.target.value })} className={`${inputClass} mt-1 max-w-xs font-normal`} /></label>}
           </section>
@@ -183,7 +200,7 @@ export default function ChallengeEditorPage() {
           </section>
           <section aria-label="Learner preview" className="rounded-xl border border-white/10 bg-white/[0.03] p-4">
             <h2 className="mb-1 text-sm font-bold text-white">Try as learner</h2>
-            <p className="mb-3 text-xs text-stone-500">What a learner receives for the form as it is now: hidden answers, hint text and the solution are left out. The full practice page comes with slice L3.</p>
+            <p className="mb-3 text-xs text-stone-500">What a learner receives for the form as it is now: hidden answers, hint text and the solution are left out. Published challenges are practised on /labs.</p>
             {built.ok ? <LearnerPreview slug={c.slug} trackSlug={c.trackSlug} kind={c.kind} body={built.body} /> : <p className="text-sm text-amber-200">{built.message}</p>}
           </section>
         </aside>

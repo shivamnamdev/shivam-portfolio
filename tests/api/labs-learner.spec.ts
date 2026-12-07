@@ -135,4 +135,35 @@ test.describe('Learner labs API (L3) @regression', () => {
     expect(statuses.slice(0, 3)).toEqual([200, 200, 200]);
     expect(statuses[3]).toBe(429);
   });
+
+  test('[LABL-API-009] a git challenge: the command log is replayed on the server; code is refused; hidden rules stay hidden', async ({ request }) => {
+    const db = adminDb();
+    await db.from('rate_limits').delete().like('key', 'lab-submit%');
+    const repo = { commits: [{ id: 'c1', message: 'init', parents: [] }], branches: { main: 'c1' }, head: { branch: 'main' }, files: { 'README.md': 'x\n' } };
+    const gitBody = {
+      title: 'QA git', difficulty: 'easy', tags: [], points: 10, order: 1, open: true, statementMd: 'Make a branch dev and merge it.', starter: { repo },
+      checks: [
+        { id: 's1', name: 'dev exists', visibility: 'sample', kind: 'git-state', rule: { type: 'branch-exists', name: 'dev' } },
+        { id: 'h1', name: 'Hidden merge', visibility: 'hidden', kind: 'used-command', command: 'git-merge', mustUse: true },
+      ],
+      hints: [], solution: { commands: ['git branch dev', 'git merge dev'] },
+    };
+    expect((await db.from('content_docs').insert([
+      { kind: 'lab_track', key: 'qa-aapi-labl-gtrack', status: 'published', created_by: 'qa', updated_by: 'qa', doc: { title: 'QA git track', kind: 'git', description: '', order: 998 } },
+      { kind: 'lab_challenge', key: 'qa-aapi-labl-git', status: 'published', created_by: 'qa', updated_by: 'qa', doc: { title: 'QA git', trackSlug: 'qa-aapi-labl-gtrack', kind: 'git', draft: gitBody, published: gitBody, publishedAt: null } },
+    ])).error).toBeNull();
+    const list = (await (await request.get('/api/labs/tracks')).json()).data;
+    expect(list.find((t: any) => t.slug === 'qa-aapi-labl-gtrack')?.kind).toBe('git');
+    const page = (await (await request.get('/api/labs/challenges/qa-aapi-labl-git')).json()).data;
+    expect(page.samples.map((x: any) => x.id)).toEqual(['s1']);
+    expect(JSON.stringify(page)).not.toContain('git-merge');
+    const half = (await (await request.post('/api/labs/challenges/qa-aapi-labl-git/submit', { data: { commands: ['git switch -c dev'] } })).json()).data;
+    expect(half).toMatchObject({ passed: 1, total: 2, allPassed: false, saved: false });
+    expect(half.results[1]).toEqual({ id: 'h1', name: 'Hidden merge', visibility: 'hidden', pass: false });
+    const full = (await (await request.post('/api/labs/challenges/qa-aapi-labl-git/submit', { data: { commands: ['git branch dev', 'git merge dev'] } })).json()).data;
+    expect(full).toMatchObject({ passed: 2, total: 2, allPassed: true });
+    expect((await request.post('/api/labs/challenges/qa-aapi-labl-git/submit', { data: { code: 'print(1)' } })).status()).toBe(400);
+    expect((await request.post(`/api/labs/challenges/${OPEN}/submit`, { data: { commands: ['ls'] } })).status()).toBe(400);   // a python challenge takes code
+  });
 });
+

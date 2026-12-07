@@ -12,8 +12,8 @@ export type Progress = Record<string, { best: number; solved: boolean; attempts:
 export type CatalogChallenge = { slug: string; title: string; difficulty: Difficulty; points: number; tags: string[]; open: boolean; best?: number; solved?: boolean; attempts?: number };
 export type CatalogTrack = { slug: string; title: string; kind: LabKind; description: string; challenges: CatalogChallenge[] };
 
-// Only python tracks have a learner workspace in L3; git and linux follow in L4 and L5.
-export const LEARNER_KINDS: readonly LabKind[] = ["python"];
+// Kinds with a learner workspace: python (L3) and git (L4); linux follows in L5.
+export const LEARNER_KINDS: readonly LabKind[] = ["python", "git"];
 
 const byOrder = <T extends { order: number; title: string }>(a: T, b: T) => a.order - b.order || a.title.localeCompare(b.title);
 
@@ -56,23 +56,37 @@ export function nextChallengeSlug(track: CatalogTrack, slug: string): string | n
 }
 
 // ---- Submit ----
-export const SUBMIT_LIMITS = { codeChars: 20_000, hints: 20, durationMs: 24 * 3600_000 } as const;
-export type SubmitBody = { code: string; claim: boolean; hintsUsed: number; durationMs: number };
+// Python sends its code; git (and later linux) sends the command log typed in the terminal. The route picks what the challenge's kind needs.
+export const SUBMIT_LIMITS = { codeChars: 20_000, hints: 20, durationMs: 24 * 3600_000, commands: 200, commandChars: 300 } as const;
+export type SubmitBody = { code?: string; commands?: string[]; claim: boolean; hintsUsed: number; durationMs: number };
 
 export function parseSubmit(body: unknown): { ok: true; value: SubmitBody } | { ok: false; message: string } {
   if (!body || typeof body !== "object" || Array.isArray(body)) return { ok: false, message: "Send a JSON object" };
   const b = body as Record<string, unknown>;
-  if (typeof b.code !== "string" || !b.code.trim()) return { ok: false, message: "code is required" };
-  if (b.code.length > SUBMIT_LIMITS.codeChars) return { ok: false, message: `code must be at most ${SUBMIT_LIMITS.codeChars} characters` };
-  if (b.code.includes("\u0000")) return { ok: false, message: "code must not contain a NUL character" };
+  const out: SubmitBody = { claim: false, hintsUsed: 0, durationMs: 0 };
+  if (b.code !== undefined && b.commands !== undefined) return { ok: false, message: "Send code or commands, not both" };
+  if (b.commands !== undefined) {
+    if (!Array.isArray(b.commands) || !b.commands.length) return { ok: false, message: "commands must be a list with at least one command" };
+    if (b.commands.length > SUBMIT_LIMITS.commands) return { ok: false, message: `commands may hold at most ${SUBMIT_LIMITS.commands} commands` };
+    if (!b.commands.every((c) => typeof c === "string" && c.length <= SUBMIT_LIMITS.commandChars && !/[\u0000\n\r]/.test(c))) return { ok: false, message: `each command must be one line of at most ${SUBMIT_LIMITS.commandChars} characters` };
+    out.commands = b.commands as string[];
+  } else {
+    if (typeof b.code !== "string" || !b.code.trim()) return { ok: false, message: "code is required" };
+    if (b.code.length > SUBMIT_LIMITS.codeChars) return { ok: false, message: `code must be at most ${SUBMIT_LIMITS.codeChars} characters` };
+    if (b.code.includes("\u0000")) return { ok: false, message: "code must not contain a NUL character" };
+    out.code = b.code;
+  }
   if (b.claim !== undefined && typeof b.claim !== "boolean") return { ok: false, message: "claim must be true or false" };
   const whole = (v: unknown, max: number) => v === undefined ? 0 : Number.isInteger(v) && (v as number) >= 0 ? Math.min(v as number, max) : null;
   const hintsUsed = whole(b.hintsUsed, SUBMIT_LIMITS.hints);
   const durationMs = whole(b.durationMs, SUBMIT_LIMITS.durationMs);
   if (hintsUsed === null) return { ok: false, message: "hintsUsed must be a whole number" };
   if (durationMs === null) return { ok: false, message: "durationMs must be a whole number" };
-  return { ok: true, value: { code: b.code, claim: b.claim === true, hintsUsed, durationMs } };
+  return { ok: true, value: { ...out, claim: b.claim === true, hintsUsed, durationMs } };
 }
+
+// What is saved as the submitted text of an attempt: the code, or the command log one command per line.
+export const submittedText = (b: SubmitBody) => b.code ?? (b.commands ?? []).join("\n");
 
 // Server grading costs compute: guests (by address) get less than signed-in learners (by user). Two windows each: a burst and an hour.
 export function submitLimits(who: { userId: string } | { ip: string }): { key: string; windowSeconds: number; limit: number }[] {
@@ -130,7 +144,7 @@ export function splitStatement(md: string): Segment[] {
 
 // ---- the guest's kept submission (sessionStorage, section 3a) ----
 export type GuestResult = { passed: number; total: number; score: number };
-export type GuestKept = { slug: string; trackSlug: string; code: string; result: GuestResult; at: number };
+export type GuestKept = { slug: string; trackSlug: string; code?: string; commands?: string[]; result: GuestResult; at: number };
 type KV = { getItem(k: string): string | null; setItem(k: string, v: string): void; removeItem(k: string): void };
 export const GUEST_KEY = "labs:guest-submission";
 const GUEST_TTL_MS = 24 * 3600_000;
@@ -143,7 +157,9 @@ export function readGuest(store: KV, now: number): GuestKept | null {
     const raw = store.getItem(GUEST_KEY);
     if (!raw) return null;
     const v = JSON.parse(raw) as GuestKept;
-    const fine = v && typeof v.slug === "string" && typeof v.trackSlug === "string" && typeof v.code === "string" && v.code.length <= SUBMIT_LIMITS.codeChars &&
+    const answer = typeof v?.code === "string" ? v.code.length <= SUBMIT_LIMITS.codeChars && v.commands === undefined
+      : Array.isArray(v?.commands) && v.commands.length > 0 && v.commands.length <= SUBMIT_LIMITS.commands && v.commands.every((c) => typeof c === "string");
+    const fine = v && typeof v.slug === "string" && typeof v.trackSlug === "string" && answer &&
       typeof v.at === "number" && now - v.at < GUEST_TTL_MS && v.result && Number.isInteger(v.result.passed) && Number.isInteger(v.result.total);
     if (!fine) { store.removeItem(GUEST_KEY); return null; }
     return v;
