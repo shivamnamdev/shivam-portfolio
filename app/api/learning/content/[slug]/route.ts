@@ -7,6 +7,8 @@ import { getDraftLayout, getLayout, getLearningCourse, getLinks } from "@/lib/ca
 import { currentUser } from "@clerk/nextjs/server";
 import { getPrimaryEmail } from "@/lib/serverAuth";
 import { isAdminEmail } from "@/lib/admin";
+import { loadCatalog } from "@/lib/labs/learnerStore";
+import { resolvePractice } from "@/lib/labs/learner";
 
 export const dynamic = "force-dynamic";
 
@@ -22,7 +24,9 @@ export async function GET(req: Request, props: { params: Promise<{ slug: string 
       if (!isAdminEmail(getPrimaryEmail(await currentUser()))) return fail(403, "The draft preview is for the admin only");
     } else if (!(await hasCourseAccess(who.userId, params.slug))) return fail(403, "You are not enrolled in this course");
     const [modules, course, links] = await Promise.all([draft ? getDraftLayout(params.slug) : getLayout(params.slug), getLearningCourse(params.slug), getLinks(params.slug)]);
-    return NextResponse.json({ success: true, title: course?.title ?? "", hasLiveLink: !!links.liveLink, modules: modules ?? [] });
+    // "Practice this lesson" (Open Labs L7): only live challenges are linked. Labs never block the lessons, so a Labs error means no links.
+    const linked = modules?.some((m) => "practice" in m) ? resolvePractice(modules, await loadCatalog().catch(() => [])) : (modules ?? []);
+    return NextResponse.json({ success: true, title: course?.title ?? "", hasLiveLink: !!links.liveLink, modules: linked });
   } catch (e) {
     console.error("learning content failed:", (e as Error).message?.slice(0, 120));
     return fail(500, "Could not load the course");

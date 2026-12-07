@@ -139,7 +139,7 @@ First command set (extended per course request): `pwd cd ls (-l -a) cat echo tou
 | **L4 Git labs** (BUILT 2026-12-07, see section 16) | Git workspace on the existing simulator, repo builder in the admin form, import of the existing git lab JSON | no package |
 | **L5 Linux labs** (BUILT 2026-12-07, see section 17) | `linuxSim`, terminal workspace, file tree builder | no package |
 | **L6 Import and reports** (BUILT 2026-12-07, see section 18) | Import existing Python assignment files from GitHub as challenges (one button, like the catalog import), attempts and pass-rate report, per-course "Practice" link on course pages | no SQL |
-| **L7 Per-course shapes** | Each course's own lab layout as the owner describes it in section 9 (new kinds only if the form cannot express it) | decided per course |
+| **L7 Per-course shapes** (BUILT 2026-12-07 as lesson links and default shapes, see section 19) | Each course's own lab layout as the owner describes it in section 9 (new kinds only if the form cannot express it) | decided per course |
 
 ## 9. Per-course lab form (the owner fills one per course; the agent turns each into a track)
 
@@ -282,3 +282,25 @@ Tests: `tests/unit/labs-linux.spec.ts` (LABX-UNIT-001..013: start and prompt, cd
 - Fix found while testing: a missing `lab_attempts` table comes back from Supabase as `PGRST205`, not `42P01`; the learner store (L3) and the report now accept both (`isMissingTable`), so learners and the report do not fail before SQL 11b.
 - Tests: unit `LABI-UNIT-001..019` (`tests/unit/labs-import.spec.ts`), `AUI-LAB-011` updated for the two new rules; UI `LAB-GIT-UI-INIT-001`, `LAB-PRACTICE-UI-001..002`, `ADMUI-LAB-IMPORT-001`, `ADMUI-REPORT-LABS-001..002`; API `AAPI-LABI-001..004` (`003` applies the Git course and needs SQL 11a).
 
+
+## 19. Slice L7 plan: lesson links and default shapes (2026-12-07, branch `feat/SCP-142-labs-l7`, SCP-142)
+
+**Owner decisions (2026-12-07):** scope "Lesson links + defaults" (no per-course form was filled in, so the defaults below stand until the owner fills one); the author picks the challenge of a lesson in the curriculum editor; Linux stays as it is (no course, no starter content).
+
+**Default shapes (section 9 filled with the recommended defaults; the owner may change any of them later):**
+
+| Course | Track and kind | One challenge | Checked by | Scoring | Lesson links |
+|---|---|---|---|---|---|
+| Python Foundation, Python Beginners (batches 1 and 2) | `<course>-python-practice`, python | Statement and starter code, stdin and printed output | Output match (sample and hidden tests); function calls where the lesson teaches functions | Points per challenge (10 easy, 20 medium, 30 hard), best score; no streaks or badges (Q6) | Yes, "Practice this lesson" |
+| Git Beginner | `<course>-git-practice`, git | Statement and a starting repository (an empty folder for the first days) | End state of the repository; commands used only where the lesson teaches a command | Same | Yes |
+
+Nothing new in code for the defaults: the challenge form, the import (L6) and the kinds already express them. A new kind is added only if a filled form cannot be expressed.
+
+**Data shapes (no SQL, no package):**
+- Curriculum `Lesson` gains `practice?: string`: the slug of a lab challenge. The admin API accepts it on create, on the whole-curriculum write and on `PATCH .../lessons/{id}` (`practice: null` removes it). It is not checked against Labs on save: a link to a draft or a deleted challenge is kept and simply not shown to learners.
+- `toLegacy` adds `practice: { [lessonId]: slug }` to a module that has any.
+- `GET /api/learning/content/{slug}` resolves each module's `practice` before it answers: a lesson keeps `{ title, href: "/labs/<track>/<challenge>" }` only when the challenge is published in a published track (the public catalog); anything else is dropped. The learner never sees a draft's title or slug. The draft preview resolves the same way (it shows what learners will see).
+- Learning page: the Details tab of a lesson with a resolved link shows "Practice this lesson: <title>", opening the challenge in a new tab.
+- Curriculum editor: an optional "Practice challenge (Open Labs)" picker in the lesson panel, listing every challenge with its track and status, with the hint that learners see the link only once the challenge is published.
+
+**Built (2026-12-07):** `Lesson.practice` in `lib/adminApi/curriculum.ts` (create, whole write, patch with `null` to remove; `toLegacy` emits the map), `resolvePractice()` in `lib/labs/learner.ts` used by `GET /api/learning/content/{slug}` (Labs errors mean no links), the "Practice this lesson" box in the Details tab of `app/learning/[slug]/page.tsx`, the picker and its note in `components/admin/curriculum/LessonPanel.tsx` (`practiceOptions`, `practiceNote` in `lib/adminUi/labs.ts`), OpenAPI `Lesson`, `LessonCreate`, `LessonUpdate`. Tests: unit `LABK-UNIT-001..006` (`tests/unit/labs-lesson-links.spec.ts`); UI `ADMUI-LAB-PRAC-001..002` (real curriculum API on QA; 002 proves the real content route drops a draft link and its name) and `LAB-PRAC-UI-001` (the page with a resolved link). `docs/CONTENT_MANAGEMENT.md` explains the picker.

@@ -6,7 +6,7 @@ import { slug } from "./validate";
 import { toLegacy, type Module } from "./curriculum";
 
 // The shape the learner pages read today (data/learning-content.ts); a published curriculum is converted to it with toLegacy.
-export type Layout = Array<{ moduleTitle: string; videoIds?: string[]; githubAssignments?: Record<string, { title?: unknown }> }>;
+export type Layout = Array<{ moduleTitle: string; videoIds?: string[]; githubAssignments?: Record<string, { title?: unknown }>; practice?: Record<string, unknown> }>;
 export type Totals = { videos: number; assignments: number };
 
 export const totalsOf = (layout: Layout): Totals => ({

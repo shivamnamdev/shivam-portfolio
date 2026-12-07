@@ -338,3 +338,23 @@ export function importSummary(r: ImportResult): string {
   const failed = count("failed") ? `, ${count("failed")} failed` : "";
   return r.remaining ? `${made}${failed}. ${left} left: run "Import the next 5" again.` : `${made}${failed}. Nothing is left to import.`;
 }
+
+// ---- "Practice this lesson" picker in the curriculum editor (slice L7) ----
+// The options, grouped by track and ordered by title; a saved link to a challenge that is not in the list (deleted, or past the first 100) stays
+// selectable so saving the lesson does not drop it silently. The note says when learners will not see the link.
+export type PracticeOption = { value: string; label: string };
+const liveText = (c: ChallengeView) => (c.status === "published" && c.published ? "published" : c.status === "archived" ? "archived" : "draft");
+export function practiceOptions(challenges: ChallengeView[], current: string): PracticeOption[] {
+  const sorted = [...challenges].sort((a, b) => a.trackSlug.localeCompare(b.trackSlug) || a.title.localeCompare(b.title) || a.slug.localeCompare(b.slug));
+  const out = sorted.map((c) => ({ value: c.slug, label: `${c.title} (${c.trackSlug}, ${liveText(c)})` }));
+  if (current && !challenges.some((c) => c.slug === current)) out.unshift({ value: current, label: `${current} (not found in Labs)` });
+  return out;
+}
+export function practiceNote(challenges: ChallengeView[], current: string): string | null {
+  if (!current) return null;
+  const c = challenges.find((x) => x.slug === current);
+  if (!c) return "This challenge is not in Labs: learners do not see the link.";
+  const s = liveText(c);
+  if (s === "published") return null;
+  return s === "archived" ? "This challenge is archived: learners do not see the link." : "This challenge is a draft: learners see the link once it is published (and its track too).";
+}
