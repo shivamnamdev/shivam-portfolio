@@ -21,6 +21,7 @@ export const PERMISSIONS = [
   "learners:read",
   "keys:read", "keys:write",
   "import:run",
+  "labs:read", "labs:write",
   "openapi:read",
 ] as const;
 

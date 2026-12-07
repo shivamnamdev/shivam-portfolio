@@ -53,7 +53,7 @@ Hidden tests stay on the server for **Submit**, so a learner cannot read the ans
 
 ## 4. Source of truth and data shapes (data first)
 
-Challenges live in the existing `content_docs` table as a new `kind: 'lab'`: **no new table and no SQL for authoring.** Types (hand-written validators in `lib/labs/`, no new package, per decision D7 of the epic):
+Challenges and tracks live in the existing `content_docs` table as new kinds `lab_track` and `lab_challenge`: **no new table.** *Correction found while building L1 (2026-12-07): `content_docs.kind` has a CHECK constraint from SQL step 7, so the two new kinds need one small statement, `docs/testing/sql/step11a-lab-doc-kinds.sql` (with rollback), run by the owner on QA first.* Types (hand-written validators in `lib/labs/`, no new package, per decision D7 of the epic):
 
 ```ts
 type LabKind = 'python' | 'git' | 'linux';
@@ -133,7 +133,7 @@ First command set (extended per course request): `pwd cd ls (-l -a) cat echo tou
 
 | Slice | Content | Needs |
 |---|---|---|
-| **L1 Foundation** | Types, validators, `lib/labs/*` pure functions (python check runner contract, git and fs rule evaluators), admin API, `verify`, OpenAPI entries, unit tests (`LAB-UNIT-*`), API tests | no SQL, no package |
+| **L1 Foundation** (BUILT 2026-12-07, see section 13) | Types, validators, `lib/labs/*` pure functions (python check runner contract, git and fs rule evaluators), admin API, `verify`, OpenAPI entries, unit tests (`LAB-UNIT-*`), API tests | no SQL, no package |
 | **L2 Admin screen** | Labs screen: tracks, challenge form, tests table, Run my solution, Try as learner, publish and discard | no SQL, no package |
 | **L3 Learner Python** | `/labs`, `/labs/[track]/[slug]` two-pane page, Run (browser) and Submit (server sandbox), history, hints, solution reveal, Labs item in the navigation; admin sees drafts only through "Try as learner" | **SQL step 11** (`lab_attempts`), owner runs it on QA first |
 | **L4 Git labs** | Git workspace on the existing simulator, repo builder in the admin form, import of the existing git lab JSON | no package |
@@ -179,3 +179,19 @@ Python Foundation, Git and Linux are the first three; others are added as the ow
 - Python hidden tests run on the server, so each Submit costs compute; the rate limit and 20 s cap bound it. If usage grows we move the runner off the web tier.
 - The Linux simulator is a bounded subset of a shell; each course will ask for more commands. Keep the command list in one table and unit test each.
 - Learners can copy samples; open practice is not exam-grade and gives no certificate.
+
+## 13. Slice L1 as built (2026-12-07, branch `feat/SCP-142-labs-l1`, SCP-142)
+
+Built: `lib/labs/` (`types`, `schema`, `evaluate`, `learnerView`, `pythonGrader`, `runPython`), `lib/adminApi/labs.ts` and `labsStore.ts`, 18 admin operations (12 route files) under `/api/admin/v1/labs`, permissions `labs:read` and `labs:write`, OpenAPI entries (the contract test passes), SQL step 11a, unit tests `tests/unit/labs-core.spec.ts` (LAB-UNIT-001..021 pure, 030..034 in the real sandbox) and API tests `tests/api/admin-api-labs.spec.ts` (AAPI-LAB-001..011). No new package.
+
+Differences from the Blueprint text above (decided while building, all small):
+- **SQL 11a is needed** (section 4 correction).
+- **`POST /labs/reorder` is deferred to L2.** `order` is an ordinary field of a challenge or track, changed with PATCH; the admin screen will send those updates when the author drags a row.
+- **Publish verifies by itself.** `POST .../publish` runs the draft's own solution against every check and refuses (422) when any fails, so the rule does not depend on the screen disabling a button.
+- **Git and Linux challenges can be authored, but `verify` and `publish` answer 422** ("needs the simulator") until slices L4 and L5, because a solution cannot be run without a simulator.
+- **Open rule**: only one *published* open challenge per track is checked at publish time; open drafts are allowed (section 3a).
+- **Python input()**: the prompt text is part of the output, the typed answer is not echoed (like piped stdin). Run in the browser (L3) must do the same.
+- **Python tamper note**: learner code and the grader share Python's modules inside the sandbox, so a determined learner could tamper with their own open-practice result. Accepted (section 12); the result line carries a one-time nonce so a printed fake line is ignored (tested).
+- **Learner view** lives in one tested function (`lib/labs/learnerView.ts`): hidden expected values, hint text and the solution never appear in it (LAB-UNIT-014, 015). The learner routes themselves come in L3.
+
+Not run here: the API specs (they need the QA database with SQL 11a, the seeded personas and a dev server). The unit suite ran in full: 428 passed, 3 skipped, 0 failed.
