@@ -134,7 +134,7 @@ First command set (extended per course request): `pwd cd ls (-l -a) cat echo tou
 | Slice | Content | Needs |
 |---|---|---|
 | **L1 Foundation** (BUILT 2026-12-07, see section 13) | Types, validators, `lib/labs/*` pure functions (python check runner contract, git and fs rule evaluators), admin API, `verify`, OpenAPI entries, unit tests (`LAB-UNIT-*`), API tests | no SQL, no package |
-| **L2 Admin screen** | Labs screen: tracks, challenge form, tests table, Run my solution, Try as learner, publish and discard | no SQL, no package |
+| **L2 Admin screen** (BUILT 2026-12-07, see section 14) | Labs screen: tracks, challenge form, tests table, Run my solution, Try as learner, publish and discard | no SQL, no package |
 | **L3 Learner Python** | `/labs`, `/labs/[track]/[slug]` two-pane page, Run (browser) and Submit (server sandbox), history, hints, solution reveal, Labs item in the navigation; admin sees drafts only through "Try as learner" | **SQL step 11** (`lab_attempts`), owner runs it on QA first |
 | **L4 Git labs** | Git workspace on the existing simulator, repo builder in the admin form, import of the existing git lab JSON | no package |
 | **L5 Linux labs** | `linuxSim`, terminal workspace, file tree builder | no package |
@@ -195,3 +195,18 @@ Differences from the Blueprint text above (decided while building, all small):
 - **Learner view** lives in one tested function (`lib/labs/learnerView.ts`): hidden expected values, hint text and the solution never appear in it (LAB-UNIT-014, 015). The learner routes themselves come in L3.
 
 Not run here: the API specs (they need the QA database with SQL 11a, the seeded personas and a dev server). The unit suite ran in full: 428 passed, 3 skipped, 0 failed.
+
+## 14. Slice L2 as built (2026-12-07, branch `feat/SCP-142-labs-l2`, SCP-142)
+
+Built: sidebar item **Labs** (Content group); `/admin/labs` (tracks list with status filter, New track, a track panel with its fields, Publish / Archive / Restore, the track's challenges and "Create challenge"); `/admin/labs/{slug}` (challenge editor). Pure form logic in `lib/adminUi/labs.ts`; components `components/admin/labs/ChecksTable.tsx` and `LearnerPreview.tsx`; `LifecycleBar` takes an `allowed` list (tracks have no "move back to draft").
+
+The editor, in plain words: About (title, difficulty, points, tags, order, **Open to everyone**), Question, What the learner starts with, Tests (one card per test: name, id, Sample or Hidden, what it checks, and its fields; Up, Down, Remove; Add sample test, Add hidden test), Hints (up to 5), Solution (+ explanation, time limit). A bar at the bottom of the screen: **Save draft**, **Run my solution against the tests** (saves only the changed fields with If-Match, then calls verify and lists every test as Pass or Fail with what came out), **Publish** (asks first; disabled while there are unsaved edits), **Discard changes**, **Archive** / **Restore**, **Delete**. The side panel **Try as learner** renders what a learner receives, built by `lib/labs/learnerView.ts` from the form as it is now (hidden answers, hint text and the solution are absent).
+
+Decisions while building:
+- **"Create challenge" starts from a small working example** of the track's kind (`starterTemplate`), so verify is green at once and the author edits from there. A unit test runs the Python example in the real sandbox.
+- **Git and Linux starting states and rules are JSON boxes** with a one-line format hint; the visual repository and file tree builders stay in L4 and L5 as planned.
+- **The question is shown as plain text** (whitespace kept), never as HTML; rendering code blocks nicely is part of the learner page (L3).
+- Drag to reorder is not built: order is a number field on the track and on each challenge (the Blueprint's `POST /labs/reorder` stays deferred).
+
+Tests: `tests/unit/admin-ui-labs.spec.ts` (AUI-LAB-001..010: templates valid for the server, form round trip for every kind, JSON errors named, drift guard that every screen hint is a server refusal, changes-only updates, the Python template passes in the sandbox) and `tests/ui/admin/admin-labs.spec.ts` (ADMUI-LAB-001..004: real sign-in and pages, typing and tapping; the labs API is answered by an in-test store until SQL 11a is on QA; phone width 390 fits). The sidebar spec ADMUI-UNIT-NAV-001 now lists Labs. Unit suite: 438 passed, 3 skipped; the four UI specs pass.
+

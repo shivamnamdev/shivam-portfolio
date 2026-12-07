@@ -450,6 +450,6 @@ North Star: author a challenge in one form, prove it with "Run my solution", pub
 Data shapes: `Track`, `Challenge`, `Check` (stdout, call, git-state, fs-state, used-command) in `content_docs` kind `lab` (no SQL); `LabAttempt` table `lab_attempts` (SQL step 11, owner runs on QA first). No new package; Python Submit reuses the sandboxed worker of `lib/runExam.ts`.
 - [x] Owner approves the Blueprint and answers Q1 to Q7 (section 11): all recommendations taken, Q1 amended (section 3a), 2026-12-06
 - [x] L1 foundation (2026-12-07, branch feat/SCP-142-labs-l1): types, validators, evaluators, learner view, python grader, admin API with verify and publish, OpenAPI, unit tests (46 passed with the contract spec) and API specs written but NOT run (need SQL step 11a on QA); `POST /labs/reorder` deferred to L2
-- [ ] L2 admin Labs screen
+- [x] L2 admin Labs screen (2026-12-07, branch feat/SCP-142-labs-l2): `/admin/labs` and the challenge editor (tests table, Run my solution, Try as learner preview, publish controls); unit tests AUI-LAB-001..010, UI specs ADMUI-LAB-001..004 (labs API mocked until SQL 11a); awaiting owner feedback on the screens
 - [ ] L3 learner Python labs (`/labs`, Run, Submit, history; SQL step 11)
 - [ ] L4 Git labs, L5 Linux simulator, L6 import and reports, L7 per-course shapes
