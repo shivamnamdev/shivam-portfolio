@@ -81,10 +81,22 @@ test.describe('Open Labs import follow-ups (L6) @regression', () => {
     await expect(page.locator('section#python-basics')).not.toBeInViewport();       // the first track is scrolled past
   });
 
-  test('[LAB-PRACTICE-UI-002] a course page with no published practice track shows no Practice link (labs never block the sales page)', async ({ page }) => {
-    const res = await page.goto('/courses/git-beginner-batch-1');
+  test('[LAB-PRACTICE-UI-002] a course page shows "Practice this course" exactly when a live lab track belongs to the course, and it leads to that track', async ({ page, request }) => {
+    // Follows the QA data: the real public catalog says whether git-beginner-batch-1 has a live practice track (it has, since the owner published the imported labs).
+    const COURSE = 'git-beginner-batch-1';
+    const tracks = (await (await request.get('/api/labs/tracks')).json()).data as { slug: string; courseSlug?: string; challenges: unknown[] }[];
+    const live = tracks.find((t) => t.courseSlug === COURSE && t.challenges.length > 0);
+    const res = await page.goto(`/courses/${COURSE}`);
     expect(res?.status()).toBe(200);
     await expect(page.locator('h1').first()).toBeVisible();
-    await expect(page.getByTestId('practice-link')).toHaveCount(0);
+    const link = page.getByTestId('practice-link');
+    if (!live) { await expect(link).toHaveCount(0); return; }
+    await expect(link).toContainText('Practice this course');
+    await expect(link).toHaveAttribute('href', `/labs#${live.slug}`);
+    await link.scrollIntoViewIfNeeded();
+    await page.screenshot({ path: `${SHOTS}/4-course-practice-link.png` });
+    await link.click();
+    await expect(page).toHaveURL(new RegExp(`/labs#${live.slug}$`));
+    await expect(page.locator(`section#${live.slug}`)).toBeInViewport({ timeout: 15000 });
   });
 });
