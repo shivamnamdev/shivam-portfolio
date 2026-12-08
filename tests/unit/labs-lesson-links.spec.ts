@@ -11,7 +11,7 @@ const MODS: Module[] = [{ id: 'm-abcdefgh', title: 'Basics', advanced: false, le
   { id: 'doc-notes', kind: 'document', title: 'Notes' },
 ] }];
 const CATALOG: CatalogTrack[] = [{ slug: 'python-basics', title: 'Python basics', kind: 'python', description: '', challenges: [
-  { slug: 'add-two', title: 'Add two numbers', difficulty: 'easy', points: 10, tags: [], open: true },
+  { slug: 'add-two', title: 'Add two numbers', difficulty: 'easy', points: 10, tags: [] },
 ] }];
 
 test.describe('Open Labs lesson links (L7) @unit', () => {

@@ -114,8 +114,7 @@ export default function ChallengeEditorPage() {
             <label className={label}>Points<input value={form.points} inputMode="numeric" onChange={(e) => set({ points: e.target.value })} className={`${inputClass} mt-1 font-normal`} /></label>
             <label className={label}>Tags (comma separated)<input value={form.tags} placeholder="loops, strings" onChange={(e) => set({ tags: e.target.value })} className={`${inputClass} mt-1 font-normal`} /></label>
             <label className={label}>Order in the track<input value={form.order} inputMode="numeric" onChange={(e) => set({ order: e.target.value })} className={`${inputClass} mt-1 font-normal`} /></label>
-            <label className="flex items-start gap-2 text-sm text-stone-200 sm:col-span-2"><input type="checkbox" checked={form.open} onChange={(e) => set({ open: e.target.checked })} className="mt-1" />
-              <span>Open to everyone (free sample of this track)<span className="block text-xs text-stone-500">Anyone can try and submit it without signing in. Only one published challenge per track can be open.</span></span></label>
+            <p className="text-xs text-stone-500 sm:col-span-2">Every published challenge is open to everyone. Learners open its solution after their own submission: 2 free per track, then for points.</p>
           </section>
 
           <section aria-label="Question" className="space-y-3 rounded-xl border border-white/10 bg-white/[0.03] p-4">

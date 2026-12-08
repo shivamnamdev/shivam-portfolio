@@ -14,7 +14,7 @@ import { getRow, shape, updateRow } from "./docStore";
 import { writeAudit } from "./audit";
 import { slugParam } from "./engagementStore";
 import { COURSE_ACTIONS } from "./courses";
-import { challengeView, discardDoc, openConflict, publishCheckOf, publishDoc, type ChallengeDoc } from "./labs";
+import { challengeView, discardDoc, publishCheckOf, publishDoc, type ChallengeDoc } from "./labs";
 
 type Row = Awaited<ReturnType<typeof getRow>>;
 
@@ -98,8 +98,6 @@ export async function challengeAction(req: NextRequest, rawSlug: string, action:
   assertChallenge(doc.kind, doc.draft);
   const track = await getRow("lab_track", doc.trackSlug);
   if (track.status === "archived") throw unprocessable("The track is archived. Restore the track first");
-  const clash = openConflict(await challengesOfTrack(doc.trackSlug), slug, doc.draft);
-  if (clash) throw unprocessable(clash);
   const now = new Date();
   const check = await verifyDoc(doc).then(
     (v) => publishCheckOf(now, v),

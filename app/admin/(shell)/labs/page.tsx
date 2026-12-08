@@ -83,7 +83,6 @@ function TrackPanel({ track, onChanged }: { track: TrackView; onChanged: (t: Tra
               { header: 'Status', cell: (c) => <span className="flex flex-wrap items-center gap-1"><StatusBadge value={c.status} />{c.hasUnpublishedChanges && c.published && <span className="text-xs text-amber-300">unpublished changes</span>}{(() => { const w = c.status !== 'draft' && publishCheckText(c.publishCheck); return w && <span data-testid="publish-check-mark" title={w.text} className="text-xs font-semibold text-red-300">{w.mark}</span>; })()}</span> },
               { header: 'Level', cell: (c) => DIFFICULTY_LABEL[c.draft.difficulty] },
               { header: 'Tests', cell: (c) => `${c.draft.checks.length} (${c.draft.checks.filter((k) => k.visibility === 'hidden').length} hidden)` },
-              { header: 'Open', cell: (c) => (c.published?.open ? <span className="text-emerald-300">Open to everyone</span> : c.draft.open ? <span className="text-stone-400">open (draft)</span> : '') },
             ]} />
         )}
       </div>

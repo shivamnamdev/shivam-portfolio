@@ -14,7 +14,6 @@ export default function LearnerPreview({ slug, trackSlug, kind, body }: { slug: 
         <h3 className="text-base font-bold text-white">{v.title}</h3>
         <span className="rounded bg-white/10 px-2 py-0.5 text-xs text-stone-300">{DIFFICULTY_LABEL[v.difficulty as keyof typeof DIFFICULTY_LABEL] ?? v.difficulty}</span>
         <span className="rounded bg-white/10 px-2 py-0.5 text-xs text-stone-300">{v.points} points</span>
-        {v.open && <span className="rounded bg-emerald-500/15 px-2 py-0.5 text-xs text-emerald-300">Open to everyone</span>}
         {v.tags.map((t) => <span key={t} className="rounded bg-amber-500/10 px-2 py-0.5 text-xs text-amber-300">{t}</span>)}
       </div>
       <pre className="whitespace-pre-wrap font-sans text-stone-200">{v.statementMd}</pre>
@@ -27,7 +26,7 @@ export default function LearnerPreview({ slug, trackSlug, kind, body }: { slug: 
           {(s.kind === 'git-state' || s.kind === 'fs-state' || s.kind === 'used-command') && <p className="mt-1 text-xs text-stone-200">{describeCheck(s)}</p>}
         </div>
       ))}
-      <p className="text-xs text-stone-400">Tests: {v.tests.map((t) => `${t.name}${t.visibility === 'hidden' ? ' (hidden)' : ''}`).join(', ')}. Hints: {v.hintCount}. The solution unlocks after the first submission.</p>
+      <p className="text-xs text-stone-400">Tests: {v.tests.map((t) => `${t.name}${t.visibility === 'hidden' ? ' (hidden)' : ''}`).join(', ')}. Hints: {v.hintCount}. The solution opens after the learner's own submission: 2 free per track, then for points.</p>
     </div>
   );
 }

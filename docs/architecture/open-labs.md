@@ -31,6 +31,8 @@ Phone: panes become tabs (Problem, Code, Results). Keyboard: Ctrl or Cmd+Enter r
 
 ### 3a. The open question and the sign-in prompt (owner addition, 2026-12-06)
 
+> **Replaced 2026-12-08** by [labs-open-and-solution-points.md](labs-open-and-solution-points.md): every published challenge is open to everyone, and the `open` flag is ignored. The guest's kept submission and its claim after sign-in below still apply.
+
 One challenge of a track can be marked **open** (`open: true`): anyone, signed in or not, can read it, **Run** it and **Submit** it, and sees the real result. Every other challenge of the track shows a lock and needs sign-in to open.
 
 - A signed-out visitor's Submit is graded by the server like any other (the browser is never trusted for a score) but **stored nowhere on the server**. The submitted code and the result are kept only in that browser tab (`sessionStorage`), so a refresh does not lose them.
@@ -413,3 +415,15 @@ Blueprint: [labs-challenge-layout.md](labs-challenge-layout.md) (approved 2026-1
   - new: LABWS-UNIT-001..005, LABWS-UI-001..006;
   - updated: LAB-UI-004 and LAB-UI-005, LABP-UI-002, and PRD-LAB-005 (the Console tab).
 
+## 28. Every lab open; solutions 2 free per track, then bought with points (2026-12-08, branch `feat/SCP-142-labs-open-and-solution-points`, SCP-142)
+
+The owner's request: "any lab will be free anytime; only the solution view is allowed twice per track; points earned in labs or XP can buy more". See [labs-open-and-solution-points.md](labs-open-and-solution-points.md).
+- **Locks gone:** every published challenge opens, Runs and Submits for guests too. `canOpen` and `openConflict` are removed.
+- **Solutions:** they still need the learner's own saved submission. Then 2 are free per track, and after that each costs 30 points from course XP + lab best scores − spent.
+  - `lib/labs/solutionPoints.ts`;
+  - `POST /api/labs/solution/{slug}/unlock`;
+  - `solutionAccess` on the challenge and on the Submit answer;
+  - the atomic SQL function `lab_unlock_solution` (step 12).
+- **Tests:**
+  - new: LABSOL-UNIT-001..009, LABL-API-011 (skips until step 12 runs on QA), LAB-UI-006..007, PRD-LAB-010;
+  - updated: LAB-UI-001..005, LABTAB-UI-001/004/005, LABWS-UI-001, AAPI-LAB-008, ADMUI-LAB-001, PRD-LAB-001/002/004/005.

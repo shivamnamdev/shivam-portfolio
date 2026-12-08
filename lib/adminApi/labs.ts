@@ -50,13 +50,6 @@ export function discardDoc(doc: ChallengeDoc): ChallengeDoc {
   return { ...doc, title: doc.published.title, draft: doc.published };
 }
 
-// One open challenge per track (section 3a): another PUBLISHED open challenge in the same track blocks a second one.
-export function openConflict(others: { slug: string; published: ChallengeBody | null }[], slug: string, body: ChallengeBody): string | null {
-  if (!body.open) return null;
-  const other = others.find((o) => o.slug !== slug && o.published?.open);
-  return other ? `The track already has an open challenge ("${other.slug}"). Only one challenge per track can be open to everyone` : null;
-}
-
 export const challengeView = (doc: ChallengeDoc) => ({
   trackSlug: doc.trackSlug, kind: doc.kind, draft: doc.draft, published: doc.published, publishedAt: doc.publishedAt,
   hasUnpublishedChanges: hasUnpublishedChanges(doc), title: doc.title, publishCheck: doc.publishCheck ?? null,

@@ -4,7 +4,7 @@ import { CHALLENGE_DEFAULTS, challengeProblems, challengeShape, fsRule, gitRule,
 import { learnerChallenge, learnerResult } from '../../lib/labs/learnerView';
 import { MARKER, buildPythonGrader, parsePythonReport } from '../../lib/labs/pythonGrader';
 import { runPythonChecks } from '../../lib/labs/runPython';
-import { discardDoc, editDraft, hasUnpublishedChanges, newChallengeDoc, openConflict, publishDoc, stable } from '../../lib/adminApi/labs';
+import { discardDoc, editDraft, hasUnpublishedChanges, newChallengeDoc, publishDoc, stable } from '../../lib/adminApi/labs';
 import { parseObject } from '../../lib/adminApi/validate';
 import { ApiError } from '../../lib/adminApi/envelope';
 import { roleCan } from '../../lib/adminApi/permissions';
@@ -272,15 +272,6 @@ test.describe('Open labs L1 @unit @regression', () => {
     expect(refusal(() => discardDoc(live)).status).toBe(422);
   });
 
-  test('[LAB-UNIT-020] one open challenge per track: a second published open one is refused, the same one is not, a closed one never is', () => {
-    const open = body({ open: true });
-    const others = [{ slug: 'a', published: open }, { slug: 'b', published: body() }, { slug: 'c', published: null }];
-    expect(openConflict(others, 'z', open)).toContain('"a"');
-    expect(openConflict(others, 'a', open)).toBeNull();
-    expect(openConflict(others, 'z', body())).toBeNull();
-    expect(openConflict([{ slug: 'a', published: null }], 'z', open)).toBeNull();    // an open DRAFT does not block
-    expect(openConflict([], 'z', open)).toBeNull();
-  });
 
   test('[LAB-UNIT-021] permissions: owner and admin keys write labs; staff keys only read them', () => {
     expect(roleCan('owner', 'labs:write')).toBe(true);

@@ -6,7 +6,7 @@ import { test, expect, type Page, type Route } from '@playwright/test';
 const SHOTS = '.tmp/labs-workspace';
 const ok = (data: unknown, extra: Record<string, unknown> = {}) => ({ status: 200, contentType: 'application/json', body: JSON.stringify({ success: true, data, ...extra }) });
 const challenge = (slug: string, title: string, over: Record<string, unknown> = {}) => ({
-  slug, trackSlug: 'python-basics', kind: 'python', title, difficulty: 'easy', tags: [], points: 10, open: true,
+  slug, trackSlug: 'python-basics', kind: 'python', title, difficulty: 'easy', tags: [], points: 10,
   statementMd: 'Read two whole numbers, one per line, and print their sum.\n\n```python\na = int(input())\n```',
   constraintsMd: 'Both numbers are between 0 and 1000.', starter: { code: '# write your code here\n' },
   tests: [{ id: 't1', name: 'Sample 1', visibility: 'sample' }, { id: 't2', name: 'Big numbers', visibility: 'hidden' }],
@@ -14,18 +14,17 @@ const challenge = (slug: string, title: string, over: Record<string, unknown> = 
   hintCount: 2, hasSolution: true, history: [], ...over,
 });
 const LIST = [
-  { slug: 'add-two', title: 'Add two numbers', difficulty: 'easy', points: 10, tags: [], open: true },
-  { slug: 'add-three', title: 'Add three numbers', difficulty: 'medium', points: 20, tags: [], open: false },
+  { slug: 'add-two', title: 'Add two numbers', difficulty: 'easy', points: 10, tags: [] },
+  { slug: 'add-three', title: 'Add three numbers', difficulty: 'medium', points: 20, tags: [] },
 ];
 const TRACKS = [{ slug: 'python-basics', title: 'Python basics', kind: 'python', description: '', challenges: LIST }];
 
-function api(page: Page, opts: { secondOpen?: boolean } = {}) {
+function api(page: Page) {
   return page.route('**/api/labs/**', async (route: Route) => {
     const path = new URL(route.request().url()).pathname;
     if (path === '/api/labs/tracks') return route.fulfill(ok(TRACKS, { signedIn: false }));
-    if (path === '/api/labs/challenges/add-two') return route.fulfill(ok(challenge('add-two', 'Add two numbers'), { signedIn: false }));
-    if (path === '/api/labs/challenges/add-three' && opts.secondOpen) return route.fulfill(ok(challenge('add-three', 'Add three numbers', { starter: { code: '# three numbers start here\n' } }), { signedIn: false }));
-    if (path === '/api/labs/challenges/add-three') return route.fulfill({ status: 401, contentType: 'application/json', body: JSON.stringify({ success: false, error: 'Sign in to open this challenge', locked: true, title: 'Add three numbers' }) });
+    if (path === '/api/labs/challenges/add-two') return route.fulfill(ok(challenge('add-two', 'Add two numbers', { solutionAccess: { state: 'signed-out' } }), { signedIn: false }));
+    if (path === '/api/labs/challenges/add-three') return route.fulfill(ok(challenge('add-three', 'Add three numbers', { starter: { code: '# three numbers start here\n' }, solutionAccess: { state: 'signed-out' } }), { signedIn: false }));
     if (path.startsWith('/api/labs/hint/add-two/')) { const n = Number(path.split('/').pop()); return route.fulfill(ok({ n, text: n === 1 ? 'Use int() on each line' : 'Then add them', of: 2 })); }
     return route.fulfill({ status: 404, contentType: 'application/json', body: '{"success":false,"error":"not found"}' });
   });
@@ -51,14 +50,14 @@ test.describe('Labs challenge workspace @regression', () => {
     await expect(side.getByRole('tab', { name: 'Question' })).toHaveAttribute('aria-selected', 'true');
     await expect(page.getByText('Both numbers are between 0 and 1000.')).toBeVisible();
     await side.getByRole('tab', { name: 'Solution' }).click();
-    await expect(page.getByText('Sign in and submit once to see the solution.')).toBeVisible();
+    await expect(page.getByTestId('solution-gate')).toContainText('Sign in, then submit your own answer, to open the solution.');
     await expect(page.getByRole('heading', { name: 'Add two numbers', level: 1 })).toBeHidden();
     await side.getByRole('tab', { name: 'Submissions' }).click();
     await expect(page.getByText('Sign in to keep your submissions.')).toBeVisible();
 
     await bar.getByRole('link', { name: 'Next question in the track' }).click();
     await expect(page).toHaveURL(/\/labs\/python-basics\/add-three$/);
-    await expect(page.getByText('Sign in to open this question.')).toBeVisible();               // the next one is locked for a guest
+    await expect(page.getByRole('heading', { name: 'Add three numbers', level: 1 })).toBeVisible();   // every lab is open to a guest
   });
 
   test('[LABWS-UI-002] Run opens the console with the sample results; the Console button closes and opens it again', async ({ page }) => {
@@ -152,7 +151,7 @@ test.describe('Labs challenge workspace @regression', () => {
 
   test('[LABWS-UI-006] moving with › opens the next question fresh: its own starter code, the Question tab, a closed console', async ({ page }) => {
     test.setTimeout(120_000);
-    await api(page, { secondOpen: true });
+    await api(page);
     await page.goto('/labs/python-basics/add-two');
     await page.locator('.monaco-editor').first().waitFor({ timeout: 60_000 });
     await page.evaluate(() => (window as any).monaco.editor.getEditors()[0].setValue(''));

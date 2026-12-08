@@ -257,8 +257,8 @@ test.describe('Open Labs import, git init, report and practice link (L6) @unit',
   test('[LABI-UNIT-017] practiceTrack: the live track of the course with challenges, or nothing; catalogView carries the course', () => {
     const tracks: CatalogTrack[] = [
       { slug: 'empty', title: 'Empty', kind: 'python', description: '', courseSlug: 'py', challenges: [] },
-      { slug: 'py-practice', title: 'Python practice', kind: 'python', description: '', courseSlug: 'py', challenges: [{ slug: 'a', title: 'A', difficulty: 'easy', points: 10, tags: [], open: true }] },
-      { slug: 'other', title: 'Other', kind: 'python', description: '', challenges: [{ slug: 'b', title: 'B', difficulty: 'easy', points: 10, tags: [], open: false }] },
+      { slug: 'py-practice', title: 'Python practice', kind: 'python', description: '', courseSlug: 'py', challenges: [{ slug: 'a', title: 'A', difficulty: 'easy', points: 10, tags: [] }] },
+      { slug: 'other', title: 'Other', kind: 'python', description: '', challenges: [{ slug: 'b', title: 'B', difficulty: 'easy', points: 10, tags: [] }] },
     ];
     expect(practiceTrack(tracks, 'py')).toEqual({ slug: 'py-practice', title: 'Python practice', href: '/labs#py-practice', challenges: 1 });
     expect(practiceTrack(tracks, 'git')).toBeNull();

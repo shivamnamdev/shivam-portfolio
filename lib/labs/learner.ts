@@ -9,7 +9,7 @@ export type TrackRow = { slug: string; status: string; doc: { title: string; kin
 export type ChallengeRow = { slug: string; status: string; version: number; doc: { trackSlug: string; kind: LabKind; published: ChallengeBody | null } };
 export type Progress = Record<string, { best: number; solved: boolean; attempts: number }>;
 
-export type CatalogChallenge = { slug: string; title: string; difficulty: Difficulty; points: number; tags: string[]; open: boolean; best?: number; solved?: boolean; attempts?: number };
+export type CatalogChallenge = { slug: string; title: string; difficulty: Difficulty; points: number; tags: string[]; best?: number; solved?: boolean; attempts?: number };
 export type CatalogTrack = { slug: string; title: string; kind: LabKind; description: string; courseSlug?: string; challenges: CatalogChallenge[] };
 
 // Kinds with a learner workspace: python (L3), git (L4) and linux (L5).
@@ -31,7 +31,7 @@ export function catalogView(tracks: TrackRow[], challenges: ChallengeRow[], prog
         .sort(byOrder)
         .map(({ c, body }) => {
           const p = progress?.[c.slug];
-          return { slug: c.slug, title: body.title, difficulty: body.difficulty, points: body.points, tags: body.tags, open: body.open, ...(p ? { best: p.best, solved: p.solved, attempts: p.attempts } : {}) };
+          return { slug: c.slug, title: body.title, difficulty: body.difficulty, points: body.points, tags: body.tags, ...(p ? { best: p.best, solved: p.solved, attempts: p.attempts } : {}) };
         });
       return { slug: t.slug, title: t.doc.title, kind: t.doc.kind, description: t.doc.description ?? "", ...(t.doc.courseSlug ? { courseSlug: t.doc.courseSlug } : {}), challenges: list };
     })
@@ -70,9 +70,6 @@ export function liveChallenge(track: TrackRow | null, row: ChallengeRow | null):
   if (!LEARNER_KINDS.includes(row.doc.kind)) return null;
   return { body: row.doc.published, version: row.version, trackSlug: row.doc.trackSlug, kind: row.doc.kind };
 }
-
-// Section 3a: the open challenge is for anyone; every other one needs sign-in.
-export const canOpen = (open: boolean, signedIn: boolean) => open || signedIn;
 
 // The question after `slug` in its track's list order, or null at the end.
 export function nextChallengeSlug(track: CatalogTrack, slug: string): string | null {

@@ -16,11 +16,11 @@ const CHECKS = [
   { id: 't3', name: 'Private', visibility: 'hidden', kind: 'fs-state', rule: { type: 'mode', path: '/home/learner/archive/errors.txt', mode: '600' } },
 ];
 const CH = {
-  slug: 'keep-errors', trackSlug: 'linux-basics', kind: 'linux', title: 'Keep the errors', difficulty: 'easy', tags: [], points: 30, open: true,
+  slug: 'keep-errors', trackSlug: 'linux-basics', kind: 'linux', title: 'Keep the errors', difficulty: 'easy', tags: [], points: 30,
   statementMd: 'Make a folder archive, save the ERROR lines of logs/app.log in archive/errors.txt, and make that file readable only by you.', starter: START,
   tests: CHECKS.map(({ id, name, visibility }) => ({ id, name, visibility })), samples: [CHECKS[0]], hintCount: 0, hasSolution: true, history: [],
 };
-const TRACKS = [{ slug: 'linux-basics', title: 'Linux basics', kind: 'linux', description: '', challenges: [{ slug: 'keep-errors', title: 'Keep the errors', difficulty: 'easy', points: 30, tags: [], open: true }] }];
+const TRACKS = [{ slug: 'linux-basics', title: 'Linux basics', kind: 'linux', description: '', challenges: [{ slug: 'keep-errors', title: 'Keep the errors', difficulty: 'easy', points: 30, tags: [] }] }];
 
 function api(page: Page) {
   const submits: any[] = [];
@@ -34,7 +34,7 @@ function api(page: Page) {
       const graded = gradeLinux(START as any, CHECKS as any, body.commands);
       const results = CHECKS.map((c, i) => ({ id: c.id, name: c.name, visibility: c.visibility, pass: graded[i].pass }));
       const passed = results.filter((r) => r.pass).length;
-      return route.fulfill(ok({ results, passed, total: 3, score: passed * 10, allPassed: passed === 3, saved: false, canViewSolution: false }));
+      return route.fulfill(ok({ results, passed, total: 3, score: passed * 10, allPassed: passed === 3, saved: false }));
     }
     return route.fulfill({ status: 404, contentType: 'application/json', body: '{"success":false,"error":"not found"}' });
   });

@@ -46,7 +46,6 @@ export default async function PreviewLabs() {
                         <Link href={`/preview/labs/${t.slug}/${c.slug}`} className={`flex w-full flex-wrap items-center gap-3 rounded-lg px-2 py-3 text-left text-sm hover:bg-white/5 ${c.live ? '' : 'opacity-80'}`}>
                           <span className="w-6 text-right text-xs text-stone-500">{i + 1}</span>
                           <span className="min-w-0 flex-1 font-semibold text-white">{c.title}
-                            {c.open && <span className="ml-2 rounded-full bg-amber-500/15 px-2 py-0.5 text-xs font-bold text-amber-400">Free to try</span>}
                             {c.note && <span className="block text-xs font-normal text-amber-200">{c.note}</span>}
                           </span>
                           {c.failing && <span data-testid="preview-failing" className="text-xs font-semibold text-red-300">{c.failing}</span>}

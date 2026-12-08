@@ -110,16 +110,11 @@ test.describe('AAPI labs @regression', () => {
     expect((await admin.request.post(`${BASE}/labs/challenges/${C}/discard`, { headers: hdr((await get(`/labs/challenges/${C}`)).version) })).status()).toBe(422);
   });
 
-  test('[AAPI-LAB-008] only one published challenge per track can be open to everyone', async () => {
+  test('[AAPI-LAB-008] the old open flag no longer limits Publish: two challenges of a track stored as open both publish (every lab is open)', async () => {
     const v = (await get(`/labs/challenges/${C}`)).version;
-    expect((await admin.request.patch(`${BASE}/labs/challenges/${C}`, { headers: hdr(v), data: { open: true } })).status()).toBe(200);
+    expect((await admin.request.patch(`${BASE}/labs/challenges/${C}`, { headers: hdr(v), data: { open: true } })).status()).toBe(200);   // still accepted, ignored
     expect((await admin.request.post(`${BASE}/labs/challenges/${C}/publish`)).status()).toBe(200);
-    await admin.request.post(`${BASE}/labs/challenges`, { data: challenge({ slug: C2, open: true }) });   // an open DRAFT is allowed
-    const second = await admin.request.post(`${BASE}/labs/challenges/${C2}/publish`);
-    expect(second.status()).toBe(422);
-    expect((await second.json()).error.message).toContain(`"${C}"`);
-    const v2 = (await get(`/labs/challenges/${C2}`)).version;
-    await admin.request.patch(`${BASE}/labs/challenges/${C2}`, { headers: hdr(v2), data: { open: false } });
+    await admin.request.post(`${BASE}/labs/challenges`, { data: challenge({ slug: C2, open: true }) });
     expect((await admin.request.post(`${BASE}/labs/challenges/${C2}/publish`)).status()).toBe(200);
   });
 

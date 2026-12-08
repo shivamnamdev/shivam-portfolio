@@ -4,15 +4,15 @@ import { test, expect, type Page } from '@playwright/test';
 // driven by clicks, taps and typing; only GET /api/labs/tracks is answered by the test, so every tab state can be shown. Screenshots: .tmp/labs-tabs/.
 const SHOTS = '.tmp/labs-tabs';
 const PY_BASICS = { slug: 'python-basics', title: 'Python basics', kind: 'python', description: 'Start here', challenges: [
-  { slug: 'add-two', title: 'Add two numbers', difficulty: 'easy', points: 10, tags: ['math'], open: true },
-  { slug: 'reverse', title: 'Reverse a word', difficulty: 'medium', points: 20, tags: ['strings'], open: false },
-  { slug: 'primes', title: 'Count the primes', difficulty: 'hard', points: 30, tags: ['loops'], open: false },
+  { slug: 'add-two', title: 'Add two numbers', difficulty: 'easy', points: 10, tags: ['math'] },
+  { slug: 'reverse', title: 'Reverse a word', difficulty: 'medium', points: 20, tags: ['strings'] },
+  { slug: 'primes', title: 'Count the primes', difficulty: 'hard', points: 30, tags: ['loops'] },
 ] };
 const PY_MORE = { slug: 'python-more', title: 'Python practice', kind: 'python', description: 'Day by day worksheets', challenges: [
-  { slug: 'loops-1', title: 'Print a square', difficulty: 'easy', points: 10, tags: ['loops'], open: true },
+  { slug: 'loops-1', title: 'Print a square', difficulty: 'easy', points: 10, tags: ['loops'] },
 ] };
 const LINUX = { slug: 'linux-basics', title: 'Linux basics', kind: 'linux', description: 'Files and folders', challenges: [
-  { slug: 'list-files', title: 'List the files', difficulty: 'easy', points: 10, tags: [], open: true },
+  { slug: 'list-files', title: 'List the files', difficulty: 'easy', points: 10, tags: [] },
 ] };
 const PROGRESS: Record<string, object> = { 'add-two': { best: 10, solved: true, attempts: 1 }, reverse: { best: 5, solved: false, attempts: 2 } };
 
@@ -26,7 +26,7 @@ function tracksApi(page: Page, opts: { signedIn: boolean }) {
 const tab = (page: Page, name: string) => page.getByRole('tablist', { name: 'Technologies' }).getByRole('tab', { name: new RegExp(`^${name}`) });
 
 test.describe('Labs catalog tabs @regression', () => {
-  test('[LABTAB-UI-001] a guest sees the technology tabs, greyed ones without labs, the Python tables and the progress ring; a locked row asks to sign in', async ({ page }) => {
+  test('[LABTAB-UI-001] a guest sees the technology tabs, greyed ones without labs, the Python tables and the progress ring; every row is open', async ({ page }) => {
     await page.setViewportSize({ width: 1400, height: 1000 });
     await tracksApi(page, { signedIn: false });
     await page.goto('/labs');
@@ -41,10 +41,10 @@ test.describe('Labs catalog tabs @regression', () => {
     await expect(panel.getByRole('heading', { name: 'Python.', level: 2 })).toBeVisible();
     const header = panel.getByRole('region', { name: 'Python labs' });
     await expect(header.getByText('Questions')).toBeVisible();
-    await expect(header.getByText('Sign in to open')).toBeVisible();
     await expect(header).toContainText('Questions4');
-    await expect(header).toContainText('Free to try2');
-    await expect(header).toContainText('Sign in to open2');
+    await expect(header).toContainText('Points to earn70');
+    await expect(header).not.toContainText('Free to try');
+    await expect(header).not.toContainText('Sign in to open');
     const ring = page.getByTestId('labs-progress');
     await expect(ring).toContainText('Easy2');
     await expect(ring).toContainText('Hard1');
@@ -52,15 +52,12 @@ test.describe('Labs catalog tabs @regression', () => {
     await expect(panel.getByRole('region', { name: 'Linux basics' })).toHaveCount(0);    // other tab's track is not shown
 
     const basics = panel.getByRole('region', { name: 'Python basics' });
-    await expect(basics.getByRole('link', { name: /Not started\. Add two numbers.*Free to try.*Easy/ })).toHaveAttribute('href', '/labs/python-basics/add-two');
-    await expect(basics.getByRole('button', { name: /Reverse a word.*Sign in to open.*Medium/ })).toBeVisible();
+    await expect(basics.getByRole('link', { name: /Not started\. Add two numbers.*Easy/ })).toHaveAttribute('href', '/labs/python-basics/add-two');
+    await expect(basics.getByRole('link', { name: /Reverse a word.*Medium/ })).toHaveAttribute('href', '/labs/python-basics/reverse');
+    await expect(basics.getByRole('link', { name: /Count the primes.*Hard/ })).toHaveAttribute('href', '/labs/python-basics/primes');
+    await expect(basics.getByRole('button')).toHaveCount(0);
+    await expect(panel.getByLabel('Sign in to open')).toHaveCount(0);
     await page.screenshot({ path: `${SHOTS}/1-guest-desktop.png`, fullPage: true });
-
-    await basics.getByRole('button', { name: /Count the primes/ }).click();
-    const dialog = page.getByRole('dialog', { name: 'Sign in to save your progress' });
-    await expect(dialog).toBeVisible();
-    await dialog.getByRole('button', { name: 'Not now' }).click();
-    await expect(dialog).toBeHidden();
   });
 
   test('[LABTAB-UI-002] picking a tab shows its tracks and puts it in the address; arrow keys move between tabs with labs', async ({ page }) => {
@@ -105,11 +102,11 @@ test.describe('Labs catalog tabs @regression', () => {
     const search = page.getByRole('searchbox', { name: 'Search questions' });
     await search.fill('REVERSE');
     const panel = page.getByRole('tabpanel');
-    await expect(panel.getByRole('button', { name: /Reverse a word/ })).toBeVisible();
+    await expect(panel.getByRole('link', { name: /Reverse a word/ })).toBeVisible();
     await expect(panel.getByRole('link', { name: /Add two numbers/ })).toHaveCount(0);
     await expect(panel.getByRole('region', { name: 'Python practice' })).toHaveCount(0);
     await search.fill('loops');                                                           // a tag, in both tracks
-    await expect(panel.getByRole('button', { name: /Count the primes/ })).toBeVisible();
+    await expect(panel.getByRole('link', { name: /Count the primes/ })).toBeVisible();
     await expect(panel.getByRole('link', { name: /Print a square/ })).toBeVisible();
     await search.fill('list the files');                                                  // only in the Linux tab
     await expect(panel.getByText('No question matches “list the files”.')).toBeVisible();
@@ -129,6 +126,7 @@ test.describe('Labs catalog tabs @regression', () => {
     await expect(panel.getByLabel('Sign in to open')).toHaveCount(0);
     await expect(basics.getByTestId('track-progress')).toContainText('1 / 3 solved');
     await expect(panel.getByRole('region', { name: 'Python labs' })).toContainText('Solved1/4');
+    await expect(panel.getByRole('region', { name: 'Python labs' })).toContainText('Points15/70');   // best scores 10 + 5 of 70
     await expect(page.getByTestId('labs-progress')).toContainText('Easy1/2');
     await expect(page.getByTestId('labs-progress')).toContainText('/4 solved');
     await page.screenshot({ path: `${SHOTS}/3-signed-in-desktop.png`, fullPage: true });

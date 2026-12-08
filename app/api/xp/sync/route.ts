@@ -4,9 +4,7 @@
 import { NextResponse } from "next/server";
 import { auth } from "@clerk/nextjs/server";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
-
-const XP_PER_VIDEO = 10;
-const XP_PER_ASSIGNMENT = 50;
+import { courseXp } from "@/lib/xp";
 
 export async function POST() {
   const { userId } = await auth();
@@ -20,7 +18,7 @@ export async function POST() {
     if (videos.error) throw videos.error;
     if (assignments.error) throw assignments.error;
 
-    const points = (videos.count ?? 0) * XP_PER_VIDEO + (assignments.count ?? 0) * XP_PER_ASSIGNMENT;
+    const points = courseXp(videos.count ?? 0, assignments.count ?? 0);
 
     // The stats row is created on the first dashboard visit; nothing to update before that.
     const { error } = await supabaseAdmin.from("user_stats").update({ total_points: points }).eq("user_id", userId);

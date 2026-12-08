@@ -1,10 +1,10 @@
 'use client';
-// /labs/{track}/{slug}: one challenge as a full-screen workspace (docs/architecture/labs-challenge-layout.md; open-labs.md sections 3, 3a, 15, 16 and 27).
+// /labs/{track}/{slug}: one challenge as a full-screen workspace (docs/architecture/labs-challenge-layout.md; open-labs.md sections 3, 15, 16, 27 and 28).
 // A slim lab bar (track, ‹ › to the neighbouring questions, sign-in). Left: Question (statement, samples, hints one at a time), Solution (after a
-// saved submission) and Submissions tabs. A divider resizes the panels (dragged or with the arrow keys, kept in localStorage). Right: the workspace
+// saved submission: 2 free per track, then bought with points, docs/architecture/labs-open-and-solution-points.md) and Submissions tabs. A divider resizes the panels (dragged or with the arrow keys, kept in localStorage). Right: the workspace
 // of the lab's kind (Python: editor; Git: terminal, commit graph and files; Linux: terminal and file tree) and a Console that opens on Run
 // (browser, samples) or Submit (server, every test). Phone: Problem, Code and Console tabs, Run and Submit at the bottom.
-// Guests on the open question get the sign-in dialog when they move on.
+// Every challenge is open to guests; after a Submit, Next offers sign-in to keep the answer ("Not now" moves on).
 // `preview` (the admin's learner preview at /preview/labs/{track}/{slug}, docs/architecture/labs-import-and-preview.md section 4): the DRAFT,
 // read with ?draft=1; Run works in the browser; Submit, hints and the solution are off and nothing is sent or saved; the code is kept apart.
 import Link from 'next/link';
@@ -24,6 +24,7 @@ import FileTree from '@/components/labs/FileTree';
 import { keepGuest, type CatalogTrack } from '@/lib/labs/learner';
 import { SPLIT, SPLIT_KEY, neighbours, readSplit, splitAfterKey, splitFromPointer } from '@/lib/labs/workspace';
 import type { LearnerChallenge } from '@/lib/labs/learnerView';
+import { accessMessage, type SolutionAccess } from '@/lib/labs/solutionPoints';
 import { repoState } from '@/lib/labs/gitSim';
 import { gradeCommandLab } from '@/lib/labs/gradeCommands';
 import { PLACEHOLDER, isCommandKind, promptFor, replayCommands, runCommand, startCommandLab, type CommandState } from '@/lib/labs/commandLab';
@@ -33,8 +34,8 @@ import type { Check, PythonCheck, PythonStarter } from '@/lib/labs/types';
 const Editor = dynamic(() => import('@monaco-editor/react'), { ssr: false, loading: () => <div className="p-4 text-sm text-stone-500">Loading the editor…</div> });
 
 type Preview = { status: string; live: boolean; note: string | null };
-type Challenge = LearnerChallenge & { preview?: Preview; history: { passed: number; total: number; score: number; hintsUsed: number; at: string }[] };
-type SubmitData = { results: ResultRow[]; passed: number; total: number; score: number; allPassed: boolean; saved: boolean; canViewSolution: boolean };
+type Challenge = LearnerChallenge & { preview?: Preview; solutionAccess?: SolutionAccess; history: { passed: number; total: number; score: number; hintsUsed: number; at: string }[] };
+type SubmitData = { results: ResultRow[]; passed: number; total: number; score: number; allPassed: boolean; saved: boolean; solutionAccess?: SolutionAccess };
 type Tab = 'problem' | 'code' | 'results';
 type SideTab = 'question' | 'solution' | 'submissions';
 const PILL: Record<string, string> = { easy: 'border-emerald-500/40 text-emerald-400', medium: 'border-amber-500/40 text-amber-400', hard: 'border-red-500/40 text-red-400' };
@@ -52,7 +53,6 @@ export default function LabChallenge({ preview = false }: { preview?: boolean })
   const router = useRouter();
   const { isSignedIn } = useUser();
   const [ch, setCh] = useState<Challenge | null>(null);
-  const [locked, setLocked] = useState<string | null>(null);
   const [missing, setMissing] = useState(false);
   const [track, setTrack] = useState<CatalogTrack | null>(null);
   const [code, setCode] = useState('');
@@ -67,6 +67,9 @@ export default function LabChallenge({ preview = false }: { preview?: boolean })
   const [message, setMessage] = useState<string | null>(null);
   const [hints, setHints] = useState<string[]>([]);
   const [solution, setSolution] = useState<{ code?: string; commands?: string[]; explanationMd?: string } | null>(null);
+  const [access, setAccess] = useState<SolutionAccess | null>(null);
+  const [unlocking, setUnlocking] = useState(false);
+  const [solutionNote, setSolutionNote] = useState<string | null>(null);
   const [cmds, setCmds] = useState<string[]>([]);
   const [term, setTerm] = useState<TermLine[]>([]);
   const [sim, setSim] = useState<CommandState | null>(null);
@@ -86,10 +89,9 @@ export default function LabChallenge({ preview = false }: { preview?: boolean })
   const load = useCallback(() => {
     fetch(`/api/labs/challenges/${encodeURIComponent(slug)}${preview ? '?draft=1' : ''}`).then(async (r) => {
       const j = await r.json().catch(() => null);
-      if (r.status === 401 && j?.locked) { setLocked(j.title ?? 'This challenge'); setCh(null); return; }
       if (!r.ok || !j?.success) { setMissing(true); return; }
-      setLocked(null);
       setCh(j.data);
+      setAccess(j.data.solutionAccess ?? null);
       if (isCommandKind(j.data.kind)) {
         if (!termLoaded.current) {   // once per page: a reload after sign-in keeps the learner's terminal
           termLoaded.current = true;
@@ -157,6 +159,7 @@ export default function LabChallenge({ preview = false }: { preview?: boolean })
       if (!res.ok || !j?.success) { setMessage(j?.error ?? 'The submission could not be graded. Try again.'); return; }
       const d = j.data as SubmitData;
       setSubmit(d);
+      if (d.solutionAccess) setAccess(d.solutionAccess);
       if (!isSignedIn) keepGuest(window.sessionStorage, { slug, trackSlug, ...(isCommandKind(ch.kind) ? { commands: cmds } : { code }), result: { passed: d.passed, total: d.total, score: d.score }, at: Date.now() });
       else if (d.saved) load();
       else setMessage('Graded, but your attempt could not be saved this time.');
@@ -164,7 +167,8 @@ export default function LabChallenge({ preview = false }: { preview?: boolean })
     finally { setBusy(null); }
   }, [ch, busy, preview, slug, code, cmds, hints.length, isSignedIn, trackSlug, load]);
 
-  const onNext = () => { if (!isSignedIn) { pendingNext.current = true; setDialog(true); return; } goNext(); };
+  // A guest who submitted is offered sign-in to keep the answer; "Not now" (or Escape) still moves on.
+  const onNext = () => { if (!isSignedIn && submit) { pendingNext.current = true; setDialog(true); return; } goNext(); };
   const reset = () => {
     if (!ch) return;
     if (isCommandKind(ch.kind)) {
@@ -185,8 +189,24 @@ export default function LabChallenge({ preview = false }: { preview?: boolean })
     requestAnimationFrame(() => hintsBox.current?.scrollIntoView({ block: 'nearest' }));
   };
   const showSolution = async () => {
+    setSolutionNote(null);
     const j = await fetch(`/api/labs/solution/${encodeURIComponent(slug)}`).then((r) => r.json()).catch(() => null);
-    if (j?.success) setSolution(j.data); else setMessage(j?.error ?? 'The solution could not be loaded.');
+    if (j?.success) setSolution(j.data);
+    else { if (j?.access) setAccess(j.access); setSolutionNote(j?.error ?? 'The solution could not be loaded.'); }
+  };
+  // Opens the solution: one of the track's free ones, or the price in points (the server decides and spends; never twice).
+  const unlockSolution = async () => {
+    if (unlocking) return;
+    setUnlocking(true); setSolutionNote(null);
+    try {
+      const r = await fetch(`/api/labs/solution/${encodeURIComponent(slug)}/unlock`, { method: 'POST' });
+      const j = await r.json().catch(() => null);
+      if (j?.success) {
+        setSolution(j.data.solution); setAccess({ state: 'unlocked' });
+        if (j.data.cost > 0 && !j.data.already) setSolutionNote(`${j.data.cost} points spent.`);
+      } else { if (j?.access) setAccess(j.access); setSolutionNote(j?.error ?? 'The solution could not be opened.'); }
+    } catch { setSolutionNote('The solution could not be opened. Check your connection.'); }
+    finally { setUnlocking(false); }
   };
 
   // Ctrl or Cmd+Enter runs, with Shift it submits (also inside the editor).
@@ -204,18 +224,6 @@ export default function LabChallenge({ preview = false }: { preview?: boolean })
 
   const returnTo = `/labs/${trackSlug}/${slug}`;
   if (missing) return <Shell><p className="text-stone-300">{preview ? 'This challenge does not exist.' : 'This challenge does not exist or is not published.'} <Link href={preview ? '/preview/labs' : '/labs'} className="text-amber-400 underline">Back to Labs</Link></p></Shell>;
-  if (locked) return (
-    <Shell>
-      <div className="mx-auto max-w-lg rounded-2xl border border-white/10 bg-stone-950 p-6 text-center">
-        <p className="text-3xl" aria-hidden>🔒</p>
-        <h1 className="mt-2 text-2xl font-bold text-white">{locked}</h1>
-        <p className="mt-2 text-sm text-stone-400">Sign in to open this question. It is free, and your answers and scores are saved.</p>
-        <button type="button" onClick={() => setDialog(true)} className="mt-5 rounded-full bg-amber-500 px-5 py-2 text-sm font-bold text-black">Sign in to continue</button>
-        <p className="mt-4"><Link href="/labs" className="text-sm text-stone-400 underline">Back to Labs</Link></p>
-      </div>
-      <SignInDialog open={dialog} onClose={() => setDialog(false)} returnTo={returnTo} />
-    </Shell>
-  );
   if (!ch) return <Shell><p className="text-stone-500">Loading the challenge…</p></Shell>;
 
   const samples = ch.samples;
@@ -274,7 +282,6 @@ export default function LabChallenge({ preview = false }: { preview?: boolean })
             </>
           )}
         </nav>
-        {ch.open && <span className="hidden rounded-full bg-amber-500/15 px-2 py-0.5 text-xs font-bold text-amber-400 sm:inline">Free to try</span>}
         <div className="ml-auto flex items-center">
           {isSignedIn ? <UserButton /> : <button type="button" onClick={() => setDialog(true)} className="rounded-lg border border-white/15 px-3 py-1 text-sm font-semibold text-white hover:bg-white/10">Sign in</button>}
         </div>
@@ -309,7 +316,6 @@ export default function LabChallenge({ preview = false }: { preview?: boolean })
                   <div className="mt-2 flex flex-wrap gap-2 text-xs">
                     <span className={`rounded-full border px-2.5 py-0.5 font-semibold capitalize ${PILL[ch.difficulty] ?? ''}`}>{ch.difficulty}</span>
                     <span className="rounded-full border border-white/15 px-2.5 py-0.5 text-stone-300">{ch.points} points</span>
-                    {ch.open && <span className="rounded-full bg-amber-500/15 px-2.5 py-0.5 font-bold text-amber-400 sm:hidden">Free to try</span>}
                   </div>
                 </div>
                 <Statement text={ch.statementMd} />
@@ -349,10 +355,9 @@ export default function LabChallenge({ preview = false }: { preview?: boolean })
                 {preview
                   ? <p className="mt-1 text-xs text-stone-500">Learners see it after their first submission (off in the preview).</p>
                   : solution
-                  ? <div className="mt-2 space-y-2"><pre className="overflow-x-auto rounded-lg bg-black/60 p-3 font-mono text-xs text-stone-200">{solution.code ?? (solution.commands ?? []).join('\n')}</pre>{solution.explanationMd && <Statement text={solution.explanationMd} />}</div>
-                  : isSignedIn && (ch.history.length > 0 || submit?.saved)
-                    ? <button type="button" onClick={showSolution} className="mt-2 text-sm font-semibold text-amber-400 hover:underline">Show the solution</button>
-                    : <p className="mt-1 text-sm text-stone-400">{isSignedIn ? 'Opens after your first submission.' : 'Sign in and submit once to see the solution.'}</p>}
+                  ? <div className="mt-2 space-y-2">{solutionNote && <p role="status" className="text-sm text-stone-400">{solutionNote}</p>}<pre className="overflow-x-auto rounded-lg bg-black/60 p-3 font-mono text-xs text-stone-200">{solution.code ?? (solution.commands ?? []).join('\n')}</pre>{solution.explanationMd && <Statement text={solution.explanationMd} />}</div>
+                  : <SolutionGate access={access ?? { state: isSignedIn ? 'submit-first' : 'signed-out' }} busy={unlocking} note={solutionNote}
+                      onShow={showSolution} onUnlock={unlockSolution} onSignIn={() => setDialog(true)} />}
               </div>
             )}
             {side === 'submissions' && (
@@ -449,7 +454,22 @@ export default function LabChallenge({ preview = false }: { preview?: boolean })
 
       <div className="flex shrink-0 items-center justify-end gap-2 border-t border-white/10 px-3 py-2 lg:hidden">{runButtons}</div>
 
-      <SignInDialog open={dialog} onClose={() => { pendingNext.current = false; setDialog(false); }} result={submit ? { passed: submit.passed, total: submit.total } : null} returnTo={pendingNext.current ? (next ? `/labs/${trackSlug}/${next}` : '/labs') : returnTo} />
+      <SignInDialog open={dialog} onClose={() => { const go = pendingNext.current; pendingNext.current = false; setDialog(false); if (go) goNext(); }} result={submit ? { passed: submit.passed, total: submit.total } : null} returnTo={pendingNext.current ? (next ? `/labs/${trackSlug}/${next}` : '/labs') : returnTo} />
+    </div>
+  );
+}
+
+// The Solution tab below the heading: what this learner may do now (docs/architecture/labs-open-and-solution-points.md section 2).
+function SolutionGate({ access, busy, note, onShow, onUnlock, onSignIn }: { access: SolutionAccess; busy: boolean; note: string | null; onShow: () => void; onUnlock: () => void; onSignIn: () => void }) {
+  const btn = 'mt-3 rounded-lg bg-amber-500 px-4 py-2 text-sm font-bold text-black hover:bg-amber-400 disabled:opacity-60';
+  return (
+    <div data-testid="solution-gate" data-state={access.state} className="mt-1">
+      {access.state !== 'unlocked' && <p className="text-sm text-stone-300">{accessMessage(access)}</p>}
+      {access.state === 'unlocked' && <button type="button" onClick={onShow} className={btn}>Show the solution</button>}
+      {access.state === 'free' && <button type="button" onClick={onUnlock} disabled={busy} className={btn}>{busy ? 'Opening…' : 'Open the solution (free)'}</button>}
+      {access.state === 'buy' && <button type="button" onClick={onUnlock} disabled={busy} className={btn}>{busy ? 'Opening…' : `Open the solution for ${access.price} points`}</button>}
+      {access.state === 'signed-out' && <button type="button" onClick={onSignIn} className={btn}>Sign in</button>}
+      {note && <p role="status" className="mt-2 text-sm text-stone-400">{note}</p>}
     </div>
   );
 }
