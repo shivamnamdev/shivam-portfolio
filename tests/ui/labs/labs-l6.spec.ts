@@ -100,3 +100,21 @@ test.describe('Open Labs import follow-ups (L6) @regression', () => {
     await expect(page.locator(`section#${live.slug}`)).toBeInViewport({ timeout: 15000 });
   });
 });
+
+// SCP-145: a statement line with no space in it (the course worksheets' "=====" dividers) pushed the page sideways on a phone.
+test('[LAB-UI-WRAP-001] on a phone a statement with a long unbroken line wraps and the page does not scroll sideways', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const long = { ...CH, kind: 'python', trackSlug: 'python-basics', starter: { code: '# write here\n' }, samples: [], tests: [{ id: 't1', name: 'Output', visibility: 'hidden' }],
+    statementMd: `Level 1\n${'='.repeat(42)}\nQ1. Print "Hello" 5 times.\nhttps://example.com/${'a'.repeat(80)}` };
+  await page.route('**/api/labs/**', (route: Route) => {
+    const path = new URL(route.request().url()).pathname;
+    if (path === '/api/labs/tracks') return route.fulfill(ok(TRACKS, { signedIn: false }));
+    return route.fulfill(ok(long, { signedIn: false }));
+  });
+  await page.goto(`/labs/python-basics/${CH.slug}`);
+  const problem = page.getByRole('region', { name: 'Problem' });
+  await expect(problem.getByText('Q1. Print "Hello" 5 times.')).toBeVisible();
+  const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(over, 'the page must not scroll sideways').toBeLessThanOrEqual(1);
+  await page.screenshot({ path: `${SHOTS}/5-phone-long-line.png` });
+});

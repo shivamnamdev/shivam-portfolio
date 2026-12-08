@@ -358,3 +358,18 @@ export function practiceNote(challenges: ChallengeView[], current: string): stri
   if (s === "published") return null;
   return s === "archived" ? "This challenge is archived: learners do not see the link." : "This challenge is a draft: learners see the link once it is published (and its track too).";
 }
+
+// SCP-144: /labs lists a challenge only when the challenge AND its track are published (lib/labs/learner.ts catalogView), and a track only when it
+// holds a published challenge. Publishing one never publishes the other, so the editor says when learners will not see the work yet.
+export function challengeTrackNote(trackStatus: string | null | undefined, trackSlug: string, challengeStatus: string): string | null {
+  if (!trackStatus || trackStatus === "published" || challengeStatus === "archived") return null;
+  return challengeStatus === "published"
+    ? `Learners cannot see this challenge on /labs yet: its track "${trackSlug}" is ${trackStatus === "archived" ? "archived" : "a draft"}. Publish the track on the Labs page.`
+    : `Publishing this challenge is not enough: its track "${trackSlug}" is ${trackStatus === "archived" ? "archived" : "a draft"}, so learners see it only once the track is published too.`;
+}
+export function trackChallengesNote(trackStatus: string, publishedChallenges: number): string | null {
+  if (trackStatus === "published") return publishedChallenges === 0 ? "This track is published but has no published challenge, so /labs does not show it yet." : null;
+  if (publishedChallenges === 0) return null;
+  const n = publishedChallenges === 1 ? "1 published challenge waits" : `${publishedChallenges} published challenges wait`;
+  return `${n} for this track: learners see none of them on /labs until you publish the track.`;
+}

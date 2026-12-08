@@ -7,7 +7,7 @@ export default function Statement({ text, className = '' }: { text: string; clas
     <div className={`space-y-3 text-sm leading-relaxed text-stone-300 ${className}`}>
       {splitStatement(text).map((s, i) => s.type === 'code'
         ? <pre key={i} className="overflow-x-auto rounded-lg border border-white/10 bg-black/60 p-3 font-mono text-xs text-amber-100" data-lang={s.lang || undefined}><code>{s.text}</code></pre>
-        : <p key={i} className="whitespace-pre-wrap">{s.text}</p>)}
+        : <p key={i} className="whitespace-pre-wrap break-words">{s.text}</p>)}
     </div>
   );
 }

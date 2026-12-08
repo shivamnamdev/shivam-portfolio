@@ -8,7 +8,7 @@ import LearnerPreview from '@/components/admin/labs/LearnerPreview';
 import RepoBuilder from '@/components/admin/labs/RepoBuilder';
 import TreeBuilder from '@/components/admin/labs/TreeBuilder';
 import { ConfirmDialog, ErrorNote, PageHeader, Spinner, StatusBadge, buttonClass, ghostButtonClass, inputClass } from '@/components/admin/ui';
-import { DIFFICULTY_LABEL, EMPTY_FOLDER_REPO, KIND_LABEL, NEW_LINUX_START, NEW_PROJECT_REPO, parseLinuxStart, parseRepoJson, challengeChanges, challengeProblems, challengeToForm, formToBody, type ChallengeForm, type ChallengeView, type VerifyView } from '@/lib/adminUi/labs';
+import { DIFFICULTY_LABEL, EMPTY_FOLDER_REPO, KIND_LABEL, NEW_LINUX_START, NEW_PROJECT_REPO, parseLinuxStart, parseRepoJson, challengeChanges, challengeProblems, challengeToForm, challengeTrackNote, formToBody, type ChallengeForm, type ChallengeView, type TrackView, type VerifyView } from '@/lib/adminUi/labs';
 import { ifMatchHeader, type Failure } from '@/lib/adminUi/client';
 import type { Difficulty } from '@/lib/labs/types';
 
@@ -35,6 +35,7 @@ export default function ChallengeEditorPage() {
   const [note, setNote] = useState<string | null>(null);
   const [verify, setVerify] = useState<VerifyView | null>(null);
   const [pending, setPending] = useState<Pending>(null);
+  const track = useAdminGet<TrackView>(c ? `/labs/tracks/${encodeURIComponent(c.trackSlug)}` : null);   // SCP-144: say when the track hides it
 
   const adopt = (v: ChallengeView) => { setC(v); setForm(challengeToForm(v.draft, v.kind)); };
   useEffect(() => { if (loaded.data) adopt(loaded.data); }, [loaded.data]);
@@ -101,6 +102,7 @@ export default function ChallengeEditorPage() {
         {c.published && c.hasUnpublishedChanges && <span className="rounded bg-amber-500/15 px-2 py-0.5 text-xs text-amber-300">Saved draft differs from the published copy</span>}
         {dirty && <span className="rounded bg-white/10 px-2 py-0.5 text-xs text-stone-300">Unsaved edits on this page</span>}
       </div>
+      {(() => { const t = challengeTrackNote(track.data?.status, c.trackSlug, c.status); return t && <p role="note" className="mb-4 rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-200">{t} <Link href="/admin/labs" className="font-semibold underline">Go to Labs</Link></p>; })()}
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <form onSubmit={save} aria-label="Edit challenge" className="space-y-6">

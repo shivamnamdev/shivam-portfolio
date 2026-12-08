@@ -6,7 +6,7 @@ import { adminFetch, useAdminList } from '@/components/admin/useAdminApi';
 import LifecycleBar from '@/components/admin/LifecycleBar';
 import LabsImportPanel from '@/components/admin/labs/LabsImportPanel';
 import { DataTable, ErrorNote, PageHeader, Spinner, StatusBadge, buttonClass, ghostButtonClass, inputClass } from '@/components/admin/ui';
-import { DIFFICULTY_LABEL, KIND_LABEL, emptyTrackForm, starterTemplate, trackBody, trackProblems, trackToForm, type ChallengeView, type TrackForm, type TrackView } from '@/lib/adminUi/labs';
+import { DIFFICULTY_LABEL, KIND_LABEL, emptyTrackForm, starterTemplate, trackChallengesNote, trackBody, trackProblems, trackToForm, type ChallengeView, type TrackForm, type TrackView } from '@/lib/adminUi/labs';
 import { ifMatchHeader, queryString, type Failure } from '@/lib/adminUi/client';
 import { isSlug, slugify } from '@/lib/adminUi/forms';
 import type { LabKind } from '@/lib/labs/types';
@@ -62,6 +62,7 @@ function TrackPanel({ track, onChanged }: { track: TrackView; onChanged: (t: Tra
         <h2 className="text-lg font-bold text-white">{track.title} <span className="text-sm font-normal text-stone-400">({KIND_LABEL[track.kind]}, version {track.version})</span></h2>
         <LifecycleBar<TrackView> kind="labs/tracks" slug={track.slug} status={track.status} onChanged={onChanged} allowed={['publish', 'archive', 'restore']} />
       </div>
+      {(() => { const n = !challenges.loading && trackChallengesNote(track.status, challenges.items.filter((x) => x.status === 'published').length); return n && <p role="note" className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-200">{n}</p>; })()}
       <form onSubmit={save} aria-label="Edit track" className="space-y-3">
         <TrackFields form={form} onChange={(f) => { setForm(f); setSaved(false); }} creating={false} />
         {problems.length > 0 && <ul role="alert" className="list-disc rounded-lg bg-amber-500/10 p-3 pl-7 text-xs text-amber-200">{problems.map((p) => <li key={p}>{p}</li>)}</ul>}
