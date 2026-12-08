@@ -70,10 +70,92 @@ export function importRequestProblem(req: { apply: boolean; slugs?: string[] }, 
   return unknown.length ? `Not in the data files: ${unknown.join(", ")}` : null;
 }
 
+// ---- deliberate errors in worksheet solutions (open-labs.md section 23) ----
+// Course worksheets often end with "try this and see the error" (Day 01: print(Shivam) for a NameError). Run as a whole, such a solution stops
+// there, so it could never pass its own test. The import finds the top-level statement that raised the error, comments it out with a note,
+// and runs the solution again (at most MAX_DEMO_ERRORS times). input() (EOFError) and a missing module are never demos (isNotADemo).
+export const MAX_DEMO_ERRORS = 3;
+const MARK = "@@LAB-ERROR-LINES";
+export type ErrorRange = { start: number; end: number };
+export type DroppedError = ErrorRange & { error: string };
+
+// Wraps a solution so that, when it raises, it prints which top-level statement (first and last line) raised before the error propagates.
+// The source travels as base64, so no quote or backslash in it can break the wrapper.
+export function withErrorLines(code: string): string {
+  const b64 = typeof Buffer !== "undefined" ? Buffer.from(code, "utf8").toString("base64") : btoa(unescape(encodeURIComponent(code)));
+  return [
+    "import base64 as _lab_b64, ast as _lab_ast, traceback as _lab_tb",
+    `_lab_src = _lab_b64.b64decode("${b64}").decode("utf-8")`,
+    "try:",
+    '    exec(compile(_lab_src, "lab_solution.py", "exec"), {"__name__": "__main__"})',
+    "except BaseException as _lab_e:",
+    "    _lab_ln = _lab_e.lineno if isinstance(_lab_e, SyntaxError) else None",
+    "    if _lab_ln is None:",
+    '        _lab_fr = [f for f in _lab_tb.extract_tb(_lab_e.__traceback__) if f.filename == "lab_solution.py"]',
+    "        _lab_ln = _lab_fr[0].lineno if _lab_fr else None",
+    "    _lab_start = _lab_end = _lab_ln",
+    "    try:",
+    "        for _lab_n in _lab_ast.parse(_lab_src).body:",
+    "            if _lab_ln and _lab_n.lineno <= _lab_ln <= (_lab_n.end_lineno or _lab_n.lineno): _lab_start, _lab_end = _lab_n.lineno, (_lab_n.end_lineno or _lab_n.lineno)",
+    "    except Exception: pass",
+    `    print("\\n${MARK} %s %s@@" % (_lab_start, _lab_end))`,
+    "    raise",
+    "",
+  ].join("\n");
+}
+
+// Takes the marker out of what the run printed; the range is null when the run did not say (no error, or no line in the solution).
+export function readErrorLines(printed: string): { output: string; range: ErrorRange | null } {
+  const re = new RegExp(`\\n?${MARK} (\\d+|None) (\\d+|None)@@\\n?`);
+  const m = re.exec(printed);
+  if (!m) return { output: printed, range: null };
+  const output = printed.slice(0, m.index) + printed.slice(m.index + m[0].length);
+  const start = Number(m[1]), end = Number(m[2]);
+  return { output, range: Number.isInteger(start) && Number.isInteger(end) && start >= 1 && end >= start ? { start, end } : null };
+}
+
+// Comments out lines start..end (1-based) with a note above them; null when the range is not in the code.
+export function commentOutStatement(code: string, range: ErrorRange, error: string): string | null {
+  const lines = code.split("\n");
+  if (range.start < 1 || range.end > lines.length || range.end < range.start) return null;
+  const indent = /^\s*/.exec(lines[range.start - 1])?.[0] ?? "";
+  const note = `${indent}# Left out of the graded answer by the import: this shows an error on purpose (${error.replace(/\s+/g, " ").slice(0, 120)}). Try it with Run.`;
+  const body = lines.slice(range.start - 1, range.end).map((l) => (l.trim() ? `${indent}# ${l.slice(indent.length)}` : l));
+  return [...lines.slice(0, range.start - 1), note, ...body, ...lines.slice(range.end)].join("\n");
+}
+
+export type SolutionRun = { output: string; failed?: string; range?: ErrorRange | null };
+// Errors that are never a demo: input() with no input (EOFError), or a module the worksheet expects as a second file. Such a solution
+// needs tests with input, or its files, written by hand.
+export const isNotADemo = (failed: string | undefined) => !!failed && /^(EOFError|ModuleNotFoundError|ImportError)\b/.test(failed);
+
+// Runs the solution, dropping deliberate errors one at a time. `run` runs code once with no input (the server passes the sandbox).
+export async function dropDemoErrors(code: string, run: (code: string) => Promise<SolutionRun>): Promise<{ code: string; run: SolutionRun; dropped: DroppedError[] }> {
+  let current = code;
+  let first: SolutionRun | null = null;
+  const dropped: DroppedError[] = [];
+  // Kept only when it makes the solution pass: an error that stays (input(), a second file, prose pasted as code, more than
+  // MAX_DEMO_ERRORS) means the lines were not demos, so the original code is imported as it is and needs tests by hand.
+  const unchanged = (r: SolutionRun) => ({ code, run: first ?? r, dropped: [] as DroppedError[] });
+  for (;;) {
+    const r = await run(current);
+    first ??= r;
+    if (!r.failed) return { code: current, run: r, dropped };
+    if (isNotADemo(r.failed) || !r.range || dropped.length >= MAX_DEMO_ERRORS) return unchanged(r);
+    const next = commentOutStatement(current, r.range, r.failed);
+    if (next === null) return unchanged(r);
+    dropped.push({ ...r.range, error: r.failed });
+    current = next;
+  }
+}
+
+export const DEMO_ERROR_STATEMENT = "Note: lines that are meant to show an error are for trying with Run. Leave them out of the answer you submit.";
+
 // ---- Python ----
 // `output` is what the solution printed when run once with no input; `failed` names the error when it did not finish.
-export function pythonChallenge(src: LabSource, files: { statement: string; solution: string }, run: { output: string; failed?: string }): { body: ChallengeBody; notes: string[] } {
+export function pythonChallenge(src: LabSource, files: { statement: string; solution: string }, run: { output: string; failed?: string }, dropped: DroppedError[] = []): { body: ChallengeBody; notes: string[] } {
   const notes = [...src.notes];
+  for (const d of dropped) notes.push(`a deliberate error was left out of the graded answer: line${d.end > d.start ? `s ${d.start} to ${d.end}` : ` ${d.start}`} (${cap(d.error, 120)}); check the solution and the statement`);
   const expected = clean(run.output).replace(/\s+$/, "");
   if (run.failed) notes.push(`the solution did not run to the end without input (${cap(run.failed, 120)}); write the tests by hand`);
   else if (!expected) notes.push("the solution prints nothing; write the tests by hand");
@@ -83,7 +165,7 @@ export function pythonChallenge(src: LabSource, files: { statement: string; solu
     notes,
     body: {
       ...base(src),
-      statementMd: cap(clean(files.statement).trim() || src.title, LIMITS.statement),
+      statementMd: cap(`${clean(files.statement).trim() || src.title}${dropped.length ? `\n\n${DEMO_ERROR_STATEMENT}` : ""}`, LIMITS.statement),
       starter: { code: "# Write your answer here\n" },
       checks: [{ id: "t1", name: "Prints the expected output", visibility: "sample", kind: "stdout", stdin: "", expected: cap(expected, LIMITS.expected), compare: "trim" }],
       solution: { code: cap(clean(files.solution), LIMITS.code) },

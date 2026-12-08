@@ -8,10 +8,10 @@ import { writeAudit } from "@/lib/adminApi/audit";
 import { newChallengeDoc } from "@/lib/adminApi/labs";
 import { challengeNote } from "@/lib/adminApi/labsStore";
 import { assertChallenge, challengeShape } from "@/lib/labs/schema";
-import { gitChallenge, importRequestProblem, labSources, pythonChallenge, trackDoc, trackSlugFor, type LabSource } from "@/lib/labs/importLabs";
+import { dropDemoErrors, gitChallenge, importRequestProblem, labSources, pythonChallenge, trackDoc, trackSlugFor, type LabSource } from "@/lib/labs/importLabs";
 import { gradeGit } from "@/lib/labs/gradeCommands";
-import { runPythonChecks } from "@/lib/labs/runPython";
-import type { ChallengeBody, CommandSolution, GitStarter, PythonCheck } from "@/lib/labs/types";
+import { runSolutionOnce } from "@/lib/labs/importRun";
+import type { ChallengeBody, CommandSolution, GitStarter } from "@/lib/labs/types";
 import { courseCurriculumMap } from "@/data/learning-content";
 
 // Open Labs slice L6 (docs/architecture/open-labs.md section 18), owner only: copies the labs of data/learning-content.ts into Open Labs as
@@ -41,22 +41,12 @@ async function fetchText(url: string | undefined): Promise<string> {
 }
 const json = (text: string, what: string): unknown => { try { return JSON.parse(text.trim()); } catch { throw new Error(`${what} is not valid JSON`); } };
 
-// Runs the solution once with no input; returns what it printed, or why it stopped.
-async function solutionOutput(code: string): Promise<{ output: string; failed?: string }> {
-  const probe: PythonCheck = { id: "o", name: "output", visibility: "sample", kind: "stdout", stdin: "", expected: "", compare: "exact" };
-  const run = await runPythonChecks(code, [probe]);
-  if (run.status === "timeout") return { output: "", failed: "it ran longer than 20 seconds" };
-  if (run.status === "error") return { output: "", failed: "it could not be run" };
-  const actual = run.results[0]?.actual ?? "";
-  const err = /\n?\[([A-Za-z]*(?:Error|Exception|Exit|Interrupt)[^\]]*)\]$/.exec(actual);
-  return err ? { output: actual.slice(0, err.index), failed: err[1] } : { output: actual };
-}
-
 async function build(src: LabSource): Promise<{ body: ChallengeBody; notes: string[]; passes: boolean } | { skip: string }> {
   if (src.kind === "python") {
     const [statement, solution] = await Promise.all([fetchText(src.rawUrl), fetchText(src.solutionUrl)]);
-    const out = await solutionOutput(solution);
-    const r = pythonChallenge(src, { statement, solution }, out);
+    const fixed = await dropDemoErrors(solution, runSolutionOnce);   // deliberate "see the error" lines are commented out (section 23)
+    const out = fixed.run;
+    const r = pythonChallenge(src, { statement, solution: fixed.code }, out, fixed.dropped);
     return { ...r, passes: !out.failed && !!out.output.trim() && out.output.length < 2000 };
   }
   const [instructions, seed, expected, validator, solution] = await Promise.all([src.instructionsUrl, src.starterRepoUrl, src.expectedStateUrl, src.validatorUrl, src.solutionUrl].map(fetchText));
