@@ -485,3 +485,10 @@ Branch `feat/SCP-142-labs-catalog-tabs`. Blueprint: `docs/architecture/labs-cata
 - [x] `/labs` page: tabs, header card, track picker, search, track tables, progress ring
 - [x] UI specs (LABTAB-UI-001..006, chromium + webkit, phone) + screenshots to owner
 - [x] Docs: open-labs.md section 25, CHANGELOG, CONSTITUTION log
+
+## 2026-12-08 — Labs: one table per question level inside a track (SCP-142) — Blueprint APPROVED 2026-12-08 (Option A: level = difficulty)
+
+Branch `feat/SCP-142-labs-level-tables`. Blueprint: `docs/architecture/labs-level-tables.md`.
+- [x] `levelTables` in `lib/labs/catalogTabs.ts` + unit tests
+- [x] `/labs` track sections split into Easy, Medium, Hard tables
+- [x] UI specs + screenshots; docs

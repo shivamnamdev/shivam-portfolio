@@ -374,3 +374,14 @@ Blueprint: [labs-catalog-tabs.md](labs-catalog-tabs.md) (approved 2026-12-08).
 - **Tests:**
   - new: LABTAB-UNIT-001..006, LABTAB-UI-001..006;
   - PRD-LAB-001 (prod) now opens each track's tab first.
+
+## 26. One table per question level (2026-12-08, branch `feat/SCP-142-labs-level-tables`, SCP-142)
+
+Blueprint: [labs-level-tables.md](labs-level-tables.md) (approved 2026-12-08, Option A).
+
+- **The level is the difficulty.** On `/labs`, each track is split into an Easy, a Medium and a Hard table, in that order (`levelTables` in `lib/labs/catalogTabs.ts`).
+  - A level with no question gets no table, and the track's own order is kept inside each level.
+  - Each table has a caption ("Medium · 3 questions", plus "1 / 3 solved" when signed in). The search runs first, so a level it empties disappears.
+- **Setting a question's level:** use the Difficulty field in the challenge editor, then publish. The import makes every challenge Easy, so imported tracks show one Easy table until their difficulties are set.
+- **Tests:** new LABTAB-UNIT-007..008 and LABTAB-UI-007. No API change, no SQL, no new package.
+

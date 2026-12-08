@@ -9,7 +9,7 @@ import Footer from '@/components/Footer';
 import SignInDialog from '@/components/labs/SignInDialog';
 import { useGuestClaim } from '@/components/labs/useGuestClaim';
 import type { CatalogChallenge, CatalogTrack } from '@/lib/labs/learner';
-import { filterTracks, initialTab, labTabs, rowStatus, tabStats, trackSolved, type LabTab, type LabTabId, type TabStats } from '@/lib/labs/catalogTabs';
+import { filterTracks, initialTab, labTabs, levelTables, rowStatus, tabStats, trackSolved, type LabTab, type LabTabId, type TabStats } from '@/lib/labs/catalogTabs';
 import type { Difficulty } from '@/lib/labs/types';
 
 const ICON: Record<LabTabId, LucideIcon> = { python: CodeXml, git: GitBranch, linux: Terminal, docker: Container, kubernetes: Boxes, sql: Database };
@@ -245,35 +245,46 @@ function TrackTable({ track, signedIn, onLocked }: { track: CatalogTrack; signed
           </div>
         )}
       </div>
-      <div className="overflow-hidden rounded-2xl border border-white/10 bg-stone-950/80">
-        <div aria-hidden className={`${COLS} border-b border-white/10 py-3 text-[11px] font-bold uppercase tracking-wider text-stone-500`}>
-          <span>Status</span><span>Challenge</span><span>Difficulty</span><span className="hidden text-right sm:block">Points</span>
-        </div>
-        <ol className="divide-y divide-white/5">
-          {track.challenges.map((c) => {
-            const lockedForGuest = !signedIn && !c.open;
-            const inner = (
-              <>
-                <span className="flex"><StatusIcon c={c} /></span>
-                <span className={`min-w-0 font-semibold ${lockedForGuest ? 'text-stone-500' : 'text-white'}`}>
-                  <span className="break-words">{c.title}</span>
-                  {lockedForGuest && <Lock aria-label="Sign in to open" className="ml-2 inline h-3.5 w-3.5 align-[-2px] text-stone-500" />}
-                  {c.open && <span className="ml-2 inline-block rounded-full bg-amber-500/15 px-2 py-0.5 text-xs font-bold text-amber-400">Free to try</span>}
-                </span>
-                <span className={`text-xs font-semibold ${DIFF_TEXT[c.difficulty] ?? ''} ${lockedForGuest ? 'opacity-50' : ''}`}>{DIFF_LABEL[c.difficulty] ?? c.difficulty}</span>
-                <span className="hidden text-right text-xs text-stone-400 sm:block">{c.best !== undefined && !c.solved ? `${c.best} / ${c.points}` : `${c.points} pts`}</span>
-              </>
-            );
-            const cls = `${COLS} w-full py-3.5 text-left text-sm transition-colors hover:bg-white/5`;
-            return (
-              <li key={c.slug}>
-                {lockedForGuest
-                  ? <button type="button" className={cls} onClick={onLocked}>{inner}</button>
-                  : <Link href={`/labs/${track.slug}/${c.slug}`} className={cls}>{inner}</Link>}
-              </li>
-            );
-          })}
-        </ol>
+      <div className="space-y-4">
+        {levelTables(track).map((lv) => {
+          const done = lv.challenges.filter((c) => c.solved).length;
+          return (
+            <div key={lv.level} role="group" aria-label={`${track.title}: ${lv.label}`} data-testid={`level-${lv.level}`} className="overflow-hidden rounded-2xl border border-white/10 bg-stone-950/80">
+              <div className="flex items-center justify-between border-b border-white/10 px-4 py-2.5">
+                <span className={`text-sm font-bold ${DIFF_TEXT[lv.level]}`}>{lv.label} <span className="font-normal text-stone-500">· {lv.challenges.length} {lv.challenges.length === 1 ? 'question' : 'questions'}</span></span>
+                {signedIn && <span className="text-xs text-stone-400">{done} / {lv.challenges.length} solved</span>}
+              </div>
+              <div aria-hidden className={`${COLS} border-b border-white/10 py-3 text-[11px] font-bold uppercase tracking-wider text-stone-500`}>
+                <span>Status</span><span>Challenge</span><span>Difficulty</span><span className="hidden text-right sm:block">Points</span>
+              </div>
+              <ol className="divide-y divide-white/5">
+                {lv.challenges.map((c) => {
+                  const lockedForGuest = !signedIn && !c.open;
+                  const inner = (
+                    <>
+                      <span className="flex"><StatusIcon c={c} /></span>
+                      <span className={`min-w-0 font-semibold ${lockedForGuest ? 'text-stone-500' : 'text-white'}`}>
+                        <span className="break-words">{c.title}</span>
+                        {lockedForGuest && <Lock aria-label="Sign in to open" className="ml-2 inline h-3.5 w-3.5 align-[-2px] text-stone-500" />}
+                        {c.open && <span className="ml-2 inline-block rounded-full bg-amber-500/15 px-2 py-0.5 text-xs font-bold text-amber-400">Free to try</span>}
+                      </span>
+                      <span className={`text-xs font-semibold ${DIFF_TEXT[c.difficulty] ?? ''} ${lockedForGuest ? 'opacity-50' : ''}`}>{DIFF_LABEL[c.difficulty] ?? c.difficulty}</span>
+                      <span className="hidden text-right text-xs text-stone-400 sm:block">{c.best !== undefined && !c.solved ? `${c.best} / ${c.points}` : `${c.points} pts`}</span>
+                    </>
+                  );
+                  const cls = `${COLS} w-full py-3.5 text-left text-sm transition-colors hover:bg-white/5`;
+                  return (
+                    <li key={c.slug}>
+                      {lockedForGuest
+                        ? <button type="button" className={cls} onClick={onLocked}>{inner}</button>
+                        : <Link href={`/labs/${track.slug}/${c.slug}`} className={cls}>{inner}</Link>}
+                    </li>
+                  );
+                })}
+              </ol>
+            </div>
+          );
+        })}
       </div>
     </section>
   );
