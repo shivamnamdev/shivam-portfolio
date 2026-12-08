@@ -1,0 +1,152 @@
+import { test, expect, type Page } from '@playwright/test';
+
+// /labs technology tabs and practice-list tables (docs/architecture/labs-catalog-tabs.md, SCP-142). The real page in a real browser,
+// driven by clicks, taps and typing; only GET /api/labs/tracks is answered by the test, so every tab state can be shown. Screenshots: .tmp/labs-tabs/.
+const SHOTS = '.tmp/labs-tabs';
+const PY_BASICS = { slug: 'python-basics', title: 'Python basics', kind: 'python', description: 'Start here', challenges: [
+  { slug: 'add-two', title: 'Add two numbers', difficulty: 'easy', points: 10, tags: ['math'], open: true },
+  { slug: 'reverse', title: 'Reverse a word', difficulty: 'medium', points: 20, tags: ['strings'], open: false },
+  { slug: 'primes', title: 'Count the primes', difficulty: 'hard', points: 30, tags: ['loops'], open: false },
+] };
+const PY_MORE = { slug: 'python-more', title: 'Python practice', kind: 'python', description: 'Day by day worksheets', challenges: [
+  { slug: 'loops-1', title: 'Print a square', difficulty: 'easy', points: 10, tags: ['loops'], open: true },
+] };
+const LINUX = { slug: 'linux-basics', title: 'Linux basics', kind: 'linux', description: 'Files and folders', challenges: [
+  { slug: 'list-files', title: 'List the files', difficulty: 'easy', points: 10, tags: [], open: true },
+] };
+const PROGRESS: Record<string, object> = { 'add-two': { best: 10, solved: true, attempts: 1 }, reverse: { best: 5, solved: false, attempts: 2 } };
+
+function tracksApi(page: Page, opts: { signedIn: boolean }) {
+  const withProgress = (t: typeof PY_BASICS) => ({ ...t, challenges: t.challenges.map((c) => ({ ...c, ...(opts.signedIn ? PROGRESS[c.slug] : {}) })) });
+  return page.route('**/api/labs/tracks', (route) => route.fulfill({
+    status: 200, contentType: 'application/json',
+    body: JSON.stringify({ success: true, data: [withProgress(PY_BASICS), withProgress(PY_MORE), withProgress(LINUX)], signedIn: opts.signedIn }),
+  }));
+}
+const tab = (page: Page, name: string) => page.getByRole('tablist', { name: 'Technologies' }).getByRole('tab', { name: new RegExp(`^${name}`) });
+
+test.describe('Labs catalog tabs @regression', () => {
+  test('[LABTAB-UI-001] a guest sees the technology tabs, greyed ones without labs, the Python tables and the progress ring; a locked row asks to sign in', async ({ page }) => {
+    await page.setViewportSize({ width: 1400, height: 1000 });
+    await tracksApi(page, { signedIn: false });
+    await page.goto('/labs');
+    await expect(tab(page, 'Python')).toHaveAttribute('aria-selected', 'true');
+    await expect(tab(page, 'Python')).toContainText('4');
+    await expect(tab(page, 'Linux')).toBeEnabled();
+    for (const name of ['Git', 'Docker', 'Kubernetes', 'SQL']) {
+      await expect(tab(page, name)).toBeDisabled();
+      await expect(tab(page, name)).toContainText('Coming soon');
+    }
+    const panel = page.getByRole('tabpanel');
+    await expect(panel.getByRole('heading', { name: 'Python.', level: 2 })).toBeVisible();
+    const header = panel.getByRole('region', { name: 'Python labs' });
+    await expect(header.getByText('Questions')).toBeVisible();
+    await expect(header.getByText('Sign in to open')).toBeVisible();
+    await expect(header).toContainText('Questions4');
+    await expect(header).toContainText('Free to try2');
+    await expect(header).toContainText('Sign in to open2');
+    const ring = page.getByTestId('labs-progress');
+    await expect(ring).toContainText('Easy2');
+    await expect(ring).toContainText('Hard1');
+    await expect(ring).toContainText('4questions');
+    await expect(panel.getByRole('region', { name: 'Linux basics' })).toHaveCount(0);    // other tab's track is not shown
+
+    const basics = panel.getByRole('region', { name: 'Python basics' });
+    await expect(basics.getByRole('link', { name: /Not started\. Add two numbers.*Free to try.*Easy/ })).toHaveAttribute('href', '/labs/python-basics/add-two');
+    await expect(basics.getByRole('button', { name: /Reverse a word.*Sign in to open.*Medium/ })).toBeVisible();
+    await page.screenshot({ path: `${SHOTS}/1-guest-desktop.png`, fullPage: true });
+
+    await basics.getByRole('button', { name: /Count the primes/ }).click();
+    const dialog = page.getByRole('dialog', { name: 'Sign in to save your progress' });
+    await expect(dialog).toBeVisible();
+    await dialog.getByRole('button', { name: 'Not now' }).click();
+    await expect(dialog).toBeHidden();
+  });
+
+  test('[LABTAB-UI-002] picking a tab shows its tracks and puts it in the address; arrow keys move between tabs with labs', async ({ page }) => {
+    await tracksApi(page, { signedIn: false });
+    await page.goto('/labs');
+    await tab(page, 'Linux').click();
+    await expect(page).toHaveURL(/\/labs\?tab=linux$/);
+    await expect(tab(page, 'Linux')).toHaveAttribute('aria-selected', 'true');
+    const panel = page.getByRole('tabpanel');
+    await expect(panel.getByRole('region', { name: 'Linux basics' })).toBeVisible();
+    await expect(panel.getByRole('region', { name: 'Python basics' })).toHaveCount(0);
+    await page.screenshot({ path: `${SHOTS}/2-linux-tab.png`, fullPage: true });
+    await page.keyboard.press('ArrowRight');                                              // past the greyed tabs, back to Python
+    await expect(tab(page, 'Python')).toHaveAttribute('aria-selected', 'true');
+    await expect(tab(page, 'Python')).toBeFocused();
+    await expect(page).toHaveURL(/\/labs\?tab=python$/);
+    await page.reload();                                                                  // the address keeps the tab
+    await expect(tab(page, 'Python')).toHaveAttribute('aria-selected', 'true');
+  });
+
+  test('[LABTAB-UI-003] ?tab= and the "Practice this course" #track open the right tab; a greyed tab in the address falls back', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await tracksApi(page, { signedIn: false });
+    await page.goto('/labs?tab=linux');
+    await expect(tab(page, 'Linux')).toHaveAttribute('aria-selected', 'true');
+    await page.goto('/labs?tab=docker');
+    await expect(tab(page, 'Python')).toHaveAttribute('aria-selected', 'true');
+    await page.goto('/labs#python-more');
+    await expect(tab(page, 'Python')).toHaveAttribute('aria-selected', 'true');
+    await expect(page.locator('section#python-more')).toBeInViewport();
+    await page.goto('/labs#linux-basics');
+    await expect(tab(page, 'Linux')).toHaveAttribute('aria-selected', 'true');
+    await expect(page.locator('section#linux-basics')).toBeInViewport();
+  });
+
+  test('[LABTAB-UI-004] the track pills jump to a track and the search filters by title or tag', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await tracksApi(page, { signedIn: false });
+    await page.goto('/labs');
+    await page.getByRole('navigation', { name: 'Tracks' }).getByRole('button', { name: /Python practice/ }).click();
+    await expect(page.locator('section#python-more')).toBeInViewport();
+    const search = page.getByRole('searchbox', { name: 'Search questions' });
+    await search.fill('REVERSE');
+    const panel = page.getByRole('tabpanel');
+    await expect(panel.getByRole('button', { name: /Reverse a word/ })).toBeVisible();
+    await expect(panel.getByRole('link', { name: /Add two numbers/ })).toHaveCount(0);
+    await expect(panel.getByRole('region', { name: 'Python practice' })).toHaveCount(0);
+    await search.fill('loops');                                                           // a tag, in both tracks
+    await expect(panel.getByRole('button', { name: /Count the primes/ })).toBeVisible();
+    await expect(panel.getByRole('link', { name: /Print a square/ })).toBeVisible();
+    await search.fill('list the files');                                                  // only in the Linux tab
+    await expect(panel.getByText('No question matches “list the files”.')).toBeVisible();
+    await tab(page, 'Linux').click();                                                     // a new tab clears the search
+    await expect(search).toHaveValue('');
+  });
+
+  test('[LABTAB-UI-005] a signed-in learner sees solved, tried and new rows, solved counts and no locks', async ({ page }) => {
+    await page.setViewportSize({ width: 1400, height: 1000 });
+    await tracksApi(page, { signedIn: true });
+    await page.goto('/labs');
+    const panel = page.getByRole('tabpanel');
+    const basics = panel.getByRole('region', { name: 'Python basics' });
+    await expect(basics.getByRole('link', { name: /^Solved\. Add two numbers/ })).toBeVisible();
+    await expect(basics.getByRole('link', { name: /^Tried\. Reverse a word.*5 \/ 20/ })).toHaveAttribute('href', '/labs/python-basics/reverse');
+    await expect(basics.getByRole('link', { name: /^Not started\. Count the primes/ })).toBeVisible();
+    await expect(panel.getByLabel('Sign in to open')).toHaveCount(0);
+    await expect(basics.getByTestId('track-progress')).toContainText('1 / 3 solved');
+    await expect(panel.getByRole('region', { name: 'Python labs' })).toContainText('Solved1/4');
+    await expect(page.getByTestId('labs-progress')).toContainText('Easy1/2');
+    await expect(page.getByTestId('labs-progress')).toContainText('/4 solved');
+    await page.screenshot({ path: `${SHOTS}/3-signed-in-desktop.png`, fullPage: true });
+  });
+
+  test('[LABTAB-UI-006] on a phone the tabs scroll sideways inside their row, the page does not, and a row opens by a tap', async ({ browser }) => {
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+    const page = await ctx.newPage();
+    await tracksApi(page, { signedIn: false });
+    await page.goto('/labs');
+    await expect(tab(page, 'Python')).toHaveAttribute('aria-selected', 'true');
+    const sideways = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    expect(sideways).toBeLessThanOrEqual(1);
+    await page.screenshot({ path: `${SHOTS}/4-guest-phone.png`, fullPage: true });
+    await tab(page, 'Linux').tap();
+    await expect(page).toHaveURL(/\?tab=linux$/);
+    await page.getByRole('link', { name: /List the files/ }).tap();
+    await expect(page).toHaveURL(/\/labs\/linux-basics\/list-files$/);
+    await ctx.close();
+  });
+});

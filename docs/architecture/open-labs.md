@@ -356,3 +356,21 @@ Blueprint: [labs-publish-with-failing-tests.md](labs-publish-with-failing-tests.
   - new: LABPC-UNIT-001..005 (005 in the real Python sandbox), ADMUI-LAB-PUBCHK-001;
   - AAPI-LAB-006, 007, 009 and 012 now expect 200 with `publishCheck`;
   - an archived challenge's publish is still 422 (in AAPI-LAB-010).
+
+## 25. Technology tabs on /labs (2026-12-08, branch `feat/SCP-142-labs-catalog-tabs`, SCP-142)
+
+Blueprint: [labs-catalog-tabs.md](labs-catalog-tabs.md) (approved 2026-12-08).
+
+- **`/labs` tabs:** Python, Git, Linux, Docker, Kubernetes and SQL.
+  - A tab with no live challenge is greyed ("Coming soon", disabled). Docker, Kubernetes and SQL have no lab kind yet, so they stay greyed.
+  - The chosen tab is in the address (`?tab=git`).
+  - `/labs#{track}` ("Practice this course") opens that track's tab and scrolls to it, also when only the hash changes.
+- **Each tab shows:**
+  - a header card ("Questions", "Free to try" and "Sign in to open" for guests; "Solved x/y" and "Free to try" when signed in);
+  - pills that jump to a track, and a search by title or tag;
+  - one table per track: status ring, tick or dashed ring for tried; challenge with "Free to try" or a lock; difficulty; points or best/points;
+  - a progress ring split by difficulty.
+- **Rules:** `lib/labs/catalogTabs.ts` (`labTabs`, `initialTab`, `tabStats`, `filterTracks`, `trackSolved`, `rowStatus`). No API change; access rules are unchanged.
+- **Tests:**
+  - new: LABTAB-UNIT-001..006, LABTAB-UI-001..006;
+  - PRD-LAB-001 (prod) now opens each track's tab first.

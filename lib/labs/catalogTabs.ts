@@ -1,0 +1,80 @@
+// lib/labs/catalogTabs.ts
+// The /labs technology tabs (docs/architecture/labs-catalog-tabs.md): which tabs exist, which are greyed, which opens first,
+// the numbers on a tab's header card, and the search. Pure: no database, no network; tested in tests/unit/labs-catalog-tabs.spec.ts.
+import type { Difficulty, LabKind } from "./types";
+import { DIFFICULTIES } from "./types";
+import type { CatalogTrack } from "./learner";
+
+export type LabTabId = "python" | "git" | "linux" | "docker" | "kubernetes" | "sql";
+export type LabTabDef = { id: LabTabId; label: string; kinds: readonly LabKind[]; blurb: string };
+export type LabTab = LabTabDef & { enabled: boolean; trackCount: number; challengeCount: number };
+
+// The fixed tab list, in this order. Docker, Kubernetes and SQL have no lab kind yet, so they stay greyed ("Coming soon").
+export const LAB_TABS: readonly LabTabDef[] = [
+  { id: "python", label: "Python", kinds: ["python"], blurb: "Write small Python programs and check them against the tests." },
+  { id: "git", label: "Git", kinds: ["git"], blurb: "Practise git commands in a safe repository that runs in your browser." },
+  { id: "linux", label: "Linux", kinds: ["linux"], blurb: "Practise shell commands on files and folders that run in your browser." },
+  { id: "docker", label: "Docker", kinds: [], blurb: "Build and run containers." },
+  { id: "kubernetes", label: "Kubernetes", kinds: [], blurb: "Deploy and manage workloads on a cluster." },
+  { id: "sql", label: "SQL", kinds: [], blurb: "Query and shape data with SQL." },
+];
+
+export const tracksOfTab = (tracks: CatalogTrack[], tab: Pick<LabTabDef, "kinds">): CatalogTrack[] => tracks.filter((t) => tab.kinds.includes(t.kind));
+
+// Every tab with its counts; a tab is enabled when it holds at least one live challenge.
+export function labTabs(tracks: CatalogTrack[]): LabTab[] {
+  return LAB_TABS.map((def) => {
+    const mine = tracksOfTab(tracks, def).filter((t) => t.challenges.length > 0);
+    const challengeCount = mine.reduce((n, t) => n + t.challenges.length, 0);
+    return { ...def, enabled: challengeCount > 0, trackCount: mine.length, challengeCount };
+  });
+}
+
+const isTabId = (v: string | null): v is LabTabId => LAB_TABS.some((t) => t.id === v);
+
+// The tab to show first: ?tab= when it names an enabled tab, else the tab holding the #track of the address ("Practice this course"),
+// else the first enabled tab; null when every tab is greyed.
+export function initialTab(tabs: LabTab[], query: string | null, hashTrack: string | null, tracks: CatalogTrack[]): LabTabId | null {
+  const enabled = (id: LabTabId) => tabs.some((t) => t.id === id && t.enabled);
+  if (isTabId(query) && enabled(query)) return query;
+  const track = hashTrack ? tracks.find((t) => t.slug === hashTrack) : undefined;
+  if (track) { const tab = tabs.find((t) => t.enabled && t.kinds.includes(track.kind)); if (tab) return tab.id; }
+  return tabs.find((t) => t.enabled)?.id ?? null;
+}
+
+export type TabStats = {
+  total: number; free: number; signInNeeded: number; solved?: number;
+  byDifficulty: Record<Difficulty, { total: number; solved?: number }>;
+};
+
+// The header card and progress ring of one tab. `solved` only for a signed-in learner; a guest sees how many need sign-in instead.
+export function tabStats(tracks: CatalogTrack[], tab: Pick<LabTabDef, "kinds">, signedIn: boolean): TabStats {
+  const all = tracksOfTab(tracks, tab).flatMap((t) => t.challenges);
+  const byDifficulty = Object.fromEntries(DIFFICULTIES.map((d) => {
+    const of = all.filter((c) => c.difficulty === d);
+    return [d, signedIn ? { total: of.length, solved: of.filter((c) => c.solved).length } : { total: of.length }];
+  })) as TabStats["byDifficulty"];
+  const free = all.filter((c) => c.open).length;
+  return {
+    total: all.length, free, signInNeeded: signedIn ? 0 : all.length - free, byDifficulty,
+    ...(signedIn ? { solved: all.filter((c) => c.solved).length } : {}),
+  };
+}
+
+// The search: the tab's tracks with only the challenges whose title or a tag holds the text (case and outer spaces ignored).
+// Tracks left with no challenge are dropped; an empty search keeps everything.
+export function filterTracks(tracks: CatalogTrack[], tab: Pick<LabTabDef, "kinds">, text: string): CatalogTrack[] {
+  const q = text.trim().toLowerCase();
+  const mine = tracksOfTab(tracks, tab);
+  if (!q) return mine;
+  return mine
+    .map((t) => ({ ...t, challenges: t.challenges.filter((c) => c.title.toLowerCase().includes(q) || c.tags.some((g) => g.toLowerCase().includes(q))) }))
+    .filter((t) => t.challenges.length > 0);
+}
+
+// "3 / 12 solved" under a track's heading (signed-in learners).
+export const trackSolved = (t: CatalogTrack) => ({ solved: t.challenges.filter((c) => c.solved).length, total: t.challenges.length });
+
+// A row's status: solved, tried (a saved best below full points), or not started.
+export type RowStatus = "solved" | "tried" | "new";
+export const rowStatus = (c: { solved?: boolean; best?: number }): RowStatus => (c.solved ? "solved" : c.best !== undefined ? "tried" : "new");

@@ -58,7 +58,11 @@ test.describe('PROD Open Labs, signed out (SCP-142)', () => {
     await page.goto('/labs');
     await expect(page.getByRole('heading', { name: 'Labs', level: 1 })).toBeVisible();
     if (tracks.length === 0) { await expect(page.getByText('No labs are published yet.')).toBeVisible(); return; }
+    const TAB: Record<string, string> = { python: 'Python', git: 'Git', linux: 'Linux' };   // the /labs technology tabs (labs-catalog-tabs.md)
     for (const t of tracks) {
+      const tab = page.getByRole('tablist', { name: 'Technologies' }).getByRole('tab', { name: new RegExp(`^${TAB[t.kind]}`) });
+      if ((await tab.getAttribute('aria-selected')) !== 'true') await tab.tap();
+      await expect(tab).toHaveAttribute('aria-selected', 'true');
       const box = page.locator(`section#${t.slug}`);
       await expect(box.getByRole('heading', { name: t.title })).toBeVisible({ timeout: 30_000 });
       expect(t.challenges.filter((c) => c.open).length, `free questions in ${t.slug}`).toBeLessThanOrEqual(1);
@@ -73,12 +77,13 @@ test.describe('PROD Open Labs, signed out (SCP-142)', () => {
 
     const locked = tracks.flatMap((t) => t.challenges.filter((c) => !c.open).map((c) => ({ t, c })))[0];
     if (locked) {
+      await page.goto('/labs#' + locked.t.slug);
       await page.locator(`section#${locked.t.slug}`).getByRole('button', { name: new RegExp(locked.c.title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')) }).tap();
       const dialog = page.getByRole('dialog', { name: 'Sign in to save your progress' });
       await expect(dialog).toBeVisible();
       await dialog.getByRole('button', { name: 'Not now' }).tap();
       await expect(dialog).toBeHidden();
-      await expect(page).toHaveURL(/\/labs$/);
+      await expect(page).toHaveURL(/\/labs(\?tab=[a-z]+)?(#[\w-]+)?$/);
     }
     expect(writes).toEqual([]);
   });
