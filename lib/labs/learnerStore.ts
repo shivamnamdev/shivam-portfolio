@@ -3,6 +3,8 @@
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { LEARNER_KINDS, attemptRow, catalogView, isMissingTable, liveChallenge, progressFrom, type CatalogTrack, type ChallengeRow, type Progress, type TrackRow } from "./learner";
 import { challengePreviewNote, previewCatalog, type PreviewChallengeRow, type PreviewTrack } from "./preview";
+import { FREE_SOLUTIONS_PER_TRACK, SOLUTION_PRICE, pointsBalance, pointsEarned, solutionAccess, unlockOutcome, type SolutionAccess, type UnlockOutcome } from "./solutionPoints";
+import { courseXp } from "@/lib/xp";
 
 
 export async function loadCatalog(progress?: Progress): Promise<CatalogTrack[]> {
@@ -49,6 +51,49 @@ export async function hasSubmitted(userId: string, challengeSlug: string): Promi
   const { data, error } = await supabaseAdmin.from("lab_attempts").select("id").eq("user_id", userId).eq("challenge_slug", challengeSlug).limit(1);
   if (error) { if (isMissingTable(error)) return false; throw error; }
   return (data ?? []).length > 0;
+}
+
+// ---- solutions: 2 free per track, then bought with points (docs/architecture/labs-open-and-solution-points.md) ----
+// Course XP is counted from the progress rows the same way /api/xp/sync does, so it is current even before the dashboard sync ran.
+async function courseXpOf(userId: string): Promise<number> {
+  const [videos, assignments] = await Promise.all([
+    supabaseAdmin.from("video_progress").select("id", { count: "exact", head: true }).eq("user_id", userId),
+    supabaseAdmin.from("assignment_progress").select("id", { count: "exact", head: true }).eq("user_id", userId),
+  ]);
+  if (videos.error) throw videos.error;
+  if (assignments.error) throw assignments.error;
+  return courseXp(videos.count ?? 0, assignments.count ?? 0);
+}
+
+// Course XP + the best score of every lab challenge.
+export async function loadEarned(userId: string): Promise<number> {
+  const [xp, progress] = await Promise.all([courseXpOf(userId), loadProgress(userId)]);
+  return pointsEarned(xp, Object.values(progress).map((p) => p.best));
+}
+
+// What the Solution tab may do for this learner on this challenge. "unavailable" while SQL step 12 has not run.
+export async function loadSolutionAccess(userId: string | null, slug: string, trackSlug: string): Promise<SolutionAccess> {
+  if (!userId) return solutionAccess({ signedIn: false, submitted: false, available: false, unlocked: false, freeUsedInTrack: 0, balance: 0 });
+  const { data, error } = await supabaseAdmin.from("lab_solution_unlocks").select("challenge_slug, track_slug, cost").eq("user_id", userId).limit(5000);
+  if (error && !isMissingTable(error)) throw error;
+  const rows = error ? [] : data ?? [];
+  const [submitted, earned] = await Promise.all([hasSubmitted(userId, slug), error ? Promise.resolve(0) : loadEarned(userId)]);
+  return solutionAccess({
+    signedIn: true, submitted, available: !error,
+    unlocked: rows.some((r) => r.challenge_slug === slug),
+    freeUsedInTrack: rows.filter((r) => r.track_slug === trackSlug && r.cost === 0).length,
+    balance: pointsBalance(earned, [], rows.map((r) => r.cost)),
+  });
+}
+
+// Spends a free solution or the price, atomically in the database (lab_unlock_solution). Missing function or table: an error, nothing spent.
+export async function unlockSolution(userId: string, slug: string, trackSlug: string): Promise<UnlockOutcome> {
+  const earned = await loadEarned(userId);
+  const { data, error } = await supabaseAdmin.rpc("lab_unlock_solution", {
+    p_user: userId, p_challenge: slug, p_track: trackSlug, p_price: SOLUTION_PRICE, p_free_per_track: FREE_SOLUTIONS_PER_TRACK, p_earned: earned,
+  });
+  if (error) { console.error("lab solution unlock failed:", error.message); return { ok: false, error: true }; }
+  return unlockOutcome(data);
 }
 
 // The learner's recent attempts on one challenge, newest first (history panel).

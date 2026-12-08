@@ -6,13 +6,13 @@ const SHOTS = '.tmp/labs-l4';
 const ok = (data: unknown, extra: Record<string, unknown> = {}) => ({ status: 200, contentType: 'application/json', body: JSON.stringify({ success: true, data, ...extra }) });
 const START = { commits: [{ id: 'c1', message: 'Initial commit', parents: [] }], branches: { main: 'c1' }, head: { branch: 'main' }, files: { 'README.md': '# Project\n' } };
 const CH = {
-  slug: 'make-branch', trackSlug: 'git-basics', kind: 'git', title: 'Start a feature branch', difficulty: 'easy', tags: [], points: 10, open: true,
+  slug: 'make-branch', trackSlug: 'git-basics', kind: 'git', title: 'Start a feature branch', difficulty: 'easy', tags: [], points: 10,
   statementMd: 'Create a branch called feature, commit a file notes.txt on it, and merge it into main.', starter: { repo: START },
   tests: [{ id: 't1', name: 'Branch made', visibility: 'sample' }, { id: 't2', name: 'Merged', visibility: 'hidden' }],
   samples: [{ id: 't1', name: 'Branch made', visibility: 'sample', kind: 'git-state', rule: { type: 'branch-exists', name: 'feature' } }],
   hintCount: 0, hasSolution: true, history: [],
 };
-const TRACKS = [{ slug: 'git-basics', title: 'Git basics', kind: 'git', description: '', challenges: [{ slug: 'make-branch', title: 'Start a feature branch', difficulty: 'easy', points: 10, tags: [], open: true }] }];
+const TRACKS = [{ slug: 'git-basics', title: 'Git basics', kind: 'git', description: '', challenges: [{ slug: 'make-branch', title: 'Start a feature branch', difficulty: 'easy', points: 10, tags: [] }] }];
 
 function api(page: Page) {
   const submits: any[] = [];
@@ -24,7 +24,7 @@ function api(page: Page) {
       const body = JSON.parse(route.request().postData() as string);
       submits.push(body);
       const merged = body.commands.some((c: string) => c.startsWith('git merge'));
-      return route.fulfill(ok({ results: [{ id: 't1', name: 'Branch made', visibility: 'sample', pass: true }, { id: 't2', name: 'Merged', visibility: 'hidden', pass: merged }], passed: merged ? 2 : 1, total: 2, score: merged ? 10 : 5, allPassed: merged, saved: false, canViewSolution: false }));
+      return route.fulfill(ok({ results: [{ id: 't1', name: 'Branch made', visibility: 'sample', pass: true }, { id: 't2', name: 'Merged', visibility: 'hidden', pass: merged }], passed: merged ? 2 : 1, total: 2, score: merged ? 10 : 5, allPassed: merged, saved: false }));
     }
     return route.fulfill({ status: 404, contentType: 'application/json', body: '{"success":false,"error":"not found"}' });
   });

@@ -7,17 +7,17 @@ const SHOTS = '.tmp/labs-l6';
 const ok = (data: unknown, extra: Record<string, unknown> = {}) => ({ status: 200, contentType: 'application/json', body: JSON.stringify({ success: true, data, ...extra }) });
 const EMPTY = { commits: [], branches: {}, head: { branch: 'main' }, files: {}, initialized: false };
 const CH = {
-  slug: 'git-course-day-01', trackSlug: 'git-course-git-practice', kind: 'git', title: 'Day 01: First repository', difficulty: 'easy', tags: [], points: 10, open: true,
+  slug: 'git-course-day-01', trackSlug: 'git-course-git-practice', kind: 'git', title: 'Day 01: First repository', difficulty: 'easy', tags: [], points: 10,
   statementMd: 'Start a repository, add a README.md and commit it with a message that mentions "initial".', starter: { repo: EMPTY },
   tests: [{ id: 't1', name: 'On branch main', visibility: 'sample' }, { id: 't2', name: 'A commit mentions "initial"', visibility: 'hidden' }],
   samples: [{ id: 't1', name: 'On branch main', visibility: 'sample', kind: 'git-state', rule: { type: 'head-on', branch: 'main' } }],
   hintCount: 0, hasSolution: true, history: [],
 };
-const ch = (slug: string, title: string) => ({ slug, title, difficulty: 'easy', points: 10, tags: [], open: false });
+const ch = (slug: string, title: string) => ({ slug, title, difficulty: 'easy', points: 10, tags: [] });
 const TRACKS = [
   { slug: 'python-basics', title: 'Python basics', kind: 'python', description: 'Start here', challenges: Array.from({ length: 8 }, (_, i) => ch(`py-${i}`, `Python challenge ${i + 1}`)) },
   { slug: 'linux-basics', title: 'Linux basics', kind: 'linux', description: '', challenges: Array.from({ length: 8 }, (_, i) => ch(`lx-${i}`, `Linux challenge ${i + 1}`)) },
-  { slug: 'git-course-git-practice', title: 'Git Course practice', kind: 'git', description: 'Practice for the Git Course course, imported from its labs.', courseSlug: 'git-course', challenges: [{ ...ch('git-course-day-01', 'Day 01: First repository'), open: true }] },
+  { slug: 'git-course-git-practice', title: 'Git Course practice', kind: 'git', description: 'Practice for the Git Course course, imported from its labs.', courseSlug: 'git-course', challenges: [{ ...ch('git-course-day-01', 'Day 01: First repository') }] },
 ];
 
 function api(page: Page) {
@@ -29,7 +29,7 @@ function api(page: Page) {
     if (path === `/api/labs/challenges/${CH.slug}/submit`) {
       const body = JSON.parse(route.request().postData() as string);
       submits.push(body);
-      return route.fulfill(ok({ results: [{ id: 't1', name: 'On branch main', visibility: 'sample', pass: true }, { id: 't2', name: 'A commit mentions "initial"', visibility: 'hidden', pass: true }], passed: 2, total: 2, score: 10, allPassed: true, saved: false, canViewSolution: false }));
+      return route.fulfill(ok({ results: [{ id: 't1', name: 'On branch main', visibility: 'sample', pass: true }, { id: 't2', name: 'A commit mentions "initial"', visibility: 'hidden', pass: true }], passed: 2, total: 2, score: 10, allPassed: true, saved: false }));
     }
     return route.fulfill({ status: 404, contentType: 'application/json', body: '{"success":false,"error":"not found"}' });
   });

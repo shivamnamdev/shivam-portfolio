@@ -3,12 +3,12 @@ import { LAB_TABS, filterTracks, levelTables, initialTab, labTabs, rowStatus, ta
 import type { CatalogChallenge, CatalogTrack } from '../../lib/labs/learner';
 
 // The /labs technology tabs (docs/architecture/labs-catalog-tabs.md section 3).
-const ch = (slug: string, over: Partial<CatalogChallenge> = {}): CatalogChallenge => ({ slug, title: slug, difficulty: 'easy', points: 10, tags: [], open: false, ...over });
+const ch = (slug: string, over: Partial<CatalogChallenge> = {}): CatalogChallenge => ({ slug, title: slug, difficulty: 'easy', points: 10, tags: [], ...over });
 const tr = (slug: string, kind: CatalogTrack['kind'], challenges: CatalogChallenge[]): CatalogTrack => ({ slug, title: slug, kind, description: '', challenges });
 
-const PY = tr('py-basics', 'python', [ch('p1', { open: true, title: 'Add Two', tags: ['Math'] }), ch('p2', { difficulty: 'medium', title: 'Reverse a word' }), ch('p3', { difficulty: 'hard', title: 'Sort' })]);
-const PY2 = tr('py-more', 'python', [ch('q1', { open: true, title: 'Loops' })]);
-const LX = tr('linux-1', 'linux', [ch('l1', { open: true, title: 'List files' })]);
+const PY = tr('py-basics', 'python', [ch('p1', { title: 'Add Two', tags: ['Math'] }), ch('p2', { difficulty: 'medium', title: 'Reverse a word' }), ch('p3', { difficulty: 'hard', title: 'Sort' })]);
+const PY2 = tr('py-more', 'python', [ch('q1', { title: 'Loops' })]);
+const LX = tr('linux-1', 'linux', [ch('l1', { title: 'List files' })]);
 
 test.describe('Labs catalog tabs @unit', () => {
   test('[LABTAB-UNIT-001] tabs come in a fixed order; a tab is enabled only when it holds a live challenge', () => {
@@ -40,17 +40,18 @@ test.describe('Labs catalog tabs @unit', () => {
     expect(initialTab(labTabs([]), 'python', null, [])).toBeNull();
   });
 
-  test('[LABTAB-UNIT-004] header numbers for a guest: total, free and sign-in needed, no solved count', () => {
+  test('[LABTAB-UNIT-004] header numbers for a guest: questions and the points they are worth, no solved count and no locks', () => {
     const s = tabStats([PY, PY2, LX], LAB_TABS[0], false);
-    expect(s).toEqual({ total: 4, free: 2, signInNeeded: 2, byDifficulty: { easy: { total: 2 }, medium: { total: 1 }, hard: { total: 1 } } });
+    expect(s).toEqual({ total: 4, maxPoints: 40, byDifficulty: { easy: { total: 2 }, medium: { total: 1 }, hard: { total: 1 } } });
     expect('solved' in s).toBe(false);
-    expect(tabStats([], LAB_TABS[3], false)).toMatchObject({ total: 0, free: 0, signInNeeded: 0 });
+    expect('points' in s).toBe(false);
+    expect(tabStats([], LAB_TABS[3], false)).toEqual({ total: 0, maxPoints: 0, byDifficulty: { easy: { total: 0 }, medium: { total: 0 }, hard: { total: 0 } } });
   });
 
   test('[LABTAB-UNIT-005] header numbers for a signed-in learner count solved per difficulty; tried is not solved', () => {
-    const mine = tr('py-basics', 'python', [ch('p1', { open: true, solved: true, best: 10 }), ch('p2', { difficulty: 'medium', best: 5 }), ch('p3', { difficulty: 'hard', solved: true, best: 10 })]);
+    const mine = tr('py-basics', 'python', [ch('p1', { solved: true, best: 10 }), ch('p2', { difficulty: 'medium', best: 5 }), ch('p3', { difficulty: 'hard', solved: true, best: 10 })]);
     const s = tabStats([mine, LX], LAB_TABS[0], true);
-    expect(s).toEqual({ total: 3, free: 1, signInNeeded: 0, solved: 2, byDifficulty: { easy: { total: 1, solved: 1 }, medium: { total: 1, solved: 0 }, hard: { total: 1, solved: 1 } } });
+    expect(s).toEqual({ total: 3, maxPoints: 30, solved: 2, points: 25, byDifficulty: { easy: { total: 1, solved: 1 }, medium: { total: 1, solved: 0 }, hard: { total: 1, solved: 1 } } });
     expect(trackSolved(mine)).toEqual({ solved: 2, total: 3 });
     expect(mine.challenges.map(rowStatus)).toEqual(['solved', 'tried', 'solved']);
     expect(rowStatus({})).toBe('new');

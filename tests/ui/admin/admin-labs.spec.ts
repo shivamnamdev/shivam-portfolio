@@ -74,7 +74,7 @@ test.describe('ADMUI labs (L2) @regression', () => {
     const panel = page.getByRole('region', { name: 'Track python-basics' });
     await expect(panel.getByRole('link', { name: 'Add two numbers' })).toBeVisible();
     await expect(panel.getByText('2 (1 hidden)')).toBeVisible();
-    await expect(panel.getByText('Open to everyone')).toBeVisible();
+    await expect(panel.getByText('Open to everyone')).toHaveCount(0);   // every lab is open: the column is gone (labs-open-and-solution-points.md)
     await page.screenshot({ path: `${SHOTS}/1-labs-tracks.png`, fullPage: true });
 
     const form = page.getByRole('form', { name: 'New challenge' });

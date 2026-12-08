@@ -43,21 +43,21 @@ export function initialTab(tabs: LabTab[], query: string | null, hashTrack: stri
 }
 
 export type TabStats = {
-  total: number; free: number; signInNeeded: number; solved?: number;
+  total: number; maxPoints: number; solved?: number; points?: number;
   byDifficulty: Record<Difficulty, { total: number; solved?: number }>;
 };
 
-// The header card and progress ring of one tab. `solved` only for a signed-in learner; a guest sees how many need sign-in instead.
+// The header card and progress ring of one tab. Every lab is open to everyone (docs/architecture/labs-open-and-solution-points.md);
+// `solved` and `points` (the learner's best scores) only for a signed-in learner. maxPoints: what the tab's questions are worth.
 export function tabStats(tracks: CatalogTrack[], tab: Pick<LabTabDef, "kinds">, signedIn: boolean): TabStats {
   const all = tracksOfTab(tracks, tab).flatMap((t) => t.challenges);
   const byDifficulty = Object.fromEntries(DIFFICULTIES.map((d) => {
     const of = all.filter((c) => c.difficulty === d);
     return [d, signedIn ? { total: of.length, solved: of.filter((c) => c.solved).length } : { total: of.length }];
   })) as TabStats["byDifficulty"];
-  const free = all.filter((c) => c.open).length;
   return {
-    total: all.length, free, signInNeeded: signedIn ? 0 : all.length - free, byDifficulty,
-    ...(signedIn ? { solved: all.filter((c) => c.solved).length } : {}),
+    total: all.length, maxPoints: all.reduce((s, c) => s + c.points, 0), byDifficulty,
+    ...(signedIn ? { solved: all.filter((c) => c.solved).length, points: all.reduce((s, c) => s + (c.best ?? 0), 0) } : {}),
   };
 }
 

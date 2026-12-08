@@ -1,9 +1,9 @@
 'use client';
 // /labs: published labs under technology tabs, one table per track (docs/architecture/labs-catalog-tabs.md; open-labs.md sections 3 and 15).
-// Guests may open the one "Free to try" challenge of each track; any other challenge opens the sign-in dialog.
+// Every lab is open to everyone, guests included (docs/architecture/labs-open-and-solution-points.md); signing in saves progress and opens solutions.
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useState, type KeyboardEvent, type ReactNode } from 'react';
-import { Boxes, CircleCheck, CircleDashed, CodeXml, Container, Database, GitBranch, Lock, Search, Terminal, type LucideIcon } from 'lucide-react';
+import { Boxes, CircleCheck, CircleDashed, CodeXml, Container, Database, GitBranch, Search, Terminal, type LucideIcon } from 'lucide-react';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import SignInDialog from '@/components/labs/SignInDialog';
@@ -21,7 +21,7 @@ export default function LabsPage() {
   const [tracks, setTracks] = useState<CatalogTrack[] | null>(null);
   const [signedIn, setSignedIn] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [locked, setLocked] = useState(false);
+  const [signIn, setSignIn] = useState(false);
   const [tab, setTab] = useState<LabTabId | null>(null);
   const [query, setQuery] = useState('');
 
@@ -75,7 +75,7 @@ export default function LabsPage() {
       <Navbar />
       <main className="relative z-10 mx-auto w-full max-w-6xl flex-grow px-4 py-16 sm:px-6">
         <h1 className="font-display text-4xl font-black text-white md:text-6xl">Labs</h1>
-        <p className="mt-4 max-w-2xl text-stone-400">Practise with small hands-on challenges. Run your work against the sample tests, then submit it against every test. One question of each lab is free to try without an account.</p>
+        <p className="mt-4 max-w-2xl text-stone-400">Practise with small hands-on challenges. Run your work against the sample tests, then submit it against every test. Every lab is free and open, no account needed. Sign in to save your progress and open solutions.</p>
         {claimed && <p role="status" className="mt-6 rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3 text-sm text-emerald-300">{claimed}</p>}
         {error && <p role="alert" className="mt-8 text-red-400">{error}</p>}
         {!tracks && !error && <p className="mt-8 text-stone-500">Loading labs…</p>}
@@ -104,14 +104,14 @@ export default function LabsPage() {
                   className="w-full rounded-lg border border-white/10 bg-stone-900/80 py-2 pl-9 pr-3 text-sm text-white placeholder:text-stone-500 focus:border-amber-500/50 focus:outline-none" />
               </label>
               {shown.length === 0 && <p className="text-stone-400">No question matches “{query.trim()}”.</p>}
-              {shown.map((t) => <TrackTable key={t.slug} track={t} signedIn={signedIn} onLocked={() => setLocked(true)} />)}
+              {shown.map((t) => <TrackTable key={t.slug} track={t} signedIn={signedIn} />)}
             </div>
             <aside className="space-y-6 lg:sticky lg:top-24 lg:self-start" aria-label="Your progress">
               <ProgressCard stats={stats} signedIn={signedIn} label={current.label} />
               {!signedIn && (
                 <div className="rounded-2xl border border-white/10 bg-stone-950/80 p-5 text-center">
-                  <p className="text-sm text-stone-300">Sign in to save your progress and open every question.</p>
-                  <button type="button" onClick={() => setLocked(true)} className="mt-3 rounded-lg bg-amber-500 px-4 py-2 text-sm font-bold text-black hover:bg-amber-400">Sign in</button>
+                  <p className="text-sm text-stone-300">Sign in to save your progress and open solutions.</p>
+                  <button type="button" onClick={() => setSignIn(true)} className="mt-3 rounded-lg bg-amber-500 px-4 py-2 text-sm font-bold text-black hover:bg-amber-400">Sign in</button>
                 </div>
               )}
             </aside>
@@ -119,7 +119,7 @@ export default function LabsPage() {
         )}
       </main>
       <Footer />
-      <SignInDialog open={locked} onClose={() => setLocked(false)} returnTo="/labs" />
+      <SignInDialog open={signIn} onClose={() => setSignIn(false)} returnTo="/labs" />
     </div>
   );
 }
@@ -172,10 +172,9 @@ function HeaderCard({ tab, stats, signedIn }: { tab: LabTab; stats: TabStats; si
         <h2 className="font-display text-3xl font-black text-white sm:text-4xl">{tab.label}<span className="text-amber-500">.</span></h2>
         <p className="mt-2 max-w-md text-sm text-stone-400">{tab.blurb}</p>
       </div>
-      <div className={`grid shrink-0 grid-cols-2 gap-3 ${signedIn ? 'sm:w-72' : 'sm:w-[27rem] sm:grid-cols-3'}`}>
+      <div className="grid shrink-0 grid-cols-2 gap-3 sm:w-72">
         {signedIn ? <Tile label="Solved">{stats.solved ?? 0}/{stats.total}</Tile> : <Tile label="Questions">{stats.total}</Tile>}
-        <Tile label="Free to try">{stats.free}</Tile>
-        {!signedIn && <Tile label="Sign in to open">{stats.signInNeeded}</Tile>}
+        {signedIn ? <Tile label="Points">{stats.points ?? 0}/{stats.maxPoints}</Tile> : <Tile label="Points to earn">{stats.maxPoints}</Tile>}
       </div>
     </section>
   );
@@ -229,7 +228,7 @@ function StatusIcon({ c }: { c: CatalogChallenge }) {
 
 const COLS = 'grid grid-cols-[2.5rem_minmax(0,1fr)_4.5rem] items-center gap-3 px-4 sm:grid-cols-[3.5rem_minmax(0,1fr)_6rem_5rem]';
 
-function TrackTable({ track, signedIn, onLocked }: { track: CatalogTrack; signedIn: boolean; onLocked: () => void }) {
+function TrackTable({ track, signedIn }: { track: CatalogTrack; signedIn: boolean }) {
   const p = trackSolved(track);
   return (
     <section id={track.slug} aria-labelledby={`track-${track.slug}`} className="scroll-mt-24">
@@ -259,25 +258,18 @@ function TrackTable({ track, signedIn, onLocked }: { track: CatalogTrack; signed
               </div>
               <ol className="divide-y divide-white/5">
                 {lv.challenges.map((c) => {
-                  const lockedForGuest = !signedIn && !c.open;
                   const inner = (
                     <>
                       <span className="flex"><StatusIcon c={c} /></span>
-                      <span className={`min-w-0 font-semibold ${lockedForGuest ? 'text-stone-500' : 'text-white'}`}>
-                        <span className="break-words">{c.title}</span>
-                        {lockedForGuest && <Lock aria-label="Sign in to open" className="ml-2 inline h-3.5 w-3.5 align-[-2px] text-stone-500" />}
-                        {c.open && <span className="ml-2 inline-block rounded-full bg-amber-500/15 px-2 py-0.5 text-xs font-bold text-amber-400">Free to try</span>}
-                      </span>
-                      <span className={`text-xs font-semibold ${DIFF_TEXT[c.difficulty] ?? ''} ${lockedForGuest ? 'opacity-50' : ''}`}>{DIFF_LABEL[c.difficulty] ?? c.difficulty}</span>
+                      <span className="min-w-0 font-semibold text-white"><span className="break-words">{c.title}</span></span>
+                      <span className={`text-xs font-semibold ${DIFF_TEXT[c.difficulty] ?? ''}`}>{DIFF_LABEL[c.difficulty] ?? c.difficulty}</span>
                       <span className="hidden text-right text-xs text-stone-400 sm:block">{c.best !== undefined && !c.solved ? `${c.best} / ${c.points}` : `${c.points} pts`}</span>
                     </>
                   );
                   const cls = `${COLS} w-full py-3.5 text-left text-sm transition-colors hover:bg-white/5`;
                   return (
                     <li key={c.slug}>
-                      {lockedForGuest
-                        ? <button type="button" className={cls} onClick={onLocked}>{inner}</button>
-                        : <Link href={`/labs/${track.slug}/${c.slug}`} className={cls}>{inner}</Link>}
+                      <Link href={`/labs/${track.slug}/${c.slug}`} className={cls}>{inner}</Link>
                     </li>
                   );
                 })}

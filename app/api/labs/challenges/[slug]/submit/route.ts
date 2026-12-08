@@ -1,18 +1,19 @@
 // POST /api/labs/challenges/{slug}/submit  { code | commands, claim?, hintsUsed?, durationMs? }  (code for python, commands for git)
-//   -> { success, data: { results, passed, total, score, allPassed, saved, canViewSolution } }
+//   -> { success, data: { results, passed, total, score, allPassed, saved, solutionAccess? } }
 // Grades the code against EVERY test (hidden ones included) in the server sandbox; the browser never sends a score.
-// Signed-in learners: the attempt is saved (table lab_attempts). Guests: only on the open challenge, graded and never stored (section 3a).
+// Signed-in learners: the attempt is saved (table lab_attempts). Guests: any challenge, graded and never stored
+// (docs/architecture/labs-open-and-solution-points.md).
 // `claim: true` is the guest's kept submission sent once after sign-in: it is re-graded here like any other Submit and saved.
 import { NextResponse } from "next/server";
 import { auth } from "@clerk/nextjs/server";
 import { fail, isSlug, readJson } from "@/lib/learnerApi";
 import { clientIp, rateLimitAllows } from "@/lib/rateLimit";
-import { canOpen, parseSubmit, submitLimits, submittedText } from "@/lib/labs/learner";
+import { parseSubmit, submitLimits, submittedText } from "@/lib/labs/learner";
 import { gradeCommandLab } from "@/lib/labs/gradeCommands";
 import { learnerResult } from "@/lib/labs/learnerView";
 import { runPythonChecks } from "@/lib/labs/runPython";
 import { scoreResults } from "@/lib/labs/evaluate";
-import { loadLiveChallenge, saveLabAttempt } from "@/lib/labs/learnerStore";
+import { loadLiveChallenge, loadSolutionAccess, saveLabAttempt } from "@/lib/labs/learnerStore";
 import type { CheckResult, PythonCheck } from "@/lib/labs/types";
 
 export const maxDuration = 60;
@@ -32,7 +33,6 @@ export async function POST(req: Request, { params }: { params: Promise<{ slug: s
   try {
     const live = await loadLiveChallenge(slug);
     if (!live) return fail(404, "Challenge not found");
-    if (!canOpen(live.body.open, !!userId)) return fail(401, "Sign in to submit this challenge");
     const answer = parsed.value;
     if (live.kind === "python" && answer.code === undefined) return fail(400, "A Python challenge takes code");
     if (live.kind !== "python" && answer.commands === undefined) return fail(400, `A ${live.kind === "git" ? "Git" : "Linux"} challenge takes the list of commands you ran`);
@@ -61,7 +61,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ slug: s
       const saved = userId
         ? await saveLabAttempt({ userId, challengeSlug: slug, trackSlug: live.trackSlug, version: live.version, code: submittedText(answer), passed: s.passed, total: s.total, score: s.score, hintsUsed: answer.hintsUsed, durationMs: answer.durationMs })
         : false;
-      return NextResponse.json({ success: true, data: { results, passed: s.passed, total: s.total, score: s.score, allPassed: s.allPassed, saved, canViewSolution: saved, claimed: parsed.value.claim && saved } });
+      const solutionAccess = userId ? await loadSolutionAccess(userId, slug, live.trackSlug).catch(() => null) : null;
+      return NextResponse.json({ success: true, data: { results, passed: s.passed, total: s.total, score: s.score, allPassed: s.allPassed, saved, claimed: parsed.value.claim && saved, ...(solutionAccess ? { solutionAccess } : {}) } });
     } finally {
       grading.delete(lockKey);
     }

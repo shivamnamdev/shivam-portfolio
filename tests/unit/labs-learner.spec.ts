@@ -1,10 +1,11 @@
 import { test, expect } from '@playwright/test';
 import {
-  GUEST_KEY, SUBMIT_LIMITS, attemptRow, canOpen, catalogView, clearGuest, hintAt, keepGuest, liveChallenge, nextChallengeSlug, parseSubmit,
+  GUEST_KEY, SUBMIT_LIMITS, attemptRow, catalogView, clearGuest, hintAt, keepGuest, liveChallenge, nextChallengeSlug, parseSubmit,
   progressFrom, readGuest, splitStatement, submitLimits, type ChallengeRow, type TrackRow,
 } from '../../lib/labs/learner';
 import { fromBase64, toBase64 } from '../../lib/labs/b64';
 import { MARKER, buildPythonGrader, parsePythonReport } from '../../lib/labs/pythonGrader';
+import { learnerChallenge } from '../../lib/labs/learnerView';
 import type { ChallengeBody } from '../../lib/labs/types';
 
 // Open Labs slice L3: learner rules (docs/architecture/open-labs.md sections 3, 3a and 15).
@@ -29,7 +30,7 @@ test.describe('Open Labs learner rules (L3) @unit', () => {
     const v = catalogView(tracks, challenges);
     expect(v.map((t) => t.slug)).toEqual(['a', 'b']);
     expect(v[0].challenges.map((c) => c.slug)).toEqual(['a1', 'a2']);
-    expect(v[0].challenges[0]).toEqual({ slug: 'a1', title: 'First', difficulty: 'easy', points: 10, tags: [], open: true });
+    expect(v[0].challenges[0]).toEqual({ slug: 'a1', title: 'First', difficulty: 'easy', points: 10, tags: [] });   // a stored open flag is not passed on
     expect(JSON.stringify(v)).not.toContain('print("hello")');   // no solution, hints or tests on the list
     expect(JSON.stringify(v)).not.toContain('"one"');
   });
@@ -51,11 +52,10 @@ test.describe('Open Labs learner rules (L3) @unit', () => {
     expect(liveChallenge(track('a'), null)).toBeNull();
   });
 
-  test('[LABL-UNIT-004] the open question is for anyone, every other one needs sign-in', () => {
-    expect(canOpen(true, false)).toBe(true);
-    expect(canOpen(true, true)).toBe(true);
-    expect(canOpen(false, true)).toBe(true);
-    expect(canOpen(false, false)).toBe(false);
+  test('[LABL-UNIT-004] every published challenge is open: no open flag reaches the list or the challenge, whatever was stored', () => {
+    const [t] = catalogView([track('a')], [challenge('o', 'a', { open: true }), challenge('c', 'a', { open: false })]);
+    for (const c of t.challenges) expect('open' in c).toBe(false);
+    expect('open' in learnerChallenge('o', 'a', 'python', body({ open: true }))).toBe(false);
   });
 
   test('[LABL-UNIT-005] the next question follows the list order and ends with null', () => {

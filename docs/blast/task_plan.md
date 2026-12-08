@@ -500,3 +500,15 @@ Branch `feat/SCP-142-labs-challenge-layout`. Blueprint: `docs/architecture/labs-
 - [x] `components/labs/LabChallenge.tsx` workspace layout; page wrappers keyed by question; editor made uncontrolled (dropped keystrokes)
 - [x] UI specs LABWS-UI-001..006, existing Labs specs updated; 88 Labs + admin Labs UI tests pass on chromium and webkit
 - [x] Docs: open-labs.md section 27, CHANGELOG, CONSTITUTION log
+
+## 2026-12-08 — Labs open to everyone; solutions 2 free per track, then bought with points (SCP-142) — Blueprint PROPOSED
+
+Branch `feat/SCP-142-labs-open-and-solution-points`. Blueprint: `docs/architecture/labs-open-and-solution-points.md`. Replaces rule 3a (one open challenge per track). Needs SQL step 12 (new table `lab_solution_unlocks` + function).
+**APPROVED 2026-12-08** ("approved, go with your recommendations": 30 points, one balance, daily XP later, guests open everything, no admin view).
+- [x] SQL step 12 file (`docs/testing/sql/step12-lab-solution-unlocks.sql`)
+- [ ] The owner runs step 12 on QA, then on production
+- [x] `lib/labs/solutionPoints.ts`, `lib/xp.ts` + unit tests (LABSOL-UNIT-001..009)
+- [x] Routes: solution GET (403 with access), POST unlock, `solutionAccess` on the challenge and the Submit; locks removed from challenge, hint and submit
+- [x] UI: /labs without locks, the Solution tab's states, admin open field, column and badges removed
+- [x] Specs updated; UI on chromium + webkit pass; LABL-API-011 skips until step 12 runs on QA
+- [x] Docs: Blueprint section 5, open-labs.md section 28, CHANGELOG, CONSTITUTION

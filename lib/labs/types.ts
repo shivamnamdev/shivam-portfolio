@@ -67,7 +67,7 @@ export type Solution = PythonSolution | CommandSolution;
 // The part of a challenge the author edits. The stored document keeps a draft copy and the published copy (like the curriculum).
 export type ChallengeBody = {
   title: string; difficulty: Difficulty; tags: string[]; points: number; order: number;
-  open: boolean;                               // anyone may open and submit it without signing in; at most one open challenge per track
+  open: boolean;                               // no longer used: every published challenge is open to everyone (labs-open-and-solution-points.md); kept so stored documents stay valid
   statementMd: string; constraintsMd?: string;
   starter: Starter; checks: Check[]; hints: string[]; solution: Solution; timeLimitMs?: number;
 };

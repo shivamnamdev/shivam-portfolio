@@ -5,11 +5,15 @@ import fs from 'node:fs';
 // Nothing is written: no Submit is pressed, no guest answer is claimed, no hint or solution is opened, nothing in the admin portal is changed.
 // The Python Run happens in the browser only, and the Git terminal is the in-browser simulator; every test fails if any POST reaches /api/labs.
 // The guest checks use an empty browser (no session); the rest use the saved owner session (npm run prod:session), which must be an admin for PRD-LAB-009.
-// The checks follow the live catalog: a check that needs something the site does not have yet (a free Python challenge, a Git track) is skipped and says why.
+// The checks follow the live catalog: a check that needs something the site does not have yet (a Python challenge, a Git track) is skipped and says why.
+// Every published lab is open to everyone; solutions open after the learner's own submission, 2 free per track, then for points
+// (docs/architecture/labs-open-and-solution-points.md). No solution is ever unlocked here: that would spend the owner's free ones or points.
 const SESSION = '.tmp/prod-session.json';
-type Challenge = { slug: string; title: string; open: boolean };
+type Challenge = { slug: string; title: string };
 type Track = { slug: string; title: string; kind: string; courseSlug?: string; challenges: Challenge[] };
-const LEARNER_KEYS = ['constraintsMd', 'difficulty', 'hasSolution', 'hintCount', 'history', 'kind', 'open', 'points', 'samples', 'slug', 'starter', 'statementMd', 'tags', 'tests', 'title', 'trackSlug'];
+const LEARNER_KEYS = ['constraintsMd', 'difficulty', 'hasSolution', 'hintCount', 'history', 'kind', 'points', 'samples', 'slug', 'solutionAccess', 'starter', 'statementMd', 'tags', 'tests', 'title', 'trackSlug'];
+const ACCESS_STATES = ['signed-out', 'submit-first', 'unavailable', 'unlocked', 'free', 'buy', 'short'];
+const re = (t: string) => new RegExp(t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
 
 async function catalog(page: Page): Promise<Track[]> {
   const res = await page.request.get('/api/labs/tracks');
@@ -52,7 +56,7 @@ test.describe('PROD Open Labs, signed out (SCP-142)', () => {
   test.use({ storageState: { cookies: [], origins: [] } });
   test.setTimeout(180_000);
 
-  test('[PRD-LAB-001] /labs lists every live track; a guest may open one free question per track, and a locked one asks to sign in', async ({ page }) => {
+  test('[PRD-LAB-001] /labs lists every live track; every question is a link a guest can open, with no lock and no "Free to try"', async ({ page }) => {
     const writes = watchWrites(page);
     const tracks = await catalog(page);
     await page.goto('/labs');
@@ -65,50 +69,38 @@ test.describe('PROD Open Labs, signed out (SCP-142)', () => {
       await expect(tab).toHaveAttribute('aria-selected', 'true');
       const box = page.locator(`section#${t.slug}`);
       await expect(box.getByRole('heading', { name: t.title })).toBeVisible({ timeout: 30_000 });
-      expect(t.challenges.filter((c) => c.open).length, `free questions in ${t.slug}`).toBeLessThanOrEqual(1);
       for (const c of t.challenges) {
-        const row = c.open ? box.getByRole('link', { name: new RegExp(c.title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')) }) : box.getByRole('button', { name: new RegExp(c.title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')) });
+        const row = box.getByRole('link', { name: re(c.title) }).first();
         await expect(row, `${t.slug}/${c.slug}`).toBeVisible();
-        if (c.open) await expect(row).toHaveAttribute('href', `/labs/${t.slug}/${c.slug}`);
+        await expect(row).toHaveAttribute('href', `/labs/${t.slug}/${c.slug}`);
       }
+      await expect(box.getByRole('button'), `${t.slug}: no row is a locked button`).toHaveCount(0);
     }
     await noSidewaysScroll(page);
     await page.screenshot({ path: 'test-results/prod-labs-list-guest.png', fullPage: true });
 
-    const locked = tracks.flatMap((t) => t.challenges.filter((c) => !c.open).map((c) => ({ t, c })))[0];
-    if (locked) {
-      await page.goto('/labs#' + locked.t.slug);
-      await page.locator(`section#${locked.t.slug}`).getByRole('button', { name: new RegExp(locked.c.title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')) }).tap();
-      const dialog = page.getByRole('dialog', { name: 'Sign in to save your progress' });
-      await expect(dialog).toBeVisible();
-      await dialog.getByRole('button', { name: 'Not now' }).tap();
-      await expect(dialog).toBeHidden();
-      await expect(page).toHaveURL(/\/labs(\?tab=[a-z]+)?(#[\w-]+)?$/);
-    }
+    await expect(page.getByText('Free to try')).toHaveCount(0);
+    await expect(page.getByLabel('Sign in to open')).toHaveCount(0);
     expect(writes).toEqual([]);
   });
 
-  test('[PRD-LAB-002] the labs API never sends hidden tests, hints or the solution to a guest, and keeps locked questions closed', async ({ page }) => {
+  test('[PRD-LAB-002] the labs API opens every question to a guest but never sends hidden tests, hint text or the solution', async ({ page }) => {
     const tracks = await catalog(page);
     test.skip(tracks.length === 0, 'no labs are published on this site yet');
     for (const t of tracks) for (const c of t.challenges) {
       const res = await page.request.get(`/api/labs/challenges/${c.slug}`);
       const body = await res.json();
-      if (!c.open) {
-        expect(res.status(), `${c.slug} is locked for a guest`).toBe(401);
-        expect(body).toMatchObject({ success: false, locked: true });
-        expect(body.data, `${c.slug}: nothing of a locked question is sent`).toBeUndefined();
-        expect((await page.request.get(`/api/labs/hint/${c.slug}/1`)).status(), `${c.slug} hint`).toBe(401);
-        continue;
-      }
-      expect(res.status(), c.slug).toBe(200);
+      expect(res.status(), `${c.slug} is open to a guest`).toBe(200);
       const d = body.data;
+      expect(d.solutionAccess, `${c.slug}: a guest is asked to sign in for the solution`).toEqual({ state: 'signed-out' });
+      const text = JSON.stringify(d);
+      expect(text, `${c.slug}: no solution in the challenge`).not.toContain('explanationMd');
       for (const k of Object.keys(d)) expect(LEARNER_KEYS, `${c.slug}: unexpected field "${k}" sent to a guest`).toContain(k);
       expect(d.history).toEqual([]);
       expect(d.samples.every((s: any) => s.visibility === 'sample'), `${c.slug}: only sample checks travel in full`).toBe(true);
       for (const h of d.tests.filter((x: any) => x.visibility === 'hidden')) expect(Object.keys(h).sort(), `${c.slug}: a hidden test is a name only`).toEqual(['id', 'name', 'visibility']);
       const sol = await page.request.get(`/api/labs/solution/${c.slug}`);
-      expect([401, 403], `${c.slug}: the solution stays closed for a guest`).toContain(sol.status());
+      expect(sol.status(), `${c.slug}: the solution stays closed for a guest`).toBe(401);
     }
   });
 
@@ -120,21 +112,25 @@ test.describe('PROD Open Labs, signed out (SCP-142)', () => {
     await expect(page.locator('.monaco-editor')).toHaveCount(0);
   });
 
-  test('[PRD-LAB-004] a locked question opened by its address shows the lock, not the question', async ({ page }) => {
-    const locked = (await catalog(page)).flatMap((t) => t.challenges.filter((c) => !c.open).map((c) => ({ t, c })))[0];
-    test.skip(!locked, 'no locked question on this site');
-    await page.goto(`/labs/${locked.t.slug}/${locked.c.slug}`);
-    await expect(page.getByRole('heading', { name: locked.c.title })).toBeVisible({ timeout: 30_000 });
-    await expect(page.getByText('Sign in to open this question.')).toBeVisible();
-    await expect(page.locator('.monaco-editor')).toHaveCount(0);
-    await page.getByRole('button', { name: 'Sign in to continue' }).tap();
+  test('[PRD-LAB-004] the last question of a track opened by its address shows the question, and its Solution tab asks a guest to sign in', async ({ page }) => {
+    const t = (await catalog(page)).find((x) => x.challenges.length > 0);
+    test.skip(!t, 'no labs are published on this site yet');
+    const c = t!.challenges[t!.challenges.length - 1];
+    await page.goto(`/labs/${t!.slug}/${c.slug}`);
+    await expect(page.getByRole('heading', { name: c.title, level: 1 })).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByText('Sign in to open this question.')).toHaveCount(0);
+    await page.getByRole('tablist', { name: 'Question panel' }).getByRole('tab', { name: 'Solution' }).tap();
+    const gate = page.getByTestId('solution-gate');
+    await expect(gate).toHaveAttribute('data-state', 'signed-out');
+    await gate.getByRole('button', { name: 'Sign in' }).tap();
     await expect(page.getByRole('dialog', { name: 'Sign in to save your progress' })).toBeVisible();
+    await page.screenshot({ path: 'test-results/prod-labs-solution-guest.png' });
   });
 
-  test('[PRD-LAB-005] the free Python question on a phone: Problem, Code and Console tabs, typing shows in the editor, Run works in the browser only', async ({ page }) => {
+  test('[PRD-LAB-005] a Python question on a phone, as a guest: Problem, Code and Console tabs, typing shows in the editor, Run works in the browser only', async ({ page }) => {
     const writes = watchWrites(page);
-    const free = (await catalog(page)).filter((t) => t.kind === 'python').flatMap((t) => t.challenges.filter((c) => c.open).map((c) => ({ t, c })))[0];
-    test.skip(!free, 'no Python track has a free question yet (mark one "free to try" in the admin portal)');
+    const free = (await catalog(page)).filter((t) => t.kind === 'python').flatMap((t) => t.challenges.map((c) => ({ t, c })))[0];
+    test.skip(!free, 'no Python track is published on this site');
     await page.goto(`/labs/${free.t.slug}/${free.c.slug}`);
     await expect(page.getByRole('heading', { name: free.c.title, level: 1 })).toBeVisible({ timeout: 30_000 });
     await expect(page.getByRole('region', { name: 'Problem' })).toBeVisible();
@@ -266,5 +262,30 @@ test.describe('PROD Open Labs, signed in with the saved session (SCP-142)', () =
     for (const r of data.rows) expect(Object.keys(r).sort()).toEqual(['attempts', 'avgHints', 'challenge', 'learners', 'passRate', 'solved', 'status', 'title', 'track']);
     expect(await card.innerText()).not.toMatch(/@/);
     await card.screenshot({ path: 'test-results/prod-labs-report.png' });
+  });
+
+  test('[PRD-LAB-010] signed in: every challenge says what its Solution tab may do, and the tab shows it without spending anything', async ({ page }) => {
+    const writes = watchWrites(page);
+    await freshSession(page);
+    const tracks = await catalog(page);
+    test.skip(tracks.length === 0, 'no labs are published on this site yet');
+    const states: string[] = [];
+    for (const t of tracks) for (const c of t.challenges) {
+      const res = await page.request.get(`/api/labs/challenges/${c.slug}`);
+      expect(res.status(), c.slug).toBe(200);
+      const a = (await res.json()).data.solutionAccess;
+      expect(ACCESS_STATES, `${c.slug}: ${JSON.stringify(a)}`).toContain(a?.state);
+      expect(a.state, `${c.slug}: signed in`).not.toBe('signed-out');
+      if (a.state === 'buy' || a.state === 'short') expect(a.price, c.slug).toBe(30);
+      if (a.state === 'free') expect(a.freeLeft, c.slug).toBeGreaterThanOrEqual(1);
+      states.push(a.state);
+    }
+    const t = tracks.find((x) => x.challenges.length > 0)!;
+    await page.goto(`/labs/${t.slug}/${t.challenges[0].slug}`);
+    await expect(page.getByRole('heading', { name: t.challenges[0].title, level: 1 })).toBeVisible({ timeout: 30_000 });
+    await page.getByRole('tablist', { name: 'Question panel' }).getByRole('tab', { name: 'Solution' }).tap();
+    await expect(page.getByTestId('solution-gate')).toHaveAttribute('data-state', states[0]);
+    await page.screenshot({ path: 'test-results/prod-labs-solution-signed-in.png' });
+    expect(writes, 'nothing is unlocked or submitted').toEqual([]);
   });
 });

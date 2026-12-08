@@ -1,6 +1,7 @@
 // GET /api/labs/challenges/{slug} -> { success, data: LearnerChallenge & { history } }
 // Statement, starter and the sample tests only (lib/labs/learnerView.ts): hidden tests, hint text and the solution never leave here.
-// The open challenge of a track is for anyone; every other one needs sign-in (docs/architecture/open-labs.md section 3a).
+// Every published challenge is open to anyone, guests included (docs/architecture/labs-open-and-solution-points.md); a signed-in learner also
+// gets their history and solutionAccess (what the Solution tab may do: submit first, free, buy, short, unlocked).
 // ?draft=1 (the admin's learner preview, docs/architecture/labs-import-and-preview.md section 4): the DRAFT of any challenge, shaped the same
 // way (hidden tests, hints and the solution still left out), plus whether learners see it. Admin only: 403 for anyone else, never a fallback.
 import { NextResponse } from "next/server";
@@ -9,8 +10,7 @@ import { isAdminEmail } from "@/lib/admin";
 import { getPrimaryEmail } from "@/lib/serverAuth";
 import { fail, isSlug } from "@/lib/learnerApi";
 import { learnerChallenge } from "@/lib/labs/learnerView";
-import { canOpen } from "@/lib/labs/learner";
-import { loadLiveChallenge, loadPreviewChallenge, myAttempts } from "@/lib/labs/learnerStore";
+import { loadLiveChallenge, loadPreviewChallenge, loadSolutionAccess, myAttempts } from "@/lib/labs/learnerStore";
 
 export const dynamic = "force-dynamic";
 
@@ -27,9 +27,8 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
     const live = await loadLiveChallenge(slug);
     if (!live) return fail(404, "Challenge not found");
     const { userId } = await auth();
-    if (!canOpen(live.body.open, !!userId)) return NextResponse.json({ success: false, error: "Sign in to open this challenge", locked: true, title: live.body.title }, { status: 401 });
-    const history = userId ? await myAttempts(userId, slug) : [];
-    return NextResponse.json({ success: true, data: { ...learnerChallenge(slug, live.trackSlug, live.kind, live.body), history }, signedIn: !!userId });
+    const [history, solutionAccess] = await Promise.all([userId ? myAttempts(userId, slug) : Promise.resolve([]), loadSolutionAccess(userId ?? null, slug, live.trackSlug)]);
+    return NextResponse.json({ success: true, data: { ...learnerChallenge(slug, live.trackSlug, live.kind, live.body), history, solutionAccess }, signedIn: !!userId });
   } catch (error) {
     console.error("lab challenge read failed:", error);
     return fail(500, "The challenge could not be loaded");
