@@ -50,6 +50,32 @@ test.describe('AAPI labs import and report (L6) @regression', () => {
     expect((await admin.request.post(URL, { data: { courses: [] } })).status()).toBe(400);
   });
 
+  test('[AAPI-LABI-005] slugs import only the picked labs; slugs without apply, unknown slugs and more than 5 are refused', async () => {
+    const before = await labRows();
+    const refuse = async (data: unknown, text: string | RegExp) => {
+      const res = await admin.request.post(URL, { data });
+      expect(res.status(), JSON.stringify(data)).toBe(400);
+      expect(JSON.stringify(await res.json())).toMatch(text);
+    };
+    await refuse({ slugs: [SLUGS[0]] }, 'slugs only go with apply');
+    await refuse({ apply: true, slugs: [SLUGS[0], 'no-such-lab-zz'] }, 'Not in the data files: no-such-lab-zz');
+    await refuse({ apply: true, slugs: ['a', 'b', 'c', 'd', 'e', 'f'] }, /slugs/);
+    await refuse({ apply: true, slugs: [] }, /slugs/);
+    expect(await labRows()).toEqual(before);                                          // a refusal writes nothing
+
+    // Pick the second Git lab only. On a database without the Git labs it is made and the first one stays "create"; on QA, where both exist,
+    // both are reported as already there and nothing is written.
+    const had = new Set(before.map((r) => `${r.kind}:${r.key}`));
+    const res = await admin.request.post(URL, { data: { courses: [GIT], apply: true, slugs: [SLUGS[1]] } });
+    expect(res.status()).toBe(200);
+    const body = (await res.json()).data;
+    const [first, second] = SLUGS.map((s) => body.results.find((r: { slug: string }) => r.slug === s));
+    if (had.has(`lab_challenge:${SLUGS[1]}`)) expect(second.action).toBe('exists');
+    else { expect(second).toMatchObject({ action: 'created', passes: true }); made.push(SLUGS[1]); if (!had.has(`lab_track:${TRACK}`)) madeTrack = true; }
+    expect(first.action).toBe(had.has(`lab_challenge:${SLUGS[0]}`) ? 'exists' : 'create');
+    expect(body.created).toBe(had.has(`lab_challenge:${SLUGS[1]}`) ? 0 : 1);
+  });
+
   test('[AAPI-LABI-003] applying the Git course makes two DRAFT git challenges in a draft track tied to the course; their imported solutions pass; a second run says exists', async () => {
     const existing = new Set((await labRows()).map((r) => `${r.kind}:${r.key}`));
     const res = await admin.request.post(URL, { data: { courses: [GIT], apply: true } });
@@ -63,13 +89,14 @@ test.describe('AAPI labs import and report (L6) @regression', () => {
     }
     if (!existing.has(`lab_track:${TRACK}`)) madeTrack = true;
     const rows = await labRows();
-    expect(rows.filter((r) => SLUGS.includes(r.key)).every((r) => r.status === 'draft')).toBe(true);
+    // What this run made is a draft (labs that were already there, such as the ones published on QA, are left as they are).
+    expect(rows.filter((r) => made.includes(r.key)).every((r) => r.status === 'draft')).toBe(true);
     const track = (await adminDb().from('content_docs').select('status, doc').eq('kind', 'lab_track').eq('key', TRACK).single()).data!;
-    expect(track.status).toBe('draft');
+    if (madeTrack) expect(track.status).toBe('draft');
     expect(track.doc).toMatchObject({ kind: 'git', courseSlug: GIT });
     const ch = (await adminDb().from('content_docs').select('doc').eq('kind', 'lab_challenge').eq('key', SLUGS[0]).single()).data!;
     expect((ch.doc as any).draft.starter.repo).toMatchObject({ commits: [], initialized: false });
-    expect((ch.doc as any).published ?? null).toBeNull();
+    if (made.includes(SLUGS[0])) expect((ch.doc as any).published ?? null).toBeNull();
 
     const again = (await (await admin.request.post(URL, { data: { courses: [GIT], apply: true } })).json()).data;
     expect(again.results.filter((r: { kind: string }) => r.kind === 'git').map((r: { action: string }) => r.action)).toEqual(['exists', 'exists']);

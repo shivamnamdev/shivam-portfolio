@@ -8,7 +8,7 @@ import { writeAudit } from "@/lib/adminApi/audit";
 import { newChallengeDoc } from "@/lib/adminApi/labs";
 import { challengeNote } from "@/lib/adminApi/labsStore";
 import { assertChallenge, challengeShape } from "@/lib/labs/schema";
-import { gitChallenge, labSources, pythonChallenge, trackDoc, trackSlugFor, type LabSource } from "@/lib/labs/importLabs";
+import { gitChallenge, importRequestProblem, labSources, pythonChallenge, trackDoc, trackSlugFor, type LabSource } from "@/lib/labs/importLabs";
 import { gradeGit } from "@/lib/labs/gradeCommands";
 import { runPythonChecks } from "@/lib/labs/runPython";
 import type { ChallengeBody, CommandSolution, GitStarter, PythonCheck } from "@/lib/labs/types";
@@ -16,7 +16,8 @@ import { courseCurriculumMap } from "@/data/learning-content";
 
 // Open Labs slice L6 (docs/architecture/open-labs.md section 18), owner only: copies the labs of data/learning-content.ts into Open Labs as
 // DRAFT challenges, in draft tracks tied to their course. Dry run unless `apply`; a dry run reads no file. Apply makes at most BATCH new
-// challenges a call (each one fetches its files and runs its solution), so the screen offers "Import the next ones". An existing challenge
+// challenges a call (each one fetches its files and runs its solution); `slugs` names the ones to make (the screen sends the owner's
+// ticks in calls of 5). An existing challenge
 // is never changed. Nothing is published.
 export const maxDuration = 60;
 const BATCH = 5;
@@ -68,7 +69,7 @@ async function build(src: LabSource): Promise<{ body: ChallengeBody; notes: stri
 export async function POST(req: NextRequest) {
   return handle(async () => {
     const actor = await authorize(req, "import:run");
-    const body = parseObject(await readBody(req), { courses: optional(arrayOf(slug, { min: 1, max: 20 })), apply: optional(bool) });
+    const body = parseObject(await readBody(req), { courses: optional(arrayOf(slug, { min: 1, max: 20 })), slugs: optional(arrayOf(slug, { min: 1, max: BATCH })), apply: optional(bool) });
     const apply = body.apply === true;
     if (apply) await limitWrites(actor);
 
@@ -76,6 +77,9 @@ export async function POST(req: NextRequest) {
     const unknown = (body.courses ?? []).filter((c) => !all.some((s) => s.course === c));
     if (unknown.length) throw badRequest(`No labs for: ${unknown.join(", ")}`, { courses: "unknown course" });
     const sources = body.courses ? all.filter((s) => body.courses!.includes(s.course)) : all;
+    const problem = importRequestProblem({ apply, slugs: body.slugs }, sources);
+    if (problem) throw badRequest(problem, { slugs: problem });
+    const picked = (src: LabSource) => !body.slugs || body.slugs.includes(src.slug);
 
     const started = Date.now();
     const tracksMade = new Set<string>();
@@ -85,7 +89,7 @@ export async function POST(req: NextRequest) {
       const base = { slug: src.slug, title: src.title, course: src.course, kind: src.kind };
       if (src.skip) { results.push({ ...base, action: "skipped", notes: [src.skip] }); continue; }
       if (await find("lab_challenge", src.slug)) { results.push({ ...base, action: "exists", notes: ["already in Open Labs; left as it is"] }); continue; }
-      if (!apply || made >= BATCH || Date.now() - started > TIME_BUDGET_MS) { results.push({ ...base, action: "create", notes: src.notes }); continue; }
+      if (!apply || !picked(src) || made >= BATCH || Date.now() - started > TIME_BUDGET_MS) { results.push({ ...base, action: "create", notes: src.notes }); continue; }
       try {
         const r = await build(src);
         if ("skip" in r) { results.push({ ...base, action: "skipped", notes: [r.skip] }); continue; }
