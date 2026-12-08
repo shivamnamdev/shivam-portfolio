@@ -1,0 +1,71 @@
+import { test, expect } from '@playwright/test';
+import { LAB_TABS, filterTracks, initialTab, labTabs, rowStatus, tabStats, trackSolved } from '../../lib/labs/catalogTabs';
+import type { CatalogChallenge, CatalogTrack } from '../../lib/labs/learner';
+
+// The /labs technology tabs (docs/architecture/labs-catalog-tabs.md section 3).
+const ch = (slug: string, over: Partial<CatalogChallenge> = {}): CatalogChallenge => ({ slug, title: slug, difficulty: 'easy', points: 10, tags: [], open: false, ...over });
+const tr = (slug: string, kind: CatalogTrack['kind'], challenges: CatalogChallenge[]): CatalogTrack => ({ slug, title: slug, kind, description: '', challenges });
+
+const PY = tr('py-basics', 'python', [ch('p1', { open: true, title: 'Add Two', tags: ['Math'] }), ch('p2', { difficulty: 'medium', title: 'Reverse a word' }), ch('p3', { difficulty: 'hard', title: 'Sort' })]);
+const PY2 = tr('py-more', 'python', [ch('q1', { open: true, title: 'Loops' })]);
+const LX = tr('linux-1', 'linux', [ch('l1', { open: true, title: 'List files' })]);
+
+test.describe('Labs catalog tabs @unit', () => {
+  test('[LABTAB-UNIT-001] tabs come in a fixed order; a tab is enabled only when it holds a live challenge', () => {
+    const tabs = labTabs([PY, PY2, LX]);
+    expect(tabs.map((t) => t.id)).toEqual(['python', 'git', 'linux', 'docker', 'kubernetes', 'sql']);
+    expect(tabs.map((t) => t.enabled)).toEqual([true, false, true, false, false, false]);
+    expect(tabs[0]).toMatchObject({ trackCount: 2, challengeCount: 4 });
+    expect(tabs[1]).toMatchObject({ trackCount: 0, challengeCount: 0 });
+    // a track with no challenge does not light up its tab
+    expect(labTabs([tr('git-empty', 'git', [])])[1].enabled).toBe(false);
+  });
+
+  test('[LABTAB-UNIT-002] Docker, Kubernetes and SQL have no lab kind, so they are always greyed', () => {
+    for (const id of ['docker', 'kubernetes', 'sql']) expect(LAB_TABS.find((t) => t.id === id)!.kinds).toEqual([]);
+    const every = labTabs([PY, LX, tr('g', 'git', [ch('g1')])]);
+    expect(every.filter((t) => !t.enabled).map((t) => t.id)).toEqual(['docker', 'kubernetes', 'sql']);
+  });
+
+  test('[LABTAB-UNIT-003] the first tab: ?tab=, then the #track of the address, then the first enabled, else none', () => {
+    const tracks = [PY, LX];
+    const tabs = labTabs(tracks);
+    expect(initialTab(tabs, 'linux', null, tracks)).toBe('linux');
+    expect(initialTab(tabs, 'linux', 'py-basics', tracks)).toBe('linux');          // the query wins over the hash
+    expect(initialTab(tabs, 'git', null, tracks)).toBe('python');                    // a greyed tab is never opened
+    expect(initialTab(tabs, 'nonsense', null, tracks)).toBe('python');
+    expect(initialTab(tabs, null, 'linux-1', tracks)).toBe('linux');                // "Practice this course" link
+    expect(initialTab(tabs, null, 'no-such-track', tracks)).toBe('python');
+    expect(initialTab(tabs, null, null, tracks)).toBe('python');
+    expect(initialTab(labTabs([]), 'python', null, [])).toBeNull();
+  });
+
+  test('[LABTAB-UNIT-004] header numbers for a guest: total, free and sign-in needed, no solved count', () => {
+    const s = tabStats([PY, PY2, LX], LAB_TABS[0], false);
+    expect(s).toEqual({ total: 4, free: 2, signInNeeded: 2, byDifficulty: { easy: { total: 2 }, medium: { total: 1 }, hard: { total: 1 } } });
+    expect('solved' in s).toBe(false);
+    expect(tabStats([], LAB_TABS[3], false)).toMatchObject({ total: 0, free: 0, signInNeeded: 0 });
+  });
+
+  test('[LABTAB-UNIT-005] header numbers for a signed-in learner count solved per difficulty; tried is not solved', () => {
+    const mine = tr('py-basics', 'python', [ch('p1', { open: true, solved: true, best: 10 }), ch('p2', { difficulty: 'medium', best: 5 }), ch('p3', { difficulty: 'hard', solved: true, best: 10 })]);
+    const s = tabStats([mine, LX], LAB_TABS[0], true);
+    expect(s).toEqual({ total: 3, free: 1, signInNeeded: 0, solved: 2, byDifficulty: { easy: { total: 1, solved: 1 }, medium: { total: 1, solved: 0 }, hard: { total: 1, solved: 1 } } });
+    expect(trackSolved(mine)).toEqual({ solved: 2, total: 3 });
+    expect(mine.challenges.map(rowStatus)).toEqual(['solved', 'tried', 'solved']);
+    expect(rowStatus({})).toBe('new');
+    expect(rowStatus({ best: 0 })).toBe('tried');
+  });
+
+  test('[LABTAB-UNIT-006] search matches title or tag, ignores case and spaces, keeps the tab only, and drops empty tracks', () => {
+    const tab = LAB_TABS[0];
+    expect(filterTracks([PY, PY2, LX], tab, '').map((t) => t.slug)).toEqual(['py-basics', 'py-more']);
+    expect(filterTracks([PY, PY2, LX], tab, '   ').map((t) => t.challenges.length)).toEqual([3, 1]);
+    const byTitle = filterTracks([PY, PY2, LX], tab, '  REVERSE ');
+    expect(byTitle.map((t) => [t.slug, t.challenges.map((c) => c.slug)])).toEqual([['py-basics', ['p2']]]);
+    expect(filterTracks([PY, PY2], tab, 'math')[0].challenges.map((c) => c.slug)).toEqual(['p1']);   // a tag
+    expect(filterTracks([PY, PY2, LX], tab, 'list files')).toEqual([]);                              // other tab's challenge
+    expect(filterTracks([PY], tab, 'zzz')).toEqual([]);
+    expect(PY.challenges).toHaveLength(3);                                                            // the input is not changed
+  });
+});

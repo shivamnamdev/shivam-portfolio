@@ -477,3 +477,11 @@ Data shapes: `Track`, `Challenge`, `Check` (stdout, call, git-state, fs-state, u
 - [ ] Labs import selection, clearer import states, Labs learner preview (2026-12-08): Blueprint APPROVED (calls of 5; list plus real draft page). Slice 1 (import selection and states) merged (PR #183); slice 2 (Labs learner preview, /preview/labs and the draft challenge page) built on feat/SCP-142-labs-learner-preview, open-labs.md section 22
 - [ ] Labs import leaves deliberate errors out (2026-12-08, branch feat/SCP-142-import-drop-demo-errors): owner request ("change the importer to drop the deliberate error") after Day 01 could not be published on production; kept only when the solution then passes; existing drafts are not changed (delete and import again). open-labs.md section 23
 - [ ] Labs Publish always publishes, failing tests shown in the admin portal (2026-12-08, branch feat/SCP-142-publish-with-failing-tests): owner request; Blueprint APPROVED 2026-12-08 (both recommendations), built with unit, API and UI tests; open-labs.md section 24
+
+## 2026-12-08 — Labs catalog tabs and practice-list layout (SCP-142) — Blueprint APPROVED 2026-12-08 ("approved, go with your recommendations")
+
+Branch `feat/SCP-142-labs-catalog-tabs`. Blueprint: `docs/architecture/labs-catalog-tabs.md`. Later: several tables per track by question level (Blueprint section 7).
+- [x] `lib/labs/catalogTabs.ts` + unit tests (LABTAB-UNIT-001..006)
+- [x] `/labs` page: tabs, header card, track picker, search, track tables, progress ring
+- [x] UI specs (LABTAB-UI-001..006, chromium + webkit, phone) + screenshots to owner
+- [x] Docs: open-labs.md section 25, CHANGELOG, CONSTITUTION log
