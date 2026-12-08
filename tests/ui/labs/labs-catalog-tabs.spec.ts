@@ -149,4 +149,27 @@ test.describe('Labs catalog tabs @regression', () => {
     await expect(page).toHaveURL(/\/labs\/linux-basics\/list-files$/);
     await ctx.close();
   });
+
+  test('[LABTAB-UI-007] a track has one table per level, Easy then Medium then Hard; the search hides an emptied level; solved counts per level', async ({ page }) => {
+    await page.setViewportSize({ width: 1400, height: 1000 });
+    await tracksApi(page, { signedIn: true });
+    await page.goto('/labs');
+    const basics = page.getByRole('tabpanel').getByRole('region', { name: 'Python basics' });
+    const levels = basics.getByRole('group');
+    await expect(levels).toHaveCount(3);
+    await expect(levels.nth(0)).toHaveAccessibleName('Python basics: Easy');
+    await expect(levels.nth(1)).toHaveAccessibleName('Python basics: Medium');
+    await expect(levels.nth(2)).toHaveAccessibleName('Python basics: Hard');
+    await expect(basics.getByTestId('level-easy')).toContainText('Easy · 1 question');
+    await expect(basics.getByTestId('level-easy')).toContainText('1 / 1 solved');
+    await expect(basics.getByTestId('level-medium')).toContainText('0 / 1 solved');
+    await expect(basics.getByTestId('level-medium').getByRole('link', { name: /Reverse a word/ })).toBeVisible();
+    await expect(basics.getByTestId('level-hard').getByRole('link', { name: /Count the primes/ })).toBeVisible();
+    const more = page.getByRole('region', { name: 'Python practice' });
+    await expect(more.getByRole('group')).toHaveCount(1);                                  // a one-level track has one table
+    await page.screenshot({ path: `${SHOTS}/5-level-tables.png`, fullPage: true });
+    await page.getByRole('searchbox', { name: 'Search questions' }).fill('reverse');
+    await expect(basics.getByRole('group')).toHaveCount(1);
+    await expect(basics.getByTestId('level-medium')).toBeVisible();
+  });
 });

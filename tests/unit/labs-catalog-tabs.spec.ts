@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { LAB_TABS, filterTracks, initialTab, labTabs, rowStatus, tabStats, trackSolved } from '../../lib/labs/catalogTabs';
+import { LAB_TABS, filterTracks, levelTables, initialTab, labTabs, rowStatus, tabStats, trackSolved } from '../../lib/labs/catalogTabs';
 import type { CatalogChallenge, CatalogTrack } from '../../lib/labs/learner';
 
 // The /labs technology tabs (docs/architecture/labs-catalog-tabs.md section 3).
@@ -67,5 +67,21 @@ test.describe('Labs catalog tabs @unit', () => {
     expect(filterTracks([PY, PY2, LX], tab, 'list files')).toEqual([]);                              // other tab's challenge
     expect(filterTracks([PY], tab, 'zzz')).toEqual([]);
     expect(PY.challenges).toHaveLength(3);                                                            // the input is not changed
+  });
+
+  test('[LABTAB-UNIT-007] a track splits into Easy, Medium and Hard tables, in that order; empty levels give no table; the track order is kept inside', () => {
+    const t = tr('mixed', 'python', [ch('h1', { difficulty: 'hard' }), ch('e1'), ch('m1', { difficulty: 'medium' }), ch('e2'), ch('h2', { difficulty: 'hard' })]);
+    expect(levelTables(t).map((l) => [l.level, l.label, l.challenges.map((c) => c.slug)])).toEqual([
+      ['easy', 'Easy', ['e1', 'e2']], ['medium', 'Medium', ['m1']], ['hard', 'Hard', ['h1', 'h2']],
+    ]);
+    expect(levelTables(tr('easy-only', 'python', [ch('a'), ch('b')])).map((l) => l.level)).toEqual(['easy']);
+    expect(levelTables(tr('no-medium', 'python', [ch('h', { difficulty: 'hard' }), ch('e')])).map((l) => l.level)).toEqual(['easy', 'hard']);
+    expect(levelTables(tr('empty', 'python', []))).toEqual([]);
+  });
+
+  test('[LABTAB-UNIT-008] the search runs before the split, so a level the search empties gets no table', () => {
+    const [basics] = filterTracks([PY], LAB_TABS[0], 'reverse');
+    expect(levelTables(basics).map((l) => [l.level, l.challenges.map((c) => c.slug)])).toEqual([['medium', ['p2']]]);
+    expect(levelTables(PY).map((l) => l.level)).toEqual(['easy', 'medium', 'hard']);
   });
 });

@@ -101,4 +101,4 @@ Left out on purpose:
 
 ## 7. Later (owner, 2026-12-08)
 
-- **Several tables per track:** one per level of question. This needs a level (or section) field on the challenge, filled in the editor and by the import. Until then, it is one table per track.
+- **Several tables per track:** one per level of question. Done 2026-12-08, with the level being the difficulty ([labs-level-tables.md](labs-level-tables.md)).

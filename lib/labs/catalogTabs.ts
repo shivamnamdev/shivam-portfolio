@@ -78,3 +78,13 @@ export const trackSolved = (t: CatalogTrack) => ({ solved: t.challenges.filter((
 // A row's status: solved, tried (a saved best below full points), or not started.
 export type RowStatus = "solved" | "tried" | "new";
 export const rowStatus = (c: { solved?: boolean; best?: number }): RowStatus => (c.solved ? "solved" : c.best !== undefined ? "tried" : "new");
+
+// One table per question level inside a track (docs/architecture/labs-level-tables.md): the level is the difficulty.
+// Easy, then Medium, then Hard; a level with no question gets no table; inside a level the track's own order is kept.
+export const LEVEL_LABEL: Record<Difficulty, string> = { easy: "Easy", medium: "Medium", hard: "Hard" };
+export type LevelTable = { level: Difficulty; label: string; challenges: CatalogTrack["challenges"] };
+export function levelTables(track: Pick<CatalogTrack, "challenges">): LevelTable[] {
+  return DIFFICULTIES
+    .map((level) => ({ level, label: LEVEL_LABEL[level], challenges: track.challenges.filter((c) => c.difficulty === level) }))
+    .filter((t) => t.challenges.length > 0);
+}
