@@ -385,3 +385,31 @@ Blueprint: [labs-level-tables.md](labs-level-tables.md) (approved 2026-12-08, Op
 - **Setting a question's level:** use the Difficulty field in the challenge editor, then publish. The import makes every challenge Easy, so imported tracks show one Easy table until their difficulties are set.
 - **Tests:** new LABTAB-UNIT-007..008 and LABTAB-UI-007. No API change, no SQL, no new package.
 
+## 27. The challenge page as a full-screen workspace (2026-12-08, branch `feat/SCP-142-labs-challenge-layout`, SCP-142)
+
+Blueprint: [labs-challenge-layout.md](labs-challenge-layout.md) (approved 2026-12-08).
+
+- **Slim lab bar** in place of the site Navbar, on `/labs/{track}/{slug}` and its admin draft preview:
+  - the logo;
+  - the track's name (to `/labs#{track}`);
+  - ‹ and › to the neighbouring questions (`neighbours` in `lib/labs/workspace.ts`), greyed at the ends;
+  - "Free to try";
+  - Sign in (the sign-in dialog) or the account button.
+  - The site's top banners are not shown on this page.
+- **Left panel:** Question, Solution and Submissions tabs.
+  - Question: title, difficulty and points pills, statement, constraints, samples, hints one at a time.
+  - Solution: unchanged gate.
+  - Submissions: up to 20.
+- **Divider:** resizes the panels by mouse, or by the arrow, Home and End keys (`role="separator"`). The question panel stays between 25% and 65% (it starts at 40%), and the width is kept in localStorage `labs:split`.
+- **Right panel:**
+  - a toolbar with the kind ("Python", "Git terminal", "Linux terminal"), Hint (opens the next hint in the Question tab) and Reset (icon);
+  - the editor or terminal filling the height;
+  - a Console (results, "Next question") that opens on Run or Submit and closes from the Console button;
+  - Run and Submit in the bottom bar.
+- **Phone:** Problem, Code (or Terminal) and Console tabs, with Run and Submit fixed at the bottom. The phone's last tab is now "Console" (was "Results").
+- **Editor fix found by the tests:** the editor is uncontrolled (`defaultValue` and `onMount`). Passing `value` back on every keystroke let a late render undo fast typing and move the cursor. The page sets the text only on load and Reset.
+- **Fresh state per question:** the page wrappers key `LabChallenge` by `track/slug`, so moving with ‹ › starts the next question fresh.
+- **Tests:**
+  - new: LABWS-UNIT-001..005, LABWS-UI-001..006;
+  - updated: LAB-UI-004 and LAB-UI-005, LABP-UI-002, and PRD-LAB-005 (the Console tab).
+

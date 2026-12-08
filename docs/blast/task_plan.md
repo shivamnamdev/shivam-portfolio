@@ -492,3 +492,11 @@ Branch `feat/SCP-142-labs-level-tables`. Blueprint: `docs/architecture/labs-leve
 - [x] `levelTables` in `lib/labs/catalogTabs.ts` + unit tests
 - [x] `/labs` track sections split into Easy, Medium, Hard tables
 - [x] UI specs + screenshots; docs
+
+## 2026-12-08 — Labs challenge page as a full-screen workspace (SCP-142) — Blueprint APPROVED 2026-12-08 ("approved, go with your recommendations")
+
+Branch `feat/SCP-142-labs-challenge-layout`. Blueprint: `docs/architecture/labs-challenge-layout.md` (owner's neetcode.io screenshot as the layout model).
+- [x] `lib/labs/workspace.ts` + unit tests (LABWS-UNIT-001..005)
+- [x] `components/labs/LabChallenge.tsx` workspace layout; page wrappers keyed by question; editor made uncontrolled (dropped keystrokes)
+- [x] UI specs LABWS-UI-001..006, existing Labs specs updated; 88 Labs + admin Labs UI tests pass on chromium and webkit
+- [x] Docs: open-labs.md section 27, CHANGELOG, CONSTITUTION log

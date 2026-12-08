@@ -47,7 +47,9 @@ test.describe('Labs learner preview @regression', () => {
     await expect(banner).toContainText('A draft: learners do not see it until it is published.');
     await expect(page.getByRole('button', { name: 'Submit', exact: true })).toBeDisabled();
     await expect(page.getByRole('button', { name: /^Show hint/ })).toHaveCount(0);
+    await page.getByRole('tablist', { name: 'Question panel' }).getByRole('tab', { name: 'Solution' }).click();
     await expect(page.getByText('Learners see it after their first submission (off in the preview).')).toBeVisible();
+    await page.getByRole('tablist', { name: 'Question panel' }).getByRole('tab', { name: 'Question' }).click();
     await expect(page.getByRole('link', { name: 'Labs preview' })).toHaveAttribute('href', '/preview/labs');
 
     await page.locator('.monaco-editor').first().waitFor({ timeout: 60_000 });

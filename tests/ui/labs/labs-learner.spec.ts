@@ -133,7 +133,7 @@ test.describe('Open Labs learner pages (L3) @regression', () => {
     await expect(page.getByRole('dialog', { name: 'Sign in to save your progress' })).toBeVisible();
   });
 
-  test('[LAB-UI-004] on a phone the challenge has Problem, Code and Results tabs', async ({ page }) => {
+  test('[LAB-UI-004] on a phone the challenge has Problem, Code and Console tabs', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     labsApi(page, { signedIn: false });
     await page.goto('/labs/python-basics/add-two');
@@ -146,7 +146,7 @@ test.describe('Open Labs learner pages (L3) @regression', () => {
     await expect(problem).toBeHidden();
     await typeCode(page, SOLUTION);
     await page.getByRole('button', { name: 'Submit', exact: true }).click();
-    await expect(page.getByRole('tab', { name: 'Results' })).toHaveAttribute('aria-selected', 'true');
+    await expect(page.getByRole('tab', { name: 'Console' })).toHaveAttribute('aria-selected', 'true');
     await expect(page.getByTestId('lab-submit-result').getByText('All tests pass!')).toBeVisible();
     await page.screenshot({ path: `${SHOTS}/5-phone-results.png` });
   });
@@ -164,12 +164,16 @@ test.describe('Open Labs learner pages (L3) @regression', () => {
     expect(claims).toHaveLength(1);
     expect(await page.evaluate(() => sessionStorage.getItem('labs:guest-submission'))).toBeNull();
 
+    const side = page.getByRole('tablist', { name: 'Question panel' });
+    await side.getByRole('tab', { name: 'Submissions' }).click();
     await expect(page.getByTestId('lab-history')).toContainText('2 of 2 tests');
+    await side.getByRole('tab', { name: 'Question' }).click();
     await page.getByRole('button', { name: 'Show hint 1 of 2' }).click();
     await expect(page.getByText('Use int() on each line')).toBeVisible();
     await expect(page.getByText('Then add them')).toHaveCount(0);
     await page.getByRole('button', { name: 'Show hint 2 of 2' }).click();
     await expect(page.getByText('Then add them')).toBeVisible();
+    await side.getByRole('tab', { name: 'Solution' }).click();
     await page.getByRole('button', { name: 'Show the solution' }).click();
     await expect(page.getByRole('region', { name: 'Problem' }).getByText('print(a + b)')).toBeVisible();
 
