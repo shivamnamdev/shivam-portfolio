@@ -4,12 +4,16 @@
 // a challenge is live only when it is published and so is its track; a track is listed only when it holds a live challenge.
 import type { ChallengeBody, Difficulty, LabKind } from "./types";
 import { LEARNER_KINDS, type TrackRow } from "./learner";
+import { publishCheckText } from "../adminUi/labs";
+import type { PublishCheck } from "../adminApi/labs";
 
-export type PreviewChallengeRow = { slug: string; status: string; doc: { trackSlug: string; kind: LabKind; draft: ChallengeBody; published: ChallengeBody | null } };
-export type PreviewChallenge = { slug: string; title: string; difficulty: Difficulty; points: number; open: boolean; status: string; live: boolean; note: string | null };
+export type PreviewChallengeRow = { slug: string; status: string; doc: { trackSlug: string; kind: LabKind; draft: ChallengeBody; published: ChallengeBody | null; publishCheck?: PublishCheck | null } };
+export type PreviewChallenge = { slug: string; title: string; difficulty: Difficulty; points: number; open: boolean; status: string; live: boolean; note: string | null; failing: string | null };
 export type PreviewTrack = { slug: string; title: string; kind: LabKind; status: string; live: boolean; note: string | null; challenges: PreviewChallenge[] };
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+// The admin's mark for a published challenge whose solution failed tests at Publish (docs/architecture/labs-publish-with-failing-tests.md).
+export const failingMark = (c: Pick<PreviewChallengeRow, "status" | "doc">): string | null => (c.status === "draft" ? null : publishCheckText(c.doc.publishCheck)?.mark ?? null);
 const trackWord = (status: string) => (status === "archived" ? "archived" : "a draft");
 
 // Whether learners see this challenge, and if not (or not as shown), why.
@@ -34,7 +38,7 @@ export function previewCatalog(tracks: TrackRow[], challenges: PreviewChallengeR
         .sort(byOrder)
         .map(({ c }) => {
           const v = challengePreviewNote(t.status, c);
-          return { slug: c.slug, title: c.doc.draft.title, difficulty: c.doc.draft.difficulty, points: c.doc.draft.points, open: c.doc.draft.open, status: c.status, ...v };
+          return { slug: c.slug, title: c.doc.draft.title, difficulty: c.doc.draft.difficulty, points: c.doc.draft.points, open: c.doc.draft.open, status: c.status, ...v, failing: failingMark(c) };
         });
       const live = t.status === "published" && list.some((c) => c.live);
       const note = t.status !== "published" ? `${t.status === "archived" ? "Archived" : "A draft track"}: learners see none of it.`

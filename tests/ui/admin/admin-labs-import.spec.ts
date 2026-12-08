@@ -78,7 +78,7 @@ test.describe('ADMUI labs import and report (L6) @regression', () => {
     await expect(importBtn).toBeDisabled();
 
     await result.getByText('What the states mean').click();
-    await expect(result.getByText('Publish refuses it until it has tests its solution passes')).toBeVisible();
+    await expect(result.getByText('Publish still publishes it, marked with the failing tests')).toBeVisible();
     await panel.screenshot({ path: `${SHOTS}/2-admin-import.png` });
   });
 

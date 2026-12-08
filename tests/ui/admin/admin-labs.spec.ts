@@ -125,7 +125,7 @@ test.describe('ADMUI labs (L2) @regression', () => {
     await expect(page.getByText('Saved draft differs from the published copy')).toBeVisible();
     await page.getByRole('button', { name: 'Publish' }).click();
     const dialog = page.getByRole('dialog');
-    await expect(dialog).toContainText('Your solution is run against every test first');
+    await expect(dialog).toContainText('the challenge is published either way');
     await dialog.getByRole('button', { name: 'Publish' }).click();
     await expect(page.getByRole('status').filter({ hasText: 'Published' })).toBeVisible();
     await expect(page.getByText('Saved draft differs from the published copy')).toHaveCount(0);

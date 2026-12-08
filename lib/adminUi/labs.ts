@@ -5,6 +5,7 @@
 import { isSlug, sameJson } from "./forms";
 import type { ChallengeBody, Check, Difficulty, FsNode, FsRule, GitRepoState, GitRule, LabKind, LinuxStarter } from "../labs/types";
 import { lookup } from "../labs/evaluate";
+import type { PublishCheck } from "../adminApi/labs";
 
 export const KIND_LABEL: Record<LabKind, string> = { python: "Python", git: "Git", linux: "Linux" };
 export const DIFFICULTY_LABEL: Record<Difficulty, string> = { easy: "Easy", medium: "Medium", hard: "Hard" };
@@ -17,7 +18,7 @@ export const CHECK_KINDS_FOR: Record<LabKind, Check["kind"][]> = { python: ["std
 export type TrackView = { slug: string; status: string; version: number; title: string; kind: LabKind; courseSlug?: string; description?: string; order?: number; updatedAt: string };
 export type ChallengeView = {
   slug: string; status: string; version: number; trackSlug: string; kind: LabKind; title: string; draft: ChallengeBody; published: ChallengeBody | null;
-  publishedAt: string | null; hasUnpublishedChanges: boolean; updatedAt: string;
+  publishedAt: string | null; hasUnpublishedChanges: boolean; updatedAt: string; publishCheck?: PublishCheck | null;
 };
 export type VerifyView = { results: { id: string; name: string; visibility: string; pass: boolean; actual?: string }[]; passed: number; total: number; allPassed: boolean };
 
@@ -337,8 +338,8 @@ export function importState(i: Pick<ImportItem, "action" | "passes">): ImportSta
 }
 export const IMPORT_LEGEND: { label: string; meaning: string }[] = [
   { label: "Ready to import", meaning: "Not in Labs yet. Tick it and press Import selected." },
-  { label: "Imported, ready to publish", meaning: "Made as a draft and its solution passes its test, so Publish will accept it. Review the statement first." },
-  { label: "Imported, needs tests", meaning: "Made as a draft, but Publish refuses it until it has tests its solution passes. Usually the solution reads input(): add tests with the input." },
+  { label: "Imported, ready to publish", meaning: "Made as a draft and its solution passes its test. Review the statement first, then publish." },
+  { label: "Imported, needs tests", meaning: "Made as a draft, but its solution fails its one test (usually it reads input()). Publish still publishes it, marked with the failing tests; add tests with the input first so learners can pass." },
   { label: "Already in Labs", meaning: "Imported before. The import never changes a lab that exists." },
   { label: "Not imported", meaning: "The import cannot make it (a Word file, an exam, a missing file). Copy it by hand if you want it." },
   { label: "Import failed", meaning: "Something went wrong while reading its files or running its solution. The error is in the notes." },
@@ -407,4 +408,16 @@ export function trackChallengesNote(trackStatus: string, publishedChallenges: nu
   if (publishedChallenges === 0) return null;
   const n = publishedChallenges === 1 ? "1 published challenge waits" : `${publishedChallenges} published challenges wait`;
   return `${n} for this track: learners see none of them on /labs until you publish the track.`;
+}
+
+// Publish always publishes (docs/architecture/labs-publish-with-failing-tests.md). What the last Publish found when it ran the solution
+// against the tests: a short mark for lists and a sentence for the editor; null when every test passed (or nothing was recorded).
+export function publishCheckText(check: PublishCheck | null | undefined): { mark: string; text: string } | null {
+  if (!check) return null;
+  if (check.error) return { mark: "⚠ solution not run", text: `Published, but the solution could not be run (${check.error}). Learners may not be able to pass its tests: fix the solution and publish again.` };
+  const failed = check.total - check.passed;
+  if (failed <= 0) return null;
+  const words = `${failed} of ${check.total} ${failed === 1 ? "test fails" : "tests fail"}`;
+  const names = check.failing.length ? `: ${check.failing.join(", ")}${failed > check.failing.length ? ", …" : ""}` : "";
+  return { mark: `⚠ ${words}`, text: `Published. ${words} with your solution${names}. Learners may not be able to pass ${failed === 1 ? "it" : "them"}: fix the test or the solution and publish again.` };
 }

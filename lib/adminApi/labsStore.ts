@@ -8,13 +8,13 @@ import { scoreResults } from "@/lib/labs/evaluate";
 import type { ChallengeBody, CommandSolution, PythonCheck, PythonSolution } from "@/lib/labs/types";
 import { gradeCommandLab } from "@/lib/labs/gradeCommands";
 import { authorize } from "./guard";
-import { ok, unprocessable } from "./envelope";
+import { ApiError, ok, unprocessable } from "./envelope";
 import { ifMatchVersion, limitWrites } from "./request";
 import { getRow, shape, updateRow } from "./docStore";
 import { writeAudit } from "./audit";
 import { slugParam } from "./engagementStore";
 import { COURSE_ACTIONS } from "./courses";
-import { challengeView, discardDoc, openConflict, publishDoc, type ChallengeDoc } from "./labs";
+import { challengeView, discardDoc, openConflict, publishCheckOf, publishDoc, type ChallengeDoc } from "./labs";
 
 type Row = Awaited<ReturnType<typeof getRow>>;
 
@@ -26,7 +26,10 @@ export const challengeShape = (r: Row) => {
   return { slug, status, version, ...challengeView(r.doc as unknown as ChallengeDoc), createdAt, updatedAt, updatedBy };
 };
 // What the audit log keeps: who and what, not the whole text of a challenge.
-export const challengeNote = (r: Row) => ({ status: r.status, version: r.version, title: (r.doc as unknown as ChallengeDoc).title, published: !!(r.doc as unknown as ChallengeDoc).published });
+export const challengeNote = (r: Row) => {
+  const d = r.doc as unknown as ChallengeDoc;
+  return { status: r.status, version: r.version, title: d.title, published: !!d.published, ...(d.publishCheck ? { checks: `${d.publishCheck.passed}/${d.publishCheck.total}${d.publishCheck.error ? " not run" : ""}` } : {}) };
+};
 
 // Every challenge of a track (slug and published copy), for the one-open rule and the track delete rule.
 export async function challengesOfTrack(trackSlug: string): Promise<{ slug: string; status: string; published: ChallengeBody | null }[]> {
@@ -64,7 +67,9 @@ async function writeActor(req: NextRequest) {
   return actor;
 }
 
-// publish, discard, archive, restore. Publish runs the verification itself: a challenge that its own solution fails cannot go live.
+// publish, discard, archive, restore. Publish runs the solution against every test and publishes whatever the result (owner decision,
+// docs/architecture/labs-publish-with-failing-tests.md); the result is kept as publishCheck for the portal. A solution that cannot be run
+// (timeout, invalid Python) is published too, with the reason. Archived, archived track, a second open challenge and an invalid body still refuse.
 export async function challengeAction(req: NextRequest, rawSlug: string, action: "publish" | "discard" | "archive" | "restore" | "verify") {
   const actor = action === "verify" ? await (async () => { const a = await authorize(req, "labs:write"); await limitWrites(a); return a; })() : await writeActor(req);
   const slug = challengeParam(rawSlug);
@@ -95,12 +100,12 @@ export async function challengeAction(req: NextRequest, rawSlug: string, action:
   if (track.status === "archived") throw unprocessable("The track is archived. Restore the track first");
   const clash = openConflict(await challengesOfTrack(doc.trackSlug), slug, doc.draft);
   if (clash) throw unprocessable(clash);
-  const v = await verifyDoc(doc);
-  if (!v.allPassed) {
-    const failing = v.results.filter((r) => !r.pass).map((r) => r.name);
-    throw unprocessable(`Your own solution fails ${failing.length} of ${v.total} checks (${failing.slice(0, 5).join(", ")}). Fix the solution or the checks, then publish`);
-  }
-  const saved = await updateRow("lab_challenge", slug, row.version, { doc: publishDoc(doc, new Date()) as unknown as Record<string, unknown>, status: "published" }, actor.id);
+  const now = new Date();
+  const check = await verifyDoc(doc).then(
+    (v) => publishCheckOf(now, v),
+    (e) => { if (e instanceof ApiError && e.status === 422) return publishCheckOf(now, { error: e.message, total: doc.draft.checks.length }); throw e; },
+  );
+  const saved = await updateRow("lab_challenge", slug, row.version, { doc: publishDoc(doc, now, check) as unknown as Record<string, unknown>, status: "published" }, actor.id);
   await writeAudit({ actor, action, resource: "lab_challenge", resourceId: slug, before: challengeNote(row), after: challengeNote(saved) });
   return ok(challengeShape(saved));
 }

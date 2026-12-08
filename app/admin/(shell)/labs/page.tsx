@@ -6,7 +6,7 @@ import { adminFetch, useAdminList } from '@/components/admin/useAdminApi';
 import LifecycleBar from '@/components/admin/LifecycleBar';
 import LabsImportPanel from '@/components/admin/labs/LabsImportPanel';
 import { DataTable, ErrorNote, PageHeader, Spinner, StatusBadge, buttonClass, ghostButtonClass, inputClass } from '@/components/admin/ui';
-import { DIFFICULTY_LABEL, KIND_LABEL, emptyTrackForm, starterTemplate, trackChallengesNote, trackBody, trackProblems, trackToForm, type ChallengeView, type TrackForm, type TrackView } from '@/lib/adminUi/labs';
+import { DIFFICULTY_LABEL, KIND_LABEL, emptyTrackForm, starterTemplate, trackChallengesNote, publishCheckText, trackBody, trackProblems, trackToForm, type ChallengeView, type TrackForm, type TrackView } from '@/lib/adminUi/labs';
 import { ifMatchHeader, queryString, type Failure } from '@/lib/adminUi/client';
 import { isSlug, slugify } from '@/lib/adminUi/forms';
 import type { LabKind } from '@/lib/labs/types';
@@ -80,7 +80,7 @@ function TrackPanel({ track, onChanged }: { track: TrackView; onChanged: (t: Tra
             columns={[
               { header: 'Order', cell: (c) => c.draft.order },
               { header: 'Challenge', cell: (c) => <Link href={`/admin/labs/${c.slug}`} className="font-semibold text-amber-400 hover:text-amber-300">{c.title}</Link> },
-              { header: 'Status', cell: (c) => <span className="flex flex-wrap items-center gap-1"><StatusBadge value={c.status} />{c.hasUnpublishedChanges && c.published && <span className="text-xs text-amber-300">unpublished changes</span>}</span> },
+              { header: 'Status', cell: (c) => <span className="flex flex-wrap items-center gap-1"><StatusBadge value={c.status} />{c.hasUnpublishedChanges && c.published && <span className="text-xs text-amber-300">unpublished changes</span>}{(() => { const w = c.status !== 'draft' && publishCheckText(c.publishCheck); return w && <span data-testid="publish-check-mark" title={w.text} className="text-xs font-semibold text-red-300">{w.mark}</span>; })()}</span> },
               { header: 'Level', cell: (c) => DIFFICULTY_LABEL[c.draft.difficulty] },
               { header: 'Tests', cell: (c) => `${c.draft.checks.length} (${c.draft.checks.filter((k) => k.visibility === 'hidden').length} hidden)` },
               { header: 'Open', cell: (c) => (c.published?.open ? <span className="text-emerald-300">Open to everyone</span> : c.draft.open ? <span className="text-stone-400">open (draft)</span> : '') },
