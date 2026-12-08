@@ -8,14 +8,14 @@ import LearnerPreview from '@/components/admin/labs/LearnerPreview';
 import RepoBuilder from '@/components/admin/labs/RepoBuilder';
 import TreeBuilder from '@/components/admin/labs/TreeBuilder';
 import { ConfirmDialog, ErrorNote, PageHeader, Spinner, StatusBadge, buttonClass, ghostButtonClass, inputClass } from '@/components/admin/ui';
-import { DIFFICULTY_LABEL, EMPTY_FOLDER_REPO, KIND_LABEL, NEW_LINUX_START, NEW_PROJECT_REPO, parseLinuxStart, parseRepoJson, challengeChanges, challengeProblems, challengeToForm, challengeTrackNote, formToBody, type ChallengeForm, type ChallengeView, type TrackView, type VerifyView } from '@/lib/adminUi/labs';
+import { DIFFICULTY_LABEL, EMPTY_FOLDER_REPO, KIND_LABEL, NEW_LINUX_START, NEW_PROJECT_REPO, parseLinuxStart, parseRepoJson, challengeChanges, challengeProblems, challengeToForm, challengeTrackNote, formToBody, publishCheckText, type ChallengeForm, type ChallengeView, type TrackView, type VerifyView } from '@/lib/adminUi/labs';
 import { ifMatchHeader, type Failure } from '@/lib/adminUi/client';
 import type { Difficulty } from '@/lib/labs/types';
 
 const label = 'block text-xs font-semibold text-stone-400';
 type Pending = 'publish' | 'discard' | 'archive' | 'restore' | 'delete' | null;
 const CONFIRM: Record<Exclude<Pending, null>, { title: string; body: string; label: string; danger?: boolean }> = {
-  publish: { title: 'Publish this challenge?', body: 'Your solution is run against every test first; publishing is refused if any test fails. Learners see the published copy.', label: 'Publish' },
+  publish: { title: 'Publish this challenge?', body: 'Your solution is run against every test and the result is shown here; the challenge is published either way. Learners see the published copy.', label: 'Publish' },
   discard: { title: 'Discard the unpublished changes?', body: 'The draft goes back to the published copy. Your unpublished edits are lost.', label: 'Discard changes', danger: true },
   archive: { title: 'Archive this challenge?', body: 'It is hidden from learners and lists. You can restore it later.', label: 'Archive', danger: true },
   restore: { title: 'Restore this challenge?', body: 'It comes back as a draft.', label: 'Restore' },
@@ -103,6 +103,7 @@ export default function ChallengeEditorPage() {
         {dirty && <span className="rounded bg-white/10 px-2 py-0.5 text-xs text-stone-300">Unsaved edits on this page</span>}
         <a href={`/preview/labs/${encodeURIComponent(c.trackSlug)}/${encodeURIComponent(c.slug)}`} target="_blank" rel="noopener" title={dirty ? 'Shows the saved draft: save your edits first' : undefined} className="ml-auto text-sm font-semibold text-amber-400 hover:text-amber-300">Open as learner</a>
       </div>
+      {(() => { const w = c.status !== 'draft' && publishCheckText(c.publishCheck); return w && <p role="alert" data-testid="publish-check" className="mb-4 rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-200">{w.text}</p>; })()}
       {(() => { const t = challengeTrackNote(track.data?.status, c.trackSlug, c.status); return t && <p role="note" className="mb-4 rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-200">{t} <Link href="/admin/labs" className="font-semibold underline">Go to Labs</Link></p>; })()}
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">

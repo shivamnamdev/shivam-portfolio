@@ -81,11 +81,14 @@ test.describe('AAPI labs @regression', () => {
     expect(bad.data.results[0].actual.trim()).toBe('0');
   });
 
-  test('[AAPI-LAB-006] publish is refused while the solution fails its own checks, and nothing is published', async () => {
+  // Publish always publishes; the solution's result is kept as publishCheck (docs/architecture/labs-publish-with-failing-tests.md).
+  test('[AAPI-LAB-006] publish goes through while the solution fails its own checks, and records which ones fail', async () => {
     const res = await admin.request.post(`${BASE}/labs/challenges/${C}/publish`);
-    expect(res.status()).toBe(422);
-    expect((await res.json()).error.message).toContain('fails 2 of 2');
-    expect(await get(`/labs/challenges/${C}`)).toMatchObject({ status: 'draft', published: null });
+    expect(res.status()).toBe(200);
+    const live = (await res.json()).data;
+    expect(live).toMatchObject({ status: 'published', hasUnpublishedChanges: false, publishCheck: { passed: 0, total: 2, failing: ['Sample 1', 'Test 2'] } });
+    expect(live.published).toBeTruthy();
+    expect(await get(`/labs/challenges/${C}`)).toMatchObject({ status: 'published', publishCheck: { passed: 0, total: 2 } });
   });
 
   test('[AAPI-LAB-007] publish copies the draft; later edits change only the draft until the next publish; discard goes back', async () => {
@@ -94,7 +97,7 @@ test.describe('AAPI labs @regression', () => {
     const pub = await admin.request.post(`${BASE}/labs/challenges/${C}/publish`);
     expect(pub.status()).toBe(200);
     const live = (await pub.json()).data;
-    expect(live).toMatchObject({ status: 'published', hasUnpublishedChanges: false });
+    expect(live).toMatchObject({ status: 'published', hasUnpublishedChanges: false, publishCheck: { passed: 2, total: 2, failing: [] } });
     expect(live.published.title).toBe('Add two numbers');
     expect(live.publishedAt).toBeTruthy();
     const edit = await admin.request.patch(`${BASE}/labs/challenges/${C}`, { headers: hdr(live.version), data: { title: 'Sum of two' } });
@@ -120,7 +123,7 @@ test.describe('AAPI labs @regression', () => {
     expect((await admin.request.post(`${BASE}/labs/challenges/${C2}/publish`)).status()).toBe(200);
   });
 
-  test('[AAPI-LAB-009] a git challenge: verify replays the solution in the simulator (L4); a solution that fails its own tests cannot be published', async () => {
+  test('[AAPI-LAB-009] a git challenge: verify replays the solution in the simulator (L4); a solution that fails its own tests is published with the failure recorded', async () => {
     const git = {
       slug: 'qa-aapi-lab-git1', trackSlug: T2, title: 'Create a branch', difficulty: 'easy', statementMd: 'Create a branch called dev.',
       starter: { repo: { commits: [{ id: 'c1', message: 'init', parents: [] }], branches: { main: 'c1' }, head: { branch: 'main' }, files: {} } },
@@ -133,9 +136,9 @@ test.describe('AAPI labs @regression', () => {
     expect((await admin.request.post(`${BASE}/labs/challenges`, { data: { ...git, slug: 'qa-aapi-lab-git3', solution: { commands: ['git branch other'] } } })).status()).toBe(201);
     const bad = await admin.request.post(`${BASE}/labs/challenges/qa-aapi-lab-git3/verify`);
     expect((await bad.json()).data.results[0]).toMatchObject({ pass: false, actual: 'branch dev does not exist' });
-    const refused = await admin.request.post(`${BASE}/labs/challenges/qa-aapi-lab-git3/publish`);
-    expect(refused.status()).toBe(422);
-    expect((await refused.json()).error.message).toContain('fails 1 of 1');
+    const published = await admin.request.post(`${BASE}/labs/challenges/qa-aapi-lab-git3/publish`);
+    expect(published.status()).toBe(200);
+    expect((await published.json()).data.publishCheck).toMatchObject({ passed: 0, total: 1, failing: ['dev exists'] });
     expect((await admin.request.post(`${BASE}/labs/challenges`, { data: { ...git, slug: 'qa-aapi-lab-git2', starter: { repo: { ...git.starter.repo, head: { branch: 'dev' } } } } })).status()).toBe(400);
   });
 
@@ -150,6 +153,8 @@ test.describe('AAPI labs @regression', () => {
       expect((await admin.request.delete(`${BASE}/labs/challenges/${s}`)).status()).toBe(200);
     }
     expect((await admin.request.delete(`${BASE}/labs/challenges/qa-aapi-lab-git1`)).status()).toBe(200);
+    expect((await admin.request.post(`${BASE}/labs/challenges/qa-aapi-lab-git3/archive`)).status()).toBe(200);
+    expect((await admin.request.post(`${BASE}/labs/challenges/qa-aapi-lab-git3/publish`)).status()).toBe(422);   // archived: still refused
     expect((await admin.request.delete(`${BASE}/labs/challenges/qa-aapi-lab-git3`)).status()).toBe(200);
     expect((await admin.request.post(`${BASE}/labs/tracks/${T}/publish`)).status()).toBe(200);
     expect((await admin.request.delete(`${BASE}/labs/tracks/${T}`)).status()).toBe(422);   // published
@@ -185,7 +190,10 @@ test.describe('AAPI labs @regression', () => {
     await admin.request.patch(`${BASE}/labs/challenges/qa-aapi-lab-linux1`, { headers: hdr(v1), data: { solution: { commands: ['mkdir projects'] } } });
     const bad = (await (await admin.request.post(`${BASE}/labs/challenges/qa-aapi-lab-linux1/verify`)).json()).data;
     expect(bad).toMatchObject({ passed: 1, total: 2, allPassed: false });
-    expect((await admin.request.post(`${BASE}/labs/challenges/qa-aapi-lab-linux1/publish`)).status()).toBe(422);
+    const pub = await admin.request.post(`${BASE}/labs/challenges/qa-aapi-lab-linux1/publish`);
+    expect(pub.status()).toBe(200);
+    expect((await pub.json()).data.publishCheck).toMatchObject({ passed: 1, total: 2, failing: ['notes private'] });
+    expect((await admin.request.post(`${BASE}/labs/challenges/qa-aapi-lab-linux1/archive`)).status()).toBe(200);
     expect((await admin.request.post(`${BASE}/labs/challenges`, { data: { ...linux, slug: 'qa-aapi-lab-linux2', starter: { ...linux.starter, cwd: '/home/nobody' } } })).status()).toBe(400);
     expect((await admin.request.delete(`${BASE}/labs/challenges/qa-aapi-lab-linux1`)).status()).toBe(200);
     expect((await admin.request.delete(`${BASE}/labs/tracks/${TL}`)).status()).toBe(200);

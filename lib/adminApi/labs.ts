@@ -7,7 +7,16 @@ import type { ChallengeBody, LabKind } from "../labs/types";
 export type ChallengeDoc = {
   title: string; trackSlug: string; kind: LabKind;     // title is a copy of the draft title, for search and lists
   draft: ChallengeBody; published: ChallengeBody | null; publishedAt: string | null;
+  publishCheck?: PublishCheck | null;                  // the solution against the tests at the last Publish (admin only, never sent to learners)
 };
+
+// Publish always publishes (docs/architecture/labs-publish-with-failing-tests.md); the result of running the solution is kept for the portal.
+export type PublishCheck = { at: string; passed: number; total: number; failing: string[]; error?: string };
+export const MAX_FAILING_NAMES = 10;
+export function publishCheckOf(at: Date, v: { passed: number; total: number; results: { name: string; pass: boolean }[] } | { error: string; total: number }): PublishCheck {
+  if ("error" in v) return { at: at.toISOString(), passed: 0, total: v.total, failing: [], error: v.error };
+  return { at: at.toISOString(), passed: v.passed, total: v.total, failing: v.results.filter((r) => !r.pass).map((r) => r.name).slice(0, MAX_FAILING_NAMES) };
+}
 
 // JSON with sorted keys, so two bodies with the same content compare equal whatever order their keys were written in.
 export function stable(value: unknown): string {
@@ -31,8 +40,8 @@ export function editDraft(doc: ChallengeDoc, change: Partial<ChallengeBody>): Ch
 
 export const hasUnpublishedChanges = (doc: ChallengeDoc): boolean => !doc.published || stable(doc.published) !== stable(doc.draft);
 
-export function publishDoc(doc: ChallengeDoc, now: Date): ChallengeDoc {
-  return { ...doc, published: doc.draft, publishedAt: now.toISOString() };
+export function publishDoc(doc: ChallengeDoc, now: Date, check: PublishCheck | null = null): ChallengeDoc {
+  return { ...doc, published: doc.draft, publishedAt: now.toISOString(), publishCheck: check };
 }
 
 export function discardDoc(doc: ChallengeDoc): ChallengeDoc {
@@ -50,5 +59,5 @@ export function openConflict(others: { slug: string; published: ChallengeBody | 
 
 export const challengeView = (doc: ChallengeDoc) => ({
   trackSlug: doc.trackSlug, kind: doc.kind, draft: doc.draft, published: doc.published, publishedAt: doc.publishedAt,
-  hasUnpublishedChanges: hasUnpublishedChanges(doc), title: doc.title,
+  hasUnpublishedChanges: hasUnpublishedChanges(doc), title: doc.title, publishCheck: doc.publishCheck ?? null,
 });

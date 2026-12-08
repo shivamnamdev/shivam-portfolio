@@ -339,3 +339,20 @@ Owner request after production: Day 01's solution ends with `print(Shivam)` ("re
 - On the 50 Python worksheets of `data/learning-content.ts` (checked 2026-12-08): 27 passed before, 31 after. The four changed are Day 01 of both batches (`print(Shivam)`) and Day 25 / batch 2 Day 21 (`Math.add()` with no arguments, showing that Python has no method overloading). The other 19 still need tests by hand: input() worksheets, two that import `file1`, and two with pasted prose.
 - The import never overwrites: drafts already imported keep the failing solution. Delete such a draft and import it again, or comment the line out in the editor.
 - Tests: LABI-UNIT-024..028 (`tests/unit/labs-import-demo-errors.spec.ts`; 028 runs the real Python sandbox).
+
+## 24. Publish always publishes, failing tests shown in the portal (2026-12-08, branch `feat/SCP-142-publish-with-failing-tests`, SCP-142)
+
+Blueprint: [labs-publish-with-failing-tests.md](labs-publish-with-failing-tests.md) (approved 2026-12-08). This replaces the earlier rule that Publish refuses a challenge whose own solution fails a test.
+
+- **Publish** (`challengeAction` in `lib/adminApi/labsStore.ts`) still runs the solution against every test (`verifyDoc`), but publishes whatever the result. It stores `publishCheck` on the document: `{ at, passed, total, failing (at most 10 names), error? }`. A solution that times out or cannot be run is published too, with `error` (`publishCheckOf`, `publishDoc` in `lib/adminApi/labs.ts`). The audit note records passed/total.
+- **Still refused (422):** an archived challenge, a challenge in an archived track, a second open challenge in a track, and a body that does not match the schema (for example, no tests).
+- **The portal:**
+  - the challenge editor shows a red alert, "Published. 1 of 1 test fails with your solution: …";
+  - the track's challenge list on `/admin/labs` and the Labs learner preview show a "⚠ 1 of 1 test fails" mark (`publishCheckText` in `lib/adminUi/labs.ts`, `failingMark` in `lib/labs/preview.ts`);
+  - a draft never shows a result.
+- **The publish dialog** says the challenge is published either way. The import legend no longer says Publish refuses "needs tests" labs.
+- **Learners** are not sent `publishCheck`: `learnerChallenge` builds its answer field by field from the published body.
+- **Tests:**
+  - new: LABPC-UNIT-001..005 (005 in the real Python sandbox), ADMUI-LAB-PUBCHK-001;
+  - AAPI-LAB-006, 007, 009 and 012 now expect 200 with `publishCheck`;
+  - an archived challenge's publish is still 422 (in AAPI-LAB-010).

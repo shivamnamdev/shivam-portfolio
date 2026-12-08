@@ -49,6 +49,7 @@ export default async function PreviewLabs() {
                             {c.open && <span className="ml-2 rounded-full bg-amber-500/15 px-2 py-0.5 text-xs font-bold text-amber-400">Free to try</span>}
                             {c.note && <span className="block text-xs font-normal text-amber-200">{c.note}</span>}
                           </span>
+                          {c.failing && <span data-testid="preview-failing" className="text-xs font-semibold text-red-300">{c.failing}</span>}
                           <Badge status={c.status} />
                           <span className={`hidden text-xs font-semibold capitalize sm:inline ${DIFF[c.difficulty] ?? ''}`}>{c.difficulty}</span>
                           <span className="text-xs text-stone-400">{c.points} pts</span>
