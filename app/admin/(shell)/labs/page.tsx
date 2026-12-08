@@ -120,8 +120,9 @@ export default function LabsPage() {
 
   return (
     <div>
-      <PageHeader title="Labs" subtitle="Practice tracks (Python, Git, Linux) and their challenges. Learners practise published challenges on /labs." actions={
-        <button type="button" className={open ? buttonClass : ghostButtonClass} aria-expanded={open} onClick={() => { setOpen(!open); setFailure(null); }}>New track</button>} />
+      <PageHeader title="Labs" subtitle="Practice tracks (Python, Git, Linux) and their challenges. Learners practise published challenges on /labs." actions={<>
+        <a href="/preview/labs" target="_blank" rel="noopener" className={ghostButtonClass}>Preview Labs as a learner</a>
+        <button type="button" className={open ? buttonClass : ghostButtonClass} aria-expanded={open} onClick={() => { setOpen(!open); setFailure(null); }}>New track</button></>} />
       {open && (
         <form onSubmit={create} aria-label="New track" className="mb-6 space-y-4 rounded-xl border border-white/10 bg-white/[0.03] p-4">
           <TrackFields form={form} onChange={setForm} creating />

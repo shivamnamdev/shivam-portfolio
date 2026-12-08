@@ -1,7 +1,8 @@
 // lib/labs/learnerStore.ts
 // Server only. Database reads and writes for the learner Labs routes (app/api/labs/*). The rules are in ./learner.ts.
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
-import { attemptRow, catalogView, isMissingTable, liveChallenge, progressFrom, type CatalogTrack, type ChallengeRow, type Progress, type TrackRow } from "./learner";
+import { LEARNER_KINDS, attemptRow, catalogView, isMissingTable, liveChallenge, progressFrom, type CatalogTrack, type ChallengeRow, type Progress, type TrackRow } from "./learner";
+import { challengePreviewNote, previewCatalog, type PreviewChallengeRow, type PreviewTrack } from "./preview";
 
 
 export async function loadCatalog(progress?: Progress): Promise<CatalogTrack[]> {
@@ -56,4 +57,29 @@ export async function myAttempts(userId: string, challengeSlug: string) {
     .eq("user_id", userId).eq("challenge_slug", challengeSlug).order("created_at", { ascending: false }).limit(20);
   if (error) { if (isMissingTable(error)) return []; throw error; }
   return (data ?? []).map((r) => ({ passed: r.passed, total: r.total, score: r.score, hintsUsed: r.hints_used, at: r.created_at }));
+}
+
+// ---- the admin's learner preview (docs/architecture/labs-import-and-preview.md section 4); only behind the admin check ----
+export async function loadPreviewCatalog(): Promise<PreviewTrack[]> {
+  const [t, c] = await Promise.all([
+    supabaseAdmin.from("content_docs").select("key, status, doc").eq("kind", "lab_track").limit(200),
+    supabaseAdmin.from("content_docs").select("key, status, doc").eq("kind", "lab_challenge").limit(2000),
+  ]);
+  if (t.error) throw t.error;
+  if (c.error) throw c.error;
+  return previewCatalog(
+    (t.data ?? []).map((r) => ({ slug: r.key, status: r.status, doc: r.doc })) as TrackRow[],
+    (c.data ?? []).map((r) => ({ slug: r.key, status: r.status, doc: r.doc })) as PreviewChallengeRow[],
+  );
+}
+
+// The DRAFT of any challenge, with whether learners see it and why not. Null when it does not exist.
+export async function loadPreviewChallenge(slug: string) {
+  const { data: row, error } = await supabaseAdmin.from("content_docs").select("key, status, doc").eq("kind", "lab_challenge").eq("key", slug).maybeSingle();
+  if (error) throw error;
+  const doc = row?.doc as PreviewChallengeRow["doc"] | undefined;
+  if (!row || !doc?.draft || typeof doc.trackSlug !== "string" || !LEARNER_KINDS.includes(doc.kind)) return null;
+  const { data: track, error: trackError } = await supabaseAdmin.from("content_docs").select("status").eq("kind", "lab_track").eq("key", doc.trackSlug).maybeSingle();
+  if (trackError) throw trackError;
+  return { body: doc.draft, trackSlug: doc.trackSlug, kind: doc.kind, status: row.status as string, ...challengePreviewNote(track?.status ?? null, { status: row.status, doc }) };
 }

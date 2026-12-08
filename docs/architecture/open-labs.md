@@ -318,3 +318,13 @@ Blueprint: [labs-import-and-preview.md](labs-import-and-preview.md) sections 2 a
 - Screen: a checkbox on every "Ready to import" row, "Select all ready to import" and a "Show course" filter; "Import selected (n)" sends the ticks in calls of 5, one after another, with "Importing 6 to 10 of 13", and stops at a failed call (what was made stays made). The answers are merged so a lab made by an earlier call keeps its state (`importBatches`, `importProgress`, `mergeImport` in `lib/adminUi/labs.ts`).
 - States: Ready to import, Imported (ready to publish), Imported (needs tests), Already in Labs, Not imported, Import failed, each with its next step and a "What the states mean" legend (`importState`, `IMPORT_LEGEND`). The worksheet note every Python lab gets (`WORKSHEET_NOTE`) is shown once above the table. Imported and existing rows link to their editor.
 - Tests: LABI-UNIT-018 and 020..023, AAPI-LABI-005 (AAPI-LABI-003 now checks draft status only for what its run made, since QA holds published Git labs), ADMUI-LAB-IMPORT-001..002.
+
+## 22. Labs learner preview (2026-12-08, branch `feat/SCP-142-labs-learner-preview`, SCP-142)
+
+Blueprint: [labs-import-and-preview.md](labs-import-and-preview.md) section 4 (approved 2026-12-08, "list plus the real challenge page with the draft").
+
+- `/preview/labs` (admin only, under `app/preview/layout.tsx`): every track and challenge of a learner kind, drafts and archived ones included, in `/labs` order; anything learners do not see says why (`previewCatalog`, `challengePreviewNote` in `lib/labs/preview.ts`, read by `loadPreviewCatalog`). A live challenge whose draft differs from its published copy says learners see the published one.
+- `/preview/labs/{track}/{slug}`: the real learner page (`components/labs/LabChallenge.tsx`, shared with `/labs/{track}/{slug}`) on the DRAFT, read from `GET /api/labs/challenges/{slug}?draft=1`: admin only (403 for a guest or learner, never a fallback; 404 for an unknown slug), the same learner shape (hidden expected output, hint text and the solution left out) plus `preview: { status, live, note }`. Run works in the browser; Submit (and its shortcut), hints, the solution and the guest claim are off; nothing is sent; code is kept under `labs:preview:` keys, apart from the learner's.
+- Links: "Preview Labs as a learner" in the `/admin/labs` header and "Open as learner" in the challenge editor (both open a new tab; the editor's link shows the saved draft).
+- Tests: LABP-UNIT-001..003, LABP-API-001..003, LABP-UI-001..004.
+
