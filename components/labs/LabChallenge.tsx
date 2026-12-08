@@ -1,15 +1,18 @@
 'use client';
-// /labs/{track}/{slug}: one challenge, HackerRank style (docs/architecture/open-labs.md sections 3, 3a, 15 and 16).
-// Left: statement, samples, hints (one at a time), solution (after a saved submission), history. Right: the workspace of the lab's kind
-// (Python: editor; Git: terminal, commit graph and files; Linux: terminal and file tree), Run (browser, samples) and Submit (server, every test).
-// Phone: Problem, Code and Results tabs. Guests on the open question get the sign-in dialog when they move on.
+// /labs/{track}/{slug}: one challenge as a full-screen workspace (docs/architecture/labs-challenge-layout.md; open-labs.md sections 3, 3a, 15, 16 and 27).
+// A slim lab bar (track, ‹ › to the neighbouring questions, sign-in). Left: Question (statement, samples, hints one at a time), Solution (after a
+// saved submission) and Submissions tabs. A divider resizes the panels (dragged or with the arrow keys, kept in localStorage). Right: the workspace
+// of the lab's kind (Python: editor; Git: terminal, commit graph and files; Linux: terminal and file tree) and a Console that opens on Run
+// (browser, samples) or Submit (server, every test). Phone: Problem, Code and Console tabs, Run and Submit at the bottom.
+// Guests on the open question get the sign-in dialog when they move on.
 // `preview` (the admin's learner preview at /preview/labs/{track}/{slug}, docs/architecture/labs-import-and-preview.md section 4): the DRAFT,
 // read with ?draft=1; Run works in the browser; Submit, hints and the solution are off and nothing is sent or saved; the code is kept apart.
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import { useParams, useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useUser } from '@clerk/nextjs';
+import { UserButton, useUser } from '@clerk/nextjs';
+import { ChevronLeft, ChevronRight, ChevronUp, CodeXml, FileText, History, Lightbulb, List as ListIcon, RotateCcw, Terminal as TerminalIcon, type LucideIcon } from 'lucide-react';
 import Navbar from '@/components/Navbar';
 import Statement from '@/components/labs/Statement';
 import ResultsList, { type ResultRow } from '@/components/labs/ResultsList';
@@ -18,7 +21,8 @@ import { useGuestClaim } from '@/components/labs/useGuestClaim';
 import Terminal, { type TermLine } from '@/components/labs/Terminal';
 import RepoGraph from '@/components/labs/RepoGraph';
 import FileTree from '@/components/labs/FileTree';
-import { keepGuest, nextChallengeSlug, type CatalogTrack } from '@/lib/labs/learner';
+import { keepGuest, type CatalogTrack } from '@/lib/labs/learner';
+import { SPLIT, SPLIT_KEY, neighbours, readSplit, splitAfterKey, splitFromPointer } from '@/lib/labs/workspace';
 import type { LearnerChallenge } from '@/lib/labs/learnerView';
 import { repoState } from '@/lib/labs/gitSim';
 import { gradeCommandLab } from '@/lib/labs/gradeCommands';
@@ -32,7 +36,10 @@ type Preview = { status: string; live: boolean; note: string | null };
 type Challenge = LearnerChallenge & { preview?: Preview; history: { passed: number; total: number; score: number; hintsUsed: number; at: string }[] };
 type SubmitData = { results: ResultRow[]; passed: number; total: number; score: number; allPassed: boolean; saved: boolean; canViewSolution: boolean };
 type Tab = 'problem' | 'code' | 'results';
-const DIFF: Record<string, string> = { easy: 'text-emerald-400', medium: 'text-amber-400', hard: 'text-red-400' };
+type SideTab = 'question' | 'solution' | 'submissions';
+const PILL: Record<string, string> = { easy: 'border-emerald-500/40 text-emerald-400', medium: 'border-amber-500/40 text-amber-400', hard: 'border-red-500/40 text-red-400' };
+const KIND_LABEL: Record<string, string> = { python: 'Python', git: 'Git terminal', linux: 'Linux terminal' };
+const saveSplit = (v: number) => { try { window.localStorage.setItem(SPLIT_KEY, String(v)); } catch { /* storage blocked */ } };
 const codeKey = (slug: string, preview = false) => `labs:${preview ? 'preview:' : ''}code:${slug}`;
 const cmdsKey = (slug: string, preview = false) => `labs:${preview ? 'preview:' : ''}cmds:${slug}`;
 
@@ -49,6 +56,11 @@ export default function LabChallenge({ preview = false }: { preview?: boolean })
   const [missing, setMissing] = useState(false);
   const [track, setTrack] = useState<CatalogTrack | null>(null);
   const [code, setCode] = useState('');
+  // The editor keeps its own text (uncontrolled): passing `value` back on every keystroke let a lagging render undo fast typing and move the
+  // cursor. The page pushes text into it only when it loads the code or on Reset (putCode).
+  const editorRef = useRef<{ getValue(): string; setValue(v: string): void } | null>(null);
+  const codeRef = useRef('');
+  codeRef.current = code;
   const [busy, setBusy] = useState<'run' | 'submit' | null>(null);
   const [run, setRun] = useState<ResultRow[] | null>(null);
   const [submit, setSubmit] = useState<SubmitData | null>(null);
@@ -60,6 +72,12 @@ export default function LabChallenge({ preview = false }: { preview?: boolean })
   const [sim, setSim] = useState<CommandState | null>(null);
   const [view, setView] = useState<'graph' | 'files'>('graph');
   const [tab, setTab] = useState<Tab>('problem');
+  const [side, setSide] = useState<SideTab>('question');
+  const [consoleOpen, setConsoleOpen] = useState(false);
+  const [split, setSplit] = useState<number>(SPLIT.start);
+  const workspace = useRef<HTMLDivElement>(null);
+  const hintsBox = useRef<HTMLDivElement>(null);
+  const dragging = useRef(false);
   const [dialog, setDialog] = useState(false);
   const pendingNext = useRef(false);
   const termLoaded = useRef(false);
@@ -79,7 +97,11 @@ export default function LabChallenge({ preview = false }: { preview?: boolean })
           const r = replayCommands(j.data.kind, j.data.starter, saved);
           setSim(r.state); setCmds(saved); setTerm(r.lines);
         }
-      } else setCode((prev) => prev || window.localStorage.getItem(codeKey(slug, preview)) || (j.data.starter as PythonStarter).code);
+      } else {
+        const first = codeRef.current || window.localStorage.getItem(codeKey(slug, preview)) || (j.data.starter as PythonStarter).code;
+        setCode(first);
+        if (editorRef.current && editorRef.current.getValue() !== first) editorRef.current.setValue(first);
+      }
     }).catch(() => setMissing(true));
   }, [slug, preview]);
   useEffect(load, [load, isSignedIn]);
@@ -88,7 +110,8 @@ export default function LabChallenge({ preview = false }: { preview?: boolean })
     fetch('/api/labs/tracks').then((r) => r.json()).then((j) => setTrack((j?.data as CatalogTrack[] | undefined)?.find((t) => t.slug === trackSlug) ?? null)).catch(() => {});
   }, [trackSlug, isSignedIn, preview]);
 
-  const next = track ? nextChallengeSlug(track, slug) : null;
+  useEffect(() => { try { setSplit(readSplit(window.localStorage.getItem(SPLIT_KEY))); } catch { /* storage blocked */ } }, []);
+  const { prev, next } = neighbours(track, slug);
   const goNext = useCallback(() => { if (next) router.push(`/labs/${trackSlug}/${next}`); else router.push('/labs'); }, [next, router, trackSlug]);
   const claimed = useGuestClaim(useCallback(() => { load(); if (pendingNext.current) { pendingNext.current = false; setDialog(false); goNext(); } }, [load, goNext]), !preview);
 
@@ -106,7 +129,7 @@ export default function LabChallenge({ preview = false }: { preview?: boolean })
 
   const doRun = useCallback(async () => {
     if (!ch || busy) return;
-    setBusy('run'); setMessage(null); setTab('results');
+    setBusy('run'); setMessage(null); setTab('results'); setConsoleOpen(true);
     if (isCommandKind(ch.kind)) {
       const graded = gradeCommandLab(ch.kind, ch.starter, ch.samples, cmds);
       setRun(ch.samples.map((c, i) => ({ id: c.id, name: c.name, visibility: 'sample', pass: graded[i].pass, actual: graded[i].actual })));
@@ -124,7 +147,7 @@ export default function LabChallenge({ preview = false }: { preview?: boolean })
 
   const doSubmit = useCallback(async () => {
     if (!ch || busy || preview) return;                 // the preview never sends anything
-    setBusy('submit'); setMessage(null); setTab('results');
+    setBusy('submit'); setMessage(null); setTab('results'); setConsoleOpen(true);
     try {
       const res = await fetch(`/api/labs/challenges/${encodeURIComponent(slug)}/submit`, {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -147,13 +170,19 @@ export default function LabChallenge({ preview = false }: { preview?: boolean })
     if (isCommandKind(ch.kind)) {
       setSim(startCommandLab(ch.kind, ch.starter)); setCmds([]); setTerm([]);
       try { window.localStorage.removeItem(cmdsKey(slug, preview)); } catch { /* storage blocked */ }
-    } else onCode((ch.starter as PythonStarter).code);
+    } else { const t = (ch.starter as PythonStarter).code; onCode(t); editorRef.current?.setValue(t); }
     setRun(null); setSubmit(null); setMessage(null);
   };
   const showHint = async () => {
     if (!ch || hints.length >= ch.hintCount) return;
     const j = await fetch(`/api/labs/hint/${encodeURIComponent(slug)}/${hints.length + 1}`).then((r) => r.json()).catch(() => null);
     if (j?.success) setHints((h) => [...h, j.data.text]);
+  };
+  // The editor's Hint button: open the next hint and show it in the Question tab.
+  const onHintButton = async () => {
+    setSide('question'); setTab('problem');
+    await showHint();
+    requestAnimationFrame(() => hintsBox.current?.scrollIntoView({ block: 'nearest' }));
   };
   const showSolution = async () => {
     const j = await fetch(`/api/labs/solution/${encodeURIComponent(slug)}`).then((r) => r.json()).catch(() => null);
@@ -191,141 +220,245 @@ export default function LabChallenge({ preview = false }: { preview?: boolean })
 
   const samples = ch.samples;
   const isCmd = isCommandKind(ch.kind);
-  const tabBtn = (t: Tab, label: string) => (
+  const hidden = ch.tests.length - samples.length;
+  const phoneTab = (t: Tab, label: string) => (
     <button type="button" role="tab" aria-selected={tab === t} onClick={() => setTab(t)}
-      className={`flex-1 rounded-lg px-3 py-2 text-sm font-bold ${tab === t ? 'bg-amber-500 text-black' : 'text-stone-300'}`}>{label}</button>
+      className={`flex-1 rounded-lg px-3 py-1.5 text-sm font-bold ${tab === t ? 'bg-amber-500 text-black' : 'text-stone-300'}`}>{label}</button>
   );
+  const sideTab = (t: SideTab, label: string, Icon: LucideIcon) => (
+    <button type="button" role="tab" aria-selected={side === t} onClick={() => setSide(t)}
+      className={`flex items-center gap-1.5 border-b-2 px-3 py-2.5 text-sm font-semibold ${side === t ? 'border-amber-500 text-white' : 'border-transparent text-stone-400 hover:text-white'}`}>
+      <Icon aria-hidden className="h-4 w-4" />{label}
+    </button>
+  );
+  const runButtons = (
+    <>
+      <button type="button" onClick={doRun} disabled={!!busy} className="rounded-lg border border-white/15 bg-white/5 px-4 py-1.5 text-sm font-bold text-white hover:bg-white/10 disabled:opacity-50">{busy === 'run' ? 'Running…' : 'Run'}</button>
+      <button type="button" onClick={doSubmit} disabled={preview || !!busy || (isCmd ? cmds.length === 0 : !code.trim())} title={preview ? 'Submit is off in the preview' : undefined} className="rounded-lg bg-emerald-600 px-4 py-1.5 text-sm font-bold text-white hover:bg-emerald-500 disabled:opacity-50">{busy === 'submit' ? 'Submitting…' : 'Submit'}</button>
+    </>
+  );
+  const onDividerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    e.currentTarget.setPointerCapture(e.pointerId);
+    dragging.current = true;
+  };
+  const onDividerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const box = workspace.current?.getBoundingClientRect();
+    if (dragging.current && box) setSplit(splitFromPointer(e.clientX, box.left, box.width));
+  };
+  const onDividerUp = () => { if (dragging.current) { dragging.current = false; saveSplit(split); } };
+  const onDividerKey = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    const v = splitAfterKey(split, e.key);
+    if (v === null) return;
+    e.preventDefault(); setSplit(v); saveSplit(v);
+  };
+  const base = preview ? '/preview/labs' : '/labs';
 
   return (
-    <div className="flex min-h-screen flex-col bg-black">
-      <Navbar />
-      <main className="mx-auto w-full max-w-7xl flex-grow px-3 pb-10 pt-24 sm:px-6">
-        <nav aria-label="Breadcrumb" className="text-xs text-stone-500">{preview ? <Link href="/preview/labs" className="hover:text-white">Labs preview</Link> : <Link href="/labs" className="hover:text-white">Labs</Link>} / <span>{track?.title ?? trackSlug}</span></nav>
-        <div className="mt-2 flex flex-wrap items-center gap-3">
-          <h1 className="text-2xl font-bold text-white sm:text-3xl">{ch.title}</h1>
-          <span className={`text-xs font-semibold capitalize ${DIFF[ch.difficulty] ?? ''}`}>{ch.difficulty}</span>
-          <span className="text-xs text-stone-400">{ch.points} points</span>
-          {ch.open && <span className="rounded-full bg-amber-500/15 px-2 py-0.5 text-xs font-bold text-amber-400">Free to try</span>}
+    <div className="flex h-[100dvh] flex-col bg-black">
+      <header className="flex h-12 shrink-0 items-center gap-2 border-b border-white/10 px-3">
+        <Link href="/" aria-label="Home" className="flex items-center gap-2">
+          <img src="/logo.png" alt="" className="h-6 w-auto" onError={(e) => { e.currentTarget.style.display = 'none'; }} />
+          <span className="hidden font-display text-sm font-black text-white sm:inline">SHIVAM.</span>
+        </Link>
+        <span aria-hidden className="mx-1 h-5 w-px bg-white/10" />
+        <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1">
+          <Link href={preview ? base : `/labs#${trackSlug}`} className="flex min-w-0 items-center gap-2 rounded-md px-2 py-1 text-sm font-semibold text-stone-200 hover:bg-white/5">
+            <ListIcon aria-hidden className="h-4 w-4 shrink-0" />
+            <span className="truncate">{preview ? 'Labs preview' : track?.title ?? 'Labs'}</span>
+          </Link>
+          {!preview && (
+            <>
+              <NavArrow href={prev ? `/labs/${trackSlug}/${prev}` : null} label="Previous question"><ChevronLeft className="h-4 w-4" /></NavArrow>
+              <NavArrow href={next ? `/labs/${trackSlug}/${next}` : null} label="Next question in the track"><ChevronRight className="h-4 w-4" /></NavArrow>
+            </>
+          )}
+        </nav>
+        {ch.open && <span className="hidden rounded-full bg-amber-500/15 px-2 py-0.5 text-xs font-bold text-amber-400 sm:inline">Free to try</span>}
+        <div className="ml-auto flex items-center">
+          {isSignedIn ? <UserButton /> : <button type="button" onClick={() => setDialog(true)} className="rounded-lg border border-white/15 px-3 py-1 text-sm font-semibold text-white hover:bg-white/10">Sign in</button>}
         </div>
-        {preview && (
-          <div role="note" data-testid="lab-preview-banner" className="mt-3 rounded-lg border border-sky-500/30 bg-sky-500/10 p-3 text-sm text-sky-100">
-            <p><span className="font-bold">Learner preview of the draft</span> ({ch.preview?.status ?? 'draft'}). Run works in your browser; Submit, hints and the solution are off, and nothing is saved.</p>
-            {ch.preview?.note && <p className="mt-1 text-amber-200">{ch.preview.note}</p>}
-          </div>
-        )}
-        {claimed && <p role="status" className="mt-3 rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3 text-sm text-emerald-300">{claimed}</p>}
+      </header>
 
-        <div role="tablist" aria-label="Challenge" className="mt-4 flex gap-1 rounded-xl border border-white/10 bg-stone-950 p-1 lg:hidden">
-          {tabBtn('problem', 'Problem')}{tabBtn('code', isCmd ? 'Terminal' : 'Code')}{tabBtn('results', 'Results')}
-        </div>
-
-        <div className="mt-4 grid gap-4 lg:grid-cols-2">
-          <section aria-label="Problem" className={`${tab === 'problem' ? '' : 'hidden'} min-w-0 space-y-5 rounded-2xl border border-white/10 bg-stone-950 p-4 sm:p-5 lg:block`}>
-            <Statement text={ch.statementMd} />
-            {ch.constraintsMd && <div><h2 className="text-sm font-bold text-white">Constraints</h2><Statement text={ch.constraintsMd} className="mt-1" /></div>}
-            <div>
-              <h2 className="text-sm font-bold text-white">Sample tests</h2>
-              <ul className="mt-2 space-y-2">
-                {samples.map((s) => (
-                  <li key={s.id} className="rounded-lg border border-white/10 p-3 text-xs">
-                    <p className="font-semibold text-stone-200">{s.name}</p>
-                    {s.kind === 'stdout'
-                      ? <div className="mt-2 grid gap-2 sm:grid-cols-2">
-                          <div><p className="text-stone-500">Input</p><pre className="mt-1 whitespace-pre-wrap rounded bg-black/50 p-2 font-mono text-stone-200">{s.stdin || '(none)'}</pre></div>
-                          <div><p className="text-stone-500">Expected output</p><pre className="mt-1 whitespace-pre-wrap rounded bg-black/50 p-2 font-mono text-stone-200">{s.expected}</pre></div>
-                        </div>
-                      : s.kind === 'call'
-                        ? <p className="mt-2 font-mono text-stone-200">{s.call} → {s.expected}</p>
-                        : <p className="mt-1 text-stone-300">{describeCheck(s as Check)}</p>}
-                  </li>
-                ))}
-              </ul>
-              <p className="mt-2 text-xs text-stone-500">{ch.tests.length - samples.length > 0 ? `Submit also runs ${ch.tests.length - samples.length} hidden test${ch.tests.length - samples.length === 1 ? '' : 's'}.` : 'Submit runs these tests on the server.'}</p>
+      {(preview || claimed) && (
+        <div className="shrink-0 px-2 pt-2">
+          {preview && (
+            <div role="note" data-testid="lab-preview-banner" className="rounded-lg border border-sky-500/30 bg-sky-500/10 p-3 text-sm text-sky-100">
+              <p><span className="font-bold">Learner preview of the draft</span> ({ch.preview?.status ?? 'draft'}). Run works in your browser; Submit, hints and the solution are off, and nothing is saved.</p>
+              {ch.preview?.note && <p className="mt-1 text-amber-200">{ch.preview.note}</p>}
             </div>
-            {ch.hintCount > 0 && (
-              <div>
-                <h2 className="text-sm font-bold text-white">Hints</h2>
-                <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm text-stone-300">{hints.map((h, i) => <li key={i} className="whitespace-pre-wrap">{h}</li>)}</ol>
-                {preview && <p className="mt-1 text-xs text-stone-500">{ch.hintCount} hint{ch.hintCount === 1 ? '' : 's'}: learners open them one at a time (off in the preview).</p>}
-                {!preview && hints.length < ch.hintCount && <button type="button" onClick={showHint} className="mt-2 text-sm font-semibold text-amber-400 hover:underline">Show hint {hints.length + 1} of {ch.hintCount}</button>}
+          )}
+          {claimed && <p role="status" className="mt-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3 text-sm text-emerald-300 first:mt-0">{claimed}</p>}
+        </div>
+      )}
+
+      <div role="tablist" aria-label="Challenge" className="mx-2 mt-2 flex shrink-0 gap-1 rounded-xl border border-white/10 bg-stone-950 p-1 lg:hidden">
+        {phoneTab('problem', 'Problem')}{phoneTab('code', isCmd ? 'Terminal' : 'Code')}{phoneTab('results', 'Console')}
+      </div>
+
+      <div ref={workspace} className="flex min-h-0 flex-1 p-2" style={{ '--split': `${split}%` } as React.CSSProperties}>
+        <section aria-label="Problem" className={`${tab === 'problem' ? 'flex' : 'hidden'} min-w-0 flex-1 flex-col overflow-hidden rounded-xl border border-white/10 bg-stone-950 lg:flex lg:w-[var(--split)] lg:flex-none`}>
+          <div role="tablist" aria-label="Question panel" className="flex shrink-0 gap-1 overflow-x-auto border-b border-white/10 px-2">
+            {sideTab('question', 'Question', FileText)}{sideTab('solution', 'Solution', Lightbulb)}{sideTab('submissions', 'Submissions', History)}
+          </div>
+          <div className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-5">
+            {side === 'question' && (
+              <div className="space-y-5">
+                <div>
+                  <h1 className="text-xl font-bold text-white sm:text-2xl">{ch.title}</h1>
+                  <div className="mt-2 flex flex-wrap gap-2 text-xs">
+                    <span className={`rounded-full border px-2.5 py-0.5 font-semibold capitalize ${PILL[ch.difficulty] ?? ''}`}>{ch.difficulty}</span>
+                    <span className="rounded-full border border-white/15 px-2.5 py-0.5 text-stone-300">{ch.points} points</span>
+                    {ch.open && <span className="rounded-full bg-amber-500/15 px-2.5 py-0.5 font-bold text-amber-400 sm:hidden">Free to try</span>}
+                  </div>
+                </div>
+                <Statement text={ch.statementMd} />
+                {ch.constraintsMd && <div><h2 className="text-sm font-bold text-white">Constraints</h2><Statement text={ch.constraintsMd} className="mt-1" /></div>}
+                <div>
+                  <h2 className="text-sm font-bold text-white">Sample tests</h2>
+                  <ul className="mt-2 space-y-2">
+                    {samples.map((s) => (
+                      <li key={s.id} className="rounded-lg border border-white/10 p-3 text-xs">
+                        <p className="font-semibold text-stone-200">{s.name}</p>
+                        {s.kind === 'stdout'
+                          ? <div className="mt-2 grid gap-2 sm:grid-cols-2">
+                              <div><p className="text-stone-500">Input</p><pre className="mt-1 whitespace-pre-wrap rounded bg-black/50 p-2 font-mono text-stone-200">{s.stdin || '(none)'}</pre></div>
+                              <div><p className="text-stone-500">Expected output</p><pre className="mt-1 whitespace-pre-wrap rounded bg-black/50 p-2 font-mono text-stone-200">{s.expected}</pre></div>
+                            </div>
+                          : s.kind === 'call'
+                            ? <p className="mt-2 font-mono text-stone-200">{s.call} → {s.expected}</p>
+                            : <p className="mt-1 text-stone-300">{describeCheck(s as Check)}</p>}
+                      </li>
+                    ))}
+                  </ul>
+                  <p className="mt-2 text-xs text-stone-500">{hidden > 0 ? `Submit also runs ${hidden} hidden test${hidden === 1 ? '' : 's'}.` : 'Submit runs these tests on the server.'}</p>
+                </div>
+                {ch.hintCount > 0 && (
+                  <div ref={hintsBox}>
+                    <h2 className="text-sm font-bold text-white">Hints</h2>
+                    <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm text-stone-300">{hints.map((h, i) => <li key={i} className="whitespace-pre-wrap">{h}</li>)}</ol>
+                    {preview && <p className="mt-1 text-xs text-stone-500">{ch.hintCount} hint{ch.hintCount === 1 ? '' : 's'}: learners open them one at a time (off in the preview).</p>}
+                    {!preview && hints.length < ch.hintCount && <button type="button" onClick={showHint} className="mt-2 text-sm font-semibold text-amber-400 hover:underline">Show hint {hints.length + 1} of {ch.hintCount}</button>}
+                  </div>
+                )}
               </div>
             )}
-            <div>
-              <h2 className="text-sm font-bold text-white">Solution</h2>
-              {preview
-                ? <p className="mt-1 text-xs text-stone-500">Learners see it after their first submission (off in the preview).</p>
-                : solution
-                ? <div className="mt-2 space-y-2"><pre className="overflow-x-auto rounded-lg bg-black/60 p-3 font-mono text-xs text-stone-200">{solution.code ?? (solution.commands ?? []).join('\n')}</pre>{solution.explanationMd && <Statement text={solution.explanationMd} />}</div>
-                : isSignedIn && (ch.history.length > 0 || submit?.saved)
-                  ? <button type="button" onClick={showSolution} className="mt-2 text-sm font-semibold text-amber-400 hover:underline">Show the solution</button>
-                  : <p className="mt-1 text-xs text-stone-500">{isSignedIn ? 'Opens after your first submission.' : 'Sign in and submit once to see the solution.'}</p>}
-            </div>
-            {isSignedIn && ch.history.length > 0 && (
+            {side === 'solution' && (
+              <div>
+                <h2 className="text-sm font-bold text-white">Solution</h2>
+                {preview
+                  ? <p className="mt-1 text-xs text-stone-500">Learners see it after their first submission (off in the preview).</p>
+                  : solution
+                  ? <div className="mt-2 space-y-2"><pre className="overflow-x-auto rounded-lg bg-black/60 p-3 font-mono text-xs text-stone-200">{solution.code ?? (solution.commands ?? []).join('\n')}</pre>{solution.explanationMd && <Statement text={solution.explanationMd} />}</div>
+                  : isSignedIn && (ch.history.length > 0 || submit?.saved)
+                    ? <button type="button" onClick={showSolution} className="mt-2 text-sm font-semibold text-amber-400 hover:underline">Show the solution</button>
+                    : <p className="mt-1 text-sm text-stone-400">{isSignedIn ? 'Opens after your first submission.' : 'Sign in and submit once to see the solution.'}</p>}
+              </div>
+            )}
+            {side === 'submissions' && (
               <div>
                 <h2 className="text-sm font-bold text-white">Your submissions</h2>
-                <ul className="mt-2 space-y-1 text-xs text-stone-400" data-testid="lab-history">
-                  {ch.history.slice(0, 5).map((h, i) => <li key={i}>{new Date(h.at).toLocaleString()} · {h.passed} of {h.total} tests · {h.score} points</li>)}
-                </ul>
+                {isSignedIn && ch.history.length > 0
+                  ? <ul className="mt-2 divide-y divide-white/5 text-sm" data-testid="lab-history">
+                      {ch.history.slice(0, 20).map((h, i) => (
+                        <li key={i} className="flex flex-wrap items-center gap-x-3 py-2">
+                          <span className={`font-semibold ${h.passed === h.total ? 'text-emerald-400' : 'text-amber-400'}`}>{h.passed === h.total ? 'All tests pass' : 'Not yet'}</span>
+                          <span className="text-stone-300">{h.passed} of {h.total} tests · {h.score} points</span>
+                          <span className="ml-auto text-xs text-stone-500">{new Date(h.at).toLocaleString()}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  : <p className="mt-1 text-sm text-stone-400">{preview ? 'Nothing is saved in the preview.' : isSignedIn ? 'No submissions yet. Submit your answer to see it here.' : 'Sign in to keep your submissions.'}</p>}
               </div>
             )}
-          </section>
+          </div>
+        </section>
 
-          <div className="min-w-0 space-y-4">
-            <section aria-label="Code" className={`${tab === 'code' ? '' : 'hidden'} overflow-hidden rounded-2xl border border-white/10 bg-stone-950 lg:block`}>
-              {isCmd && sim ? (
-                <div>
-                  <div className="h-[40vh] min-h-[260px] lg:h-[300px]"><Terminal lines={term} onCommand={onCommand} disabled={!!busy} prompt={promptFor(sim)} placeholder={PLACEHOLDER[sim.kind]} /></div>
-                  {sim.kind === 'linux' ? (
-                    <div className="max-h-72 overflow-auto border-t border-white/10 p-3"><h2 className="mb-2 text-xs font-bold text-stone-400">Files</h2><FileTree sim={sim.sim} /></div>
-                  ) : (
-                  <div className="border-t border-white/10">
+        <div role="separator" aria-orientation="vertical" aria-label="Resize the question panel" aria-valuenow={split} aria-valuemin={SPLIT.min} aria-valuemax={SPLIT.max} tabIndex={0}
+          onPointerDown={onDividerDown} onPointerMove={onDividerMove} onPointerUp={onDividerUp} onPointerCancel={onDividerUp} onKeyDown={onDividerKey}
+          data-testid="lab-divider" className="group hidden w-2 shrink-0 cursor-col-resize touch-none items-center justify-center focus:outline-none lg:flex">
+          <span className="h-10 w-1 rounded-full bg-white/15 group-hover:bg-amber-500/70 group-focus-visible:bg-amber-500" />
+        </div>
+
+        <div className={`${tab === 'problem' ? 'hidden' : 'flex'} min-w-0 flex-1 flex-col overflow-hidden rounded-xl border border-white/10 bg-stone-950 lg:flex`}>
+          <section aria-label="Code" className={`${tab === 'code' ? 'flex' : 'hidden'} min-h-0 flex-1 flex-col lg:flex`}>
+            <div className="flex h-10 shrink-0 items-center gap-2 border-b border-white/10 px-3 text-sm">
+              <span className="flex items-center gap-1.5 font-semibold text-stone-200">{isCmd ? <TerminalIcon aria-hidden className="h-4 w-4" /> : <CodeXml aria-hidden className="h-4 w-4" />}{KIND_LABEL[ch.kind] ?? ch.kind}</span>
+              <div className="ml-auto flex items-center gap-1">
+                {ch.hintCount > 0 && !preview && (
+                  <button type="button" onClick={onHintButton} disabled={hints.length >= ch.hintCount} className="flex items-center gap-1 rounded-md border border-white/10 px-2 py-1 text-xs font-semibold text-amber-300 hover:bg-white/5 disabled:opacity-40">
+                    <Lightbulb aria-hidden className="h-3.5 w-3.5" />Hint
+                  </button>
+                )}
+                <button type="button" onClick={reset} disabled={!!busy} aria-label="Reset" title="Reset to the starting point" className="rounded-md p-1.5 text-stone-400 hover:bg-white/5 hover:text-white disabled:opacity-40"><RotateCcw aria-hidden className="h-4 w-4" /></button>
+              </div>
+            </div>
+            {isCmd && sim ? (
+              <div className="flex min-h-0 flex-1 flex-col">
+                <div className="min-h-[200px] flex-1"><Terminal lines={term} onCommand={onCommand} disabled={!!busy} prompt={promptFor(sim)} placeholder={PLACEHOLDER[sim.kind]} /></div>
+                {sim.kind === 'linux' ? (
+                  <div className="max-h-[35%] shrink-0 overflow-auto border-t border-white/10 p-3"><h2 className="mb-2 text-xs font-bold text-stone-400">Files</h2><FileTree sim={sim.sim} /></div>
+                ) : (
+                  <div className="flex max-h-[40%] shrink-0 flex-col border-t border-white/10">
                     <div role="tablist" aria-label="Repository view" className="flex gap-1 p-2 text-xs">
                       {(['graph', 'files'] as const).map((v) => (
                         <button key={v} type="button" role="tab" aria-selected={view === v} onClick={() => setView(v)}
                           className={`rounded px-3 py-1 font-bold ${view === v ? 'bg-white/15 text-white' : 'text-stone-400'}`}>{v === 'graph' ? 'Commit graph' : 'Files'}</button>
                       ))}
                     </div>
-                    <div className="max-h-64 overflow-auto px-2 pb-3">
+                    <div className="min-h-0 overflow-auto px-2 pb-3">
                       {view === 'graph'
                         ? <RepoGraph repo={repoState(sim.sim)} />
                         : <ul aria-label="Files" className="space-y-1 font-mono text-xs text-stone-300">{Object.keys(sim.sim.work).sort().map((f) => <li key={f}>{f}</li>)}{Object.keys(sim.sim.work).length === 0 && <li className="text-stone-500">No files</li>}</ul>}
                     </div>
                   </div>
-                  )}
-                </div>
-              ) : (
-                <div className="h-[50vh] min-h-[300px] lg:h-[420px]">
-                  <Editor height="100%" defaultLanguage="python" theme="vs-dark" value={code} onChange={onCode}
-                    options={{ minimap: { enabled: false }, fontSize: 14, scrollBeyondLastLine: false, automaticLayout: true, tabSize: 4 }} />
-                </div>
-              )}
-              <div className="flex flex-wrap items-center gap-2 border-t border-white/10 p-3">
-                <button type="button" onClick={doRun} disabled={!!busy} className="rounded-full border border-white/20 px-4 py-2 text-sm font-bold text-white hover:bg-white/10 disabled:opacity-50">{busy === 'run' ? 'Running…' : 'Run'}</button>
-                <button type="button" onClick={doSubmit} disabled={preview || !!busy || (isCmd ? cmds.length === 0 : !code.trim())} title={preview ? 'Submit is off in the preview' : undefined} className="rounded-full bg-amber-500 px-4 py-2 text-sm font-bold text-black hover:bg-amber-400 disabled:opacity-50">{busy === 'submit' ? 'Submitting…' : 'Submit'}</button>
-                <button type="button" onClick={reset} disabled={!!busy} className="rounded-full px-3 py-2 text-sm text-stone-400 hover:text-white">Reset</button>
-                <span className="ml-auto hidden text-xs text-stone-500 sm:inline">Ctrl+Enter runs · Ctrl+Shift+Enter submits</span>
+                )}
               </div>
-            </section>
+            ) : (
+              <div className="min-h-[240px] flex-1">
+                <Editor height="100%" defaultLanguage="python" theme="vs-dark" defaultValue={code} onChange={onCode}
+                  onMount={(ed) => { editorRef.current = ed; if (ed.getValue() !== codeRef.current) ed.setValue(codeRef.current); }}
+                  options={{ minimap: { enabled: false }, fontSize: 14, scrollBeyondLastLine: false, automaticLayout: true, tabSize: 4 }} />
+              </div>
+            )}
+          </section>
 
-            <section aria-label="Results" className={`${tab === 'results' ? '' : 'hidden'} space-y-4 rounded-2xl border border-white/10 bg-stone-950 p-4 lg:block`}>
-              {message && <p role="alert" className="text-sm text-red-400">{message}</p>}
-              {!run && !submit && !message && <p className="text-sm text-stone-500">{isCmd ? 'Run the commands in the terminal, then press Run to check the sample tests. Submit checks every test.' : 'Run your code to check it against the sample tests. Submit checks every test.'}</p>}
-              {submit && (
-                <div className="space-y-3" data-testid="lab-submit-result">
-                  <p className={`text-lg font-bold ${submit.allPassed ? 'text-emerald-400' : 'text-amber-400'}`}>{submit.allPassed ? 'All tests pass!' : 'Not yet'} · {submit.score} of {ch.points} points</p>
-                  {!isSignedIn && <p className="text-xs text-stone-400">You are not signed in, so this result is not saved.</p>}
-                  <ResultsList rows={submit.results} title="Submit" />
-                  <button type="button" onClick={onNext} className="rounded-full bg-white px-5 py-2 text-sm font-bold text-black hover:bg-stone-200">{next ? 'Next question' : 'Back to Labs'}</button>
-                </div>
-              )}
-              {run && <ResultsList rows={run} title="Run (sample tests)" />}
-            </section>
+          <section id="lab-console" aria-label="Console" className={`${tab === 'results' ? 'flex' : 'hidden'} min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4 ${consoleOpen ? 'lg:flex lg:h-[40%] lg:flex-none lg:border-t lg:border-white/10' : 'lg:hidden'}`}>
+            {message && <p role="alert" className="text-sm text-red-400">{message}</p>}
+            {!run && !submit && !message && <p className="text-sm text-stone-500">{isCmd ? 'Run the commands in the terminal, then press Run to check the sample tests. Submit checks every test.' : 'Run your code to check it against the sample tests. Submit checks every test.'}</p>}
+            {submit && (
+              <div className="space-y-3" data-testid="lab-submit-result">
+                <p className={`text-lg font-bold ${submit.allPassed ? 'text-emerald-400' : 'text-amber-400'}`}>{submit.allPassed ? 'All tests pass!' : 'Not yet'} · {submit.score} of {ch.points} points</p>
+                {!isSignedIn && <p className="text-xs text-stone-400">You are not signed in, so this result is not saved.</p>}
+                <ResultsList rows={submit.results} title="Submit" />
+                <button type="button" onClick={onNext} className="rounded-lg bg-white px-5 py-2 text-sm font-bold text-black hover:bg-stone-200">{next ? 'Next question' : 'Back to Labs'}</button>
+              </div>
+            )}
+            {run && <ResultsList rows={run} title="Run (sample tests)" />}
+          </section>
+
+          <div className="hidden h-12 shrink-0 items-center gap-2 border-t border-white/10 px-3 lg:flex">
+            <button type="button" onClick={() => setConsoleOpen((o) => !o)} aria-expanded={consoleOpen} aria-controls="lab-console" className="flex items-center gap-1 rounded-md px-2 py-1 text-sm font-semibold text-stone-200 hover:bg-white/5">
+              Console <ChevronUp aria-hidden className={`h-4 w-4 transition-transform ${consoleOpen ? 'rotate-180' : ''}`} />
+            </button>
+            <span className="text-xs text-stone-500">Ctrl+Enter runs · Ctrl+Shift+Enter submits</span>
+            <div className="ml-auto flex items-center gap-2">{runButtons}</div>
           </div>
         </div>
-      </main>
-      <SignInDialog open={dialog} onClose={() => { pendingNext.current = false; setDialog(false); }} result={submit ? { passed: submit.passed, total: submit.total } : null} returnTo={next ? `/labs/${trackSlug}/${next}` : '/labs'} />
+      </div>
+
+      <div className="flex shrink-0 items-center justify-end gap-2 border-t border-white/10 px-3 py-2 lg:hidden">{runButtons}</div>
+
+      <SignInDialog open={dialog} onClose={() => { pendingNext.current = false; setDialog(false); }} result={submit ? { passed: submit.passed, total: submit.total } : null} returnTo={pendingNext.current ? (next ? `/labs/${trackSlug}/${next}` : '/labs') : returnTo} />
     </div>
   );
+}
+
+function NavArrow({ href, label, children }: { href: string | null; label: string; children: React.ReactNode }) {
+  const cls = 'rounded-md p-1.5';
+  return href
+    ? <Link href={href} aria-label={label} title={label} className={`${cls} text-stone-300 hover:bg-white/5 hover:text-white`}>{children}</Link>
+    : <span aria-label={`${label} (none)`} role="img" className={`${cls} text-stone-700`}>{children}</span>;
 }
 
 function Shell({ children }: { children: React.ReactNode }) {

@@ -131,7 +131,7 @@ test.describe('PROD Open Labs, signed out (SCP-142)', () => {
     await expect(page.getByRole('dialog', { name: 'Sign in to save your progress' })).toBeVisible();
   });
 
-  test('[PRD-LAB-005] the free Python question on a phone: Problem, Code and Results tabs, typing shows in the editor, Run works in the browser only', async ({ page }) => {
+  test('[PRD-LAB-005] the free Python question on a phone: Problem, Code and Console tabs, typing shows in the editor, Run works in the browser only', async ({ page }) => {
     const writes = watchWrites(page);
     const free = (await catalog(page)).filter((t) => t.kind === 'python').flatMap((t) => t.challenges.filter((c) => c.open).map((c) => ({ t, c })))[0];
     test.skip(!free, 'no Python track has a free question yet (mark one "free to try" in the admin portal)');
@@ -151,7 +151,7 @@ test.describe('PROD Open Labs, signed out (SCP-142)', () => {
     await page.screenshot({ path: 'test-results/prod-labs-python-code.png' });
 
     await page.getByRole('button', { name: 'Run', exact: true }).tap();               // Pyodide in a Web Worker, sample tests only
-    await expect(page.getByRole('tab', { name: 'Results' })).toHaveAttribute('aria-selected', 'true');
+    await expect(page.getByRole('tab', { name: 'Console' })).toHaveAttribute('aria-selected', 'true');
     await expect(page.getByRole('region', { name: 'Run (sample tests)' }).getByText(/\d+ of \d+ tests pass/)).toBeVisible({ timeout: 120_000 });
     await noSidewaysScroll(page);
     await page.screenshot({ path: 'test-results/prod-labs-python-run.png' });
