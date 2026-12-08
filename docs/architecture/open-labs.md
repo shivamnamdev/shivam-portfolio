@@ -328,3 +328,14 @@ Blueprint: [labs-import-and-preview.md](labs-import-and-preview.md) section 4 (a
 - Links: "Preview Labs as a learner" in the `/admin/labs` header and "Open as learner" in the challenge editor (both open a new tab; the editor's link shows the saved draft).
 - Tests: LABP-UNIT-001..003, LABP-API-001..003, LABP-UI-001..004.
 
+
+## 23. Deliberate errors in worksheet solutions (2026-12-08, branch `feat/SCP-142-import-drop-demo-errors`, SCP-142)
+
+Owner request after production: Day 01's solution ends with `print(Shivam)` ("remove the quotes and see the error"), so the imported solution stopped on a NameError, failed its own test and could not be published. The owner chose to have the import leave such lines out.
+
+- The import runs the solution once (`runSolutionOnce` in `lib/labs/importRun.ts`), wrapped by `withErrorLines` so an error reports the top-level statement that raised it (a whole `for` or `def`, so the file stays valid). That statement is commented out with a note ("Left out of the graded answer by the import: this shows an error on purpose (...). Try it with Run.") and the solution runs again, at most 3 times (`dropDemoErrors`, `commentOutStatement` in `lib/labs/importLabs.ts`).
+- The lines are only left out when the solution then passes. If an error stays, or it is input() with no input (EOFError), or a missing module (a worksheet that expects a second file), the original solution is imported as before and the row says "Imported, needs tests". This keeps prose pasted as code (Day 02's `b * c = 3 * 2 = 6`, curly quotes) untouched.
+- A challenge with lines left out gets a row note per line ("a deliberate error was left out of the graded answer: line 50 (NameError ...); check the solution and the statement") and one line at the end of its statement telling learners those lines are for trying with Run.
+- On the 50 Python worksheets of `data/learning-content.ts` (checked 2026-12-08): 27 passed before, 31 after. The four changed are Day 01 of both batches (`print(Shivam)`) and Day 25 / batch 2 Day 21 (`Math.add()` with no arguments, showing that Python has no method overloading). The other 19 still need tests by hand: input() worksheets, two that import `file1`, and two with pasted prose.
+- The import never overwrites: drafts already imported keep the failing solution. Delete such a draft and import it again, or comment the line out in the editor.
+- Tests: LABI-UNIT-024..028 (`tests/unit/labs-import-demo-errors.spec.ts`; 028 runs the real Python sandbox).
