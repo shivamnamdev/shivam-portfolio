@@ -322,21 +322,56 @@ export function parseLinuxStart(json: string, cwd: string): LinuxStarter | null 
 export type ImportAction = "create" | "created" | "exists" | "skipped" | "failed";
 export type ImportItem = { slug: string; title: string; course: string; kind: string; action: ImportAction; passes?: boolean; notes: string[] };
 export type ImportResult = { dryRun: boolean; created: number; remaining: number; results: ImportItem[] };
-export const IMPORT_ACTION_TEXT: Record<ImportAction, string> = {
-  create: "Will be created as a draft",
-  created: "Created as a draft",
-  exists: "Already in Labs (left alone)",
-  skipped: "Skipped",
-  failed: "Failed",
-};
+// The state of a row in plain words, with what to do next (docs/architecture/labs-import-and-preview.md section 3). `tone` picks the colour.
+export type ImportState = { label: string; next: string; tone: "ready" | "good" | "warn" | "quiet" | "bad" };
+export function importState(i: Pick<ImportItem, "action" | "passes">): ImportState {
+  switch (i.action) {
+    case "create": return { label: "Ready to import", next: "Tick it and import", tone: "ready" };
+    case "created": return i.passes === false
+      ? { label: "Imported, needs tests", next: "Add tests with input, then publish", tone: "warn" }
+      : { label: "Imported, ready to publish", next: "Review the statement, then publish", tone: "good" };
+    case "exists": return { label: "Already in Labs", next: "Nothing to do", tone: "quiet" };
+    case "skipped": return { label: "Not imported", next: "See the reason", tone: "quiet" };
+    default: return { label: "Import failed", next: "See the error, then try again", tone: "bad" };
+  }
+}
+export const IMPORT_LEGEND: { label: string; meaning: string }[] = [
+  { label: "Ready to import", meaning: "Not in Labs yet. Tick it and press Import selected." },
+  { label: "Imported, ready to publish", meaning: "Made as a draft and its solution passes its test, so Publish will accept it. Review the statement first." },
+  { label: "Imported, needs tests", meaning: "Made as a draft, but Publish refuses it until it has tests its solution passes. Usually the solution reads input(): add tests with the input." },
+  { label: "Already in Labs", meaning: "Imported before. The import never changes a lab that exists." },
+  { label: "Not imported", meaning: "The import cannot make it (a Word file, an exam, a missing file). Copy it by hand if you want it." },
+  { label: "Import failed", meaning: "Something went wrong while reading its files or running its solution. The error is in the notes." },
+];
+
+// Ticked labs go to the API in calls of `size` (5, the server's limit), one after another.
+export function importBatches(slugs: string[], size = 5): string[][] {
+  const unique = [...new Set(slugs)];
+  const out: string[][] = [];
+  for (let i = 0; i < unique.length; i += size) out.push(unique.slice(i, i + size));
+  return out;
+}
+export function importProgress(done: number, batch: number, total: number): string {
+  return `Importing ${done + 1} to ${Math.min(done + batch, total)} of ${total}`;
+}
+// A later call reports what an earlier call made as "exists": keep what this session did, take everything else from the newest answer.
+export function mergeImport(prev: ImportResult | null, next: ImportResult): ImportResult {
+  const before = new Map((prev?.results ?? []).map((i) => [i.slug, i]));
+  const results = next.results.map((i) => {
+    const p = before.get(i.slug);
+    return p && (p.action === "created" || p.action === "failed") && (i.action === "exists" || i.action === "create") ? p : i;
+  });
+  return { dryRun: next.dryRun, created: results.filter((i) => i.action === "created").length, remaining: results.filter((i) => i.action === "create").length, results };
+}
 // One line above the table: what the run did and what is left, in plain words.
 export function importSummary(r: ImportResult): string {
-  const count = (a: ImportAction) => r.results.filter((i) => i.action === a).length;
-  const left = r.remaining === 1 ? "1 challenge is" : `${r.remaining} challenges are`;
-  if (r.dryRun) return `Preview, nothing was written: ${count("create")} to create, ${count("exists")} already in Labs, ${count("skipped")} skipped.`;
-  const made = `${r.created} ${r.created === 1 ? "draft" : "drafts"} created`;
-  const failed = count("failed") ? `, ${count("failed")} failed` : "";
-  return r.remaining ? `${made}${failed}. ${left} left: run "Import the next 5" again.` : `${made}${failed}. Nothing is left to import.`;
+  const count = (f: (i: ImportItem) => boolean) => r.results.filter(f).length;
+  if (r.dryRun) return `Preview, nothing was written: ${count((i) => i.action === "create")} ready to import, ${count((i) => i.action === "exists")} already in Labs, ${count((i) => i.action === "skipped")} not imported.`;
+  const made = count((i) => i.action === "created");
+  const needs = count((i) => i.action === "created" && i.passes === false);
+  const failed = count((i) => i.action === "failed");
+  const left = r.remaining ? `${r.remaining} still ready to import.` : "Nothing is left to import.";
+  return `${made} imported: ${made - needs} ready to publish, ${needs} ${needs === 1 ? "needs" : "need"} tests${failed ? `, ${failed} failed` : ""}. ${left}`;
 }
 
 // ---- "Practice this lesson" picker in the curriculum editor (slice L7) ----

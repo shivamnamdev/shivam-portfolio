@@ -58,6 +58,18 @@ const cap = (s: string, n: number) => (s.length > n ? s.slice(0, n) : s);
 const clean = (s: string) => s.replace(/\r\n?/g, "\n").replace(/\u0000/g, "");
 const base = (src: LabSource) => ({ title: cap(src.title.replace(/[\u0000-\u001f\u007f]/g, " ").trim(), LIMITS.title), difficulty: "easy" as const, tags: [] as string[], points: 10, order: src.order, open: false, hints: [] as string[] });
 
+// Every imported Python lab gets this note (the course assignments are worksheets); the import screen shows it once above the table.
+export const WORKSHEET_NOTE = "a worksheet of several questions: split it or edit the statement before publishing";
+
+// The owner's pick on the import screen (docs/architecture/labs-import-and-preview.md section 2): `slugs` names at most 5 labs to create and
+// only makes sense with apply (a preview always lists everything). Returns why the request is refused, or null.
+export function importRequestProblem(req: { apply: boolean; slugs?: string[] }, sources: { slug: string }[]): string | null {
+  if (!req.slugs) return null;
+  if (!req.apply) return "slugs only go with apply: a preview always lists every lab";
+  const unknown = req.slugs.filter((s) => !sources.some((x) => x.slug === s));
+  return unknown.length ? `Not in the data files: ${unknown.join(", ")}` : null;
+}
+
 // ---- Python ----
 // `output` is what the solution printed when run once with no input; `failed` names the error when it did not finish.
 export function pythonChallenge(src: LabSource, files: { statement: string; solution: string }, run: { output: string; failed?: string }): { body: ChallengeBody; notes: string[] } {
@@ -66,7 +78,7 @@ export function pythonChallenge(src: LabSource, files: { statement: string; solu
   if (run.failed) notes.push(`the solution did not run to the end without input (${cap(run.failed, 120)}); write the tests by hand`);
   else if (!expected) notes.push("the solution prints nothing; write the tests by hand");
   else if (expected.length >= 2000) notes.push("the solution prints a lot; check the test's expected output");
-  notes.push("a worksheet of several questions: split it or edit the statement before publishing");
+  notes.push(WORKSHEET_NOTE);
   return {
     notes,
     body: {

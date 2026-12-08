@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { challengeSlugFor, commandsFrom, gitChallenge, gitChecks, labSources, pythonChallenge, seedToRepo, slugify, trackDoc, trackSlugFor, type LabSource } from '../../lib/labs/importLabs';
+import { WORKSHEET_NOTE, challengeSlugFor, commandsFrom, gitChallenge, gitChecks, importRequestProblem, labSources, pythonChallenge, seedToRepo, slugify, trackDoc, trackSlugFor, type LabSource } from '../../lib/labs/importLabs';
 import { replayGit, repoState, runGit, startGit, type GitSim } from '../../lib/labs/gitSim';
 import { gradeGit } from '../../lib/labs/gradeCommands';
 import { evalGitRule } from '../../lib/labs/evaluate';
@@ -9,7 +9,7 @@ import { parseObject } from '../../lib/adminApi/validate';
 import { labsReport } from '../../lib/labs/report';
 import { isReport } from '../../lib/adminApi/enrolments';
 import { practiceTrack, catalogView, isMissingTable, type CatalogTrack } from '../../lib/labs/learner';
-import { EMPTY_FOLDER_REPO, GIT_RULE_TYPES, gitRuleFormToJson, gitRuleToForm, importSummary, parseRepoJson, type ImportResult } from '../../lib/adminUi/labs';
+import { EMPTY_FOLDER_REPO, GIT_RULE_TYPES, gitRuleFormToJson, gitRuleToForm, IMPORT_LEGEND, importBatches, importProgress, importState, importSummary, mergeImport, parseRepoJson, type ImportResult } from '../../lib/adminUi/labs';
 import type { GitRepoState } from '../../lib/labs/types';
 
 // Open Labs slice L6 (docs/architecture/open-labs.md section 18): import of the courses' labs, git init, two new git rules, the Labs report and
@@ -280,12 +280,54 @@ test.describe('Open Labs import, git init, report and practice link (L6) @unit',
     expect(isMissingTable(null)).toBe(false);
   });
 
-  test('[LABI-UNIT-018] import summary: preview counts, drafts made, what is left', () => {
-    const item = (action: ImportResult['results'][number]['action']) => ({ slug: action, title: action, course: 'c', kind: 'python', action, notes: [] });
-    expect(importSummary({ dryRun: true, created: 0, remaining: 2, results: [item('create'), item('create'), item('exists'), item('skipped')] }))
-      .toBe('Preview, nothing was written: 2 to create, 1 already in Labs, 1 skipped.');
-    expect(importSummary({ dryRun: false, created: 1, remaining: 1, results: [item('created'), item('failed'), item('create')] }))
-      .toBe('1 draft created, 1 failed. 1 challenge is left: run "Import the next 5" again.');
-    expect(importSummary({ dryRun: false, created: 5, remaining: 0, results: [] })).toBe('5 drafts created. Nothing is left to import.');
+  test('[LABI-UNIT-018] import summary: preview counts, then what was imported, what needs tests, what failed and what is left', () => {
+    const item = (action: ImportResult['results'][number]['action'], passes?: boolean) => ({ slug: `${action}-${passes}`, title: action, course: 'c', kind: 'python', action, notes: [], ...(passes === undefined ? {} : { passes }) });
+    expect(importSummary({ dryRun: true, created: 0, remaining: 2, results: [item('create'), { ...item('create'), slug: 'x' }, item('exists'), item('skipped')] }))
+      .toBe('Preview, nothing was written: 2 ready to import, 1 already in Labs, 1 not imported.');
+    expect(importSummary({ dryRun: false, created: 2, remaining: 1, results: [item('created', true), item('created', false), item('failed'), item('create')] }))
+      .toBe('2 imported: 1 ready to publish, 1 needs tests, 1 failed. 1 still ready to import.');
+    expect(importSummary({ dryRun: false, created: 1, remaining: 0, results: [item('created', true)] })).toBe('1 imported: 1 ready to publish, 0 need tests. Nothing is left to import.');
+  });
+
+  test('[LABI-UNIT-020] every row state has a plain label and a next step, and the legend explains each label', () => {
+    expect(importState({ action: 'create' })).toEqual({ label: 'Ready to import', next: 'Tick it and import', tone: 'ready' });
+    expect(importState({ action: 'created', passes: true })).toMatchObject({ label: 'Imported, ready to publish', tone: 'good' });
+    expect(importState({ action: 'created', passes: false })).toMatchObject({ label: 'Imported, needs tests', next: 'Add tests with input, then publish', tone: 'warn' });
+    expect(importState({ action: 'exists' })).toMatchObject({ label: 'Already in Labs' });
+    expect(importState({ action: 'skipped' })).toMatchObject({ label: 'Not imported', next: 'See the reason' });
+    expect(importState({ action: 'failed' })).toMatchObject({ label: 'Import failed', tone: 'bad' });
+    const labels = (['create', 'exists', 'skipped', 'failed'] as const).map((a) => importState({ action: a }).label)
+      .concat(importState({ action: 'created', passes: true }).label, importState({ action: 'created', passes: false }).label);
+    expect(IMPORT_LEGEND.map((l) => l.label).sort()).toEqual(labels.sort());
+  });
+
+  test('[LABI-UNIT-021] ticked labs go in calls of 5, without repeats, and the progress line counts them', () => {
+    const s = Array.from({ length: 13 }, (_, i) => `lab-${i}`);
+    expect(importBatches(s).map((b) => b.length)).toEqual([5, 5, 3]);
+    expect(importBatches(['a', 'b', 'a'])).toEqual([['a', 'b']]);
+    expect(importBatches([])).toEqual([]);
+    expect(importProgress(0, 5, 13)).toBe('Importing 1 to 5 of 13');
+    expect(importProgress(10, 3, 13)).toBe('Importing 11 to 13 of 13');
+  });
+
+  test('[LABI-UNIT-022] merging the answers keeps what this session imported when a later call reports it as already in Labs', () => {
+    const row = (slug: string, action: ImportResult['results'][number]['action'], passes?: boolean) => ({ slug, title: slug, course: 'c', kind: 'python', action, notes: [], ...(passes === undefined ? {} : { passes }) });
+    const first: ImportResult = { dryRun: false, created: 2, remaining: 2, results: [row('a', 'created', true), row('b', 'created', false), row('c', 'create'), row('d', 'create')] };
+    const second: ImportResult = { dryRun: false, created: 1, remaining: 1, results: [row('a', 'exists'), row('b', 'exists'), row('c', 'created', true), row('d', 'create')] };
+    const m = mergeImport(first, second);
+    expect(m.results.map((r) => [r.slug, r.action])).toEqual([['a', 'created'], ['b', 'created'], ['c', 'created'], ['d', 'create']]);
+    expect(m.results[1].passes).toBe(false);
+    expect(m).toMatchObject({ dryRun: false, created: 3, remaining: 1 });
+    expect(mergeImport(null, second)).toMatchObject({ created: 1, remaining: 1 });
+  });
+
+  test('[LABI-UNIT-023] the import request: slugs need apply, and every slug must be in the data files', () => {
+    const sources = [{ slug: 'a' }, { slug: 'b' }];
+    expect(importRequestProblem({ apply: false }, sources)).toBeNull();
+    expect(importRequestProblem({ apply: true }, sources)).toBeNull();
+    expect(importRequestProblem({ apply: true, slugs: ['a', 'b'] }, sources)).toBeNull();
+    expect(importRequestProblem({ apply: false, slugs: ['a'] }, sources)).toContain('slugs only go with apply');
+    expect(importRequestProblem({ apply: true, slugs: ['a', 'zz', 'yy'] }, sources)).toBe('Not in the data files: zz, yy');
+    expect(pythonChallenge({ course: 'c', title: 'T', kind: 'python', slug: 't', order: 0, notes: [] }, { statement: 'Q', solution: 'print(1)' }, { output: '1' }).notes).toEqual([WORKSHEET_NOTE]);
   });
 });
