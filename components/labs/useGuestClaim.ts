@@ -4,12 +4,13 @@ import { useEffect, useRef, useState } from 'react';
 import { useUser } from '@clerk/nextjs';
 import { clearGuest, readGuest } from '@/lib/labs/learner';
 
-export function useGuestClaim(onClaimed?: (slug: string) => void) {
+// `enabled` false (the admin's learner preview): nothing is claimed or sent.
+export function useGuestClaim(onClaimed?: (slug: string) => void, enabled = true) {
   const { isSignedIn, isLoaded } = useUser();
   const [note, setNote] = useState<string | null>(null);
   const sent = useRef(false);
   useEffect(() => {
-    if (!isLoaded || !isSignedIn || sent.current) return;
+    if (!enabled || !isLoaded || !isSignedIn || sent.current) return;
     const kept = readGuest(window.sessionStorage, Date.now());
     if (!kept) return;
     sent.current = true;
@@ -20,6 +21,6 @@ export function useGuestClaim(onClaimed?: (slug: string) => void) {
         if (j?.success && j.data?.saved) { setNote(`Your answer was saved: ${j.data.passed} of ${j.data.total} tests pass.`); onClaimed?.(kept.slug); }
       })
       .catch(() => { /* nothing saved; the learner just continues */ });
-  }, [isLoaded, isSignedIn, onClaimed]);
+  }, [enabled, isLoaded, isSignedIn, onClaimed]);
   return note;
 }

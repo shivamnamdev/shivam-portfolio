@@ -101,6 +101,7 @@ export default function ChallengeEditorPage() {
         <StatusBadge value={c.status} />
         {c.published && c.hasUnpublishedChanges && <span className="rounded bg-amber-500/15 px-2 py-0.5 text-xs text-amber-300">Saved draft differs from the published copy</span>}
         {dirty && <span className="rounded bg-white/10 px-2 py-0.5 text-xs text-stone-300">Unsaved edits on this page</span>}
+        <a href={`/preview/labs/${encodeURIComponent(c.trackSlug)}/${encodeURIComponent(c.slug)}`} target="_blank" rel="noopener" title={dirty ? 'Shows the saved draft: save your edits first' : undefined} className="ml-auto text-sm font-semibold text-amber-400 hover:text-amber-300">Open as learner</a>
       </div>
       {(() => { const t = challengeTrackNote(track.data?.status, c.trackSlug, c.status); return t && <p role="note" className="mb-4 rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-200">{t} <Link href="/admin/labs" className="font-semibold underline">Go to Labs</Link></p>; })()}
 

@@ -1,6 +1,6 @@
 # Labs: choose what to import, clearer import states, Labs learner preview (Blueprint, APPROVED)
 
-Status: approved by the owner 2026-12-08 with both recommended decisions (calls of 5; list plus the real challenge page with the draft). Slice 1 built on `feat/SCP-142-labs-import-select` (open-labs.md section 21). Follows the owner's review of the production import (items 1, 3 and 4 of 2026-12-08; items 2 and 5 were answered, and 5 was fixed by SCP-144). Part of SCP-142 (Open Labs); context in [open-labs.md](open-labs.md) sections 18 and 20.
+Status: approved by the owner 2026-12-08 with both recommended decisions (calls of 5; list plus the real challenge page with the draft). Slice 1 built on `feat/SCP-142-labs-import-select` (open-labs.md section 21, PR #183, merged); slice 2 on `feat/SCP-142-labs-learner-preview` (open-labs.md section 22). Follows the owner's review of the production import (items 1, 3 and 4 of 2026-12-08; items 2 and 5 were answered, and 5 was fixed by SCP-144). Part of SCP-142 (Open Labs); context in [open-labs.md](open-labs.md) sections 18 and 20.
 
 ## 1. Blueprint
 
