@@ -398,3 +398,4 @@ Append only. One line per significant change to a testing PRD, plan, spec or the
     - signed-out PRD-LAB-001..005 pass against local QA on both phone profiles.
   - **Found by LAB-UI-006 and fixed:** the "30 points spent" note was hidden once the solution showed.
   - No new package.
+- 2026-12-09 SCP-142: SQL step 12 has run on QA (LABL-API-011 now passes, 11/11) and on production. Checked once on production with the owner's account: a Submit, then Unlock gave cost 0 and the state `unlocked`. Day 01 on production was failing its own check (0/1) because its solution printed an extra `Shivam` line; the line is now commented out and the publish check reads 1/1. Docs only.
