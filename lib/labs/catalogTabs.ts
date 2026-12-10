@@ -88,3 +88,16 @@ export function levelTables(track: Pick<CatalogTrack, "challenges">): LevelTable
     .map((level) => ({ level, label: LEVEL_LABEL[level], challenges: track.challenges.filter((c) => c.difficulty === level) }))
     .filter((t) => t.challenges.length > 0);
 }
+
+// A track whose titles start with "Day NN" gets one table per day instead (labs-level-tables.md section 6): days in number order,
+// questions without a day last, the track's own order inside a table. Any other track keeps the level tables.
+export type TrackTable = { key: string; label: string; level?: Difficulty; challenges: CatalogTrack["challenges"] };
+const dayOf = (title: string): number | null => { const m = /^day\s*(\d{1,3})(?!\d)/i.exec(title.trim()); return m ? Number(m[1]) : null; };
+export function trackTables(track: Pick<CatalogTrack, "challenges">): TrackTable[] {
+  if (!track.challenges.some((c) => dayOf(c.title) !== null)) return levelTables(track).map((t) => ({ key: `level-${t.level}`, label: t.label, level: t.level, challenges: t.challenges }));
+  const days = [...new Set(track.challenges.map((c) => dayOf(c.title)))].sort((a, b) => (a ?? Infinity) - (b ?? Infinity));
+  return days.map((d) => ({
+    key: d === null ? "day-other" : `day-${d}`, label: d === null ? "More questions" : `Day ${String(d).padStart(2, "0")}`,
+    challenges: track.challenges.filter((c) => dayOf(c.title) === d),
+  }));
+}

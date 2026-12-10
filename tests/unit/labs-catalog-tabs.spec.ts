@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { LAB_TABS, filterTracks, levelTables, initialTab, labTabs, rowStatus, tabStats, trackSolved } from '../../lib/labs/catalogTabs';
+import { LAB_TABS, filterTracks, levelTables, initialTab, labTabs, rowStatus, tabStats, trackSolved, trackTables } from '../../lib/labs/catalogTabs';
 import type { CatalogChallenge, CatalogTrack } from '../../lib/labs/learner';
 
 // The /labs technology tabs (docs/architecture/labs-catalog-tabs.md section 3).
@@ -84,5 +84,15 @@ test.describe('Labs catalog tabs @unit', () => {
     const [basics] = filterTracks([PY], LAB_TABS[0], 'reverse');
     expect(levelTables(basics).map((l) => [l.level, l.challenges.map((c) => c.slug)])).toEqual([['medium', ['p2']]]);
     expect(levelTables(PY).map((l) => l.level)).toEqual(['easy', 'medium', 'hard']);
+  });
+
+  test('[LABDAY-UNIT-001] titles with a day give one table per day, in day order, with undated questions last; other tracks keep the levels', () => {
+    const t = tr('days', 'python', [ch('b', { title: 'Day 10.01: B' }), ch('x', { title: 'Warm up' }), ch('a', { title: 'Day 02.02: A', difficulty: 'hard' }), ch('c', { title: 'day 2: C' })]);
+    expect(trackTables(t).map((x) => [x.key, x.label, x.level, x.challenges.map((c) => c.slug)])).toEqual([
+      ['day-2', 'Day 02', undefined, ['a', 'c']], ['day-10', 'Day 10', undefined, ['b']], ['day-other', 'More questions', undefined, ['x']],
+    ]);
+    const plain = tr('plain', 'python', [ch('p', { title: 'Days of the week' }), ch('q', { title: 'A sunny day 3', difficulty: 'hard' })]);
+    expect(trackTables(plain).map((x) => x.key)).toEqual(['level-easy', 'level-hard']);
+    expect(trackTables(tr('empty', 'python', []))).toEqual([]);
   });
 });

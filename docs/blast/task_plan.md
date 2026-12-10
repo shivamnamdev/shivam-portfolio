@@ -519,4 +519,5 @@ Branch `feat/SCP-142-labs-expected-patterns`. Blueprint: `docs/architecture/labs
 - [x] Slice 1: `compare: "pattern"` placeholders (`lib/labs/outputPattern.ts`), grader, validator, admin editor, learner note
 - [x] Slice 2: code rules check
 - [x] Slice 3a: "Fill expected output from my solution" button
-- [ ] Slice 3b: rewrite Day 01 and the nine drafts (drafted, awaiting the owner's review)
+- [x] Slice 3b: lessons published on production as 81 labs, one per question; the 10 old lessons archived
+- [x] Day tables on `/labs`

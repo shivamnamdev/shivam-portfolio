@@ -59,3 +59,9 @@ export function levelTables(track: CatalogTrack): LevelTable[]; // easy, medium,
 ## 5. Decision for the owner
 
 1. **Level** = the difficulty: Easy, Medium and Hard tables (Option A, recommended; nothing new to fill in beyond setting the difficulty). Or a new free level name per question (Option B)?
+
+## 6. Day tables (owner request, 2026-12-10)
+- A track in which any title starts with "Day NN" is shown as one table per day, in day number order, instead of the level tables. Questions with no day go into a last table, "More questions".
+- Other tracks keep the level tables. Each row still shows its difficulty.
+- Read from the title only (`trackTables`, `lib/labs/catalogTabs.ts`): no new field, no SQL.
+

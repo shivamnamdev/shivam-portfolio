@@ -406,3 +406,5 @@ Append only. One line per significant change to a testing PRD, plan, spec or the
 - 2026-12-10 SCP-142: Labs Python code rules (`kind: "code"`: loops, functions, recursion, banned calls and imports, printed variables). A failed rule gives 0 points. New LABCODE-UNIT-001..006, LABCODE-UI-001..002. No SQL, no new package.
 - 2026-12-10 SCP-142: Labs editor button "Fill expected output from my solution"; the Python grader marks a result that stopped with an error. New LABFILL-UNIT-001..004, LABFILL-UI-001. Unit 582 passed, 3 skipped; admin Labs UI 14 passed on chromium and webkit. No SQL, no new package.
 - 2026-12-10 SCP-142: the text inside input() is no longer part of a Python lab's judged output. New LABPROMPT-UNIT-001. No SQL, no new package.
+- 2026-12-10 SCP-142: /labs shows one table per day for a track whose titles start with "Day NN". New LABDAY-UNIT-001, LABDAY-UI-001. No SQL, no new package.
+- 2026-12-10: ADMUI-UNIT-CPN-004/005 failed once their fixed coupon expiry passed; the test dates moved to 2099. No app change.
