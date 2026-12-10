@@ -9,7 +9,7 @@ import Footer from '@/components/Footer';
 import SignInDialog from '@/components/labs/SignInDialog';
 import { useGuestClaim } from '@/components/labs/useGuestClaim';
 import type { CatalogChallenge, CatalogTrack } from '@/lib/labs/learner';
-import { filterTracks, initialTab, labTabs, levelTables, rowStatus, tabStats, trackSolved, type LabTab, type LabTabId, type TabStats } from '@/lib/labs/catalogTabs';
+import { filterTracks, initialTab, labTabs, trackTables, rowStatus, tabStats, trackSolved, type LabTab, type LabTabId, type TabStats } from '@/lib/labs/catalogTabs';
 import type { Difficulty } from '@/lib/labs/types';
 
 const ICON: Record<LabTabId, LucideIcon> = { python: CodeXml, git: GitBranch, linux: Terminal, docker: Container, kubernetes: Boxes, sql: Database };
@@ -245,12 +245,12 @@ function TrackTable({ track, signedIn }: { track: CatalogTrack; signedIn: boolea
         )}
       </div>
       <div className="space-y-4">
-        {levelTables(track).map((lv) => {
+        {trackTables(track).map((lv) => {
           const done = lv.challenges.filter((c) => c.solved).length;
           return (
-            <div key={lv.level} role="group" aria-label={`${track.title}: ${lv.label}`} data-testid={`level-${lv.level}`} className="overflow-hidden rounded-2xl border border-white/10 bg-stone-950/80">
+            <div key={lv.key} role="group" aria-label={`${track.title}: ${lv.label}`} data-testid={lv.key} className="overflow-hidden rounded-2xl border border-white/10 bg-stone-950/80">
               <div className="flex items-center justify-between border-b border-white/10 px-4 py-2.5">
-                <span className={`text-sm font-bold ${DIFF_TEXT[lv.level]}`}>{lv.label} <span className="font-normal text-stone-500">· {lv.challenges.length} {lv.challenges.length === 1 ? 'question' : 'questions'}</span></span>
+                <span className={`text-sm font-bold ${lv.level ? DIFF_TEXT[lv.level] : 'text-white'}`}>{lv.label} <span className="font-normal text-stone-500">· {lv.challenges.length} {lv.challenges.length === 1 ? 'question' : 'questions'}</span></span>
                 {signedIn && <span className="text-xs text-stone-400">{done} / {lv.challenges.length} solved</span>}
               </div>
               <div aria-hidden className={`${COLS} border-b border-white/10 py-3 text-[11px] font-bold uppercase tracking-wider text-stone-500`}>

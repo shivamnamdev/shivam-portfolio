@@ -170,4 +170,23 @@ test.describe('Labs catalog tabs @regression', () => {
     await expect(basics.getByRole('group')).toHaveCount(1);
     await expect(basics.getByTestId('level-medium')).toBeVisible();
   });
+
+  test('[LABDAY-UI-001] a track with days shows one table per day, and the search keeps only the matching day', async ({ page }) => {
+    const q = (n: string, title: string, difficulty = 'easy') => ({ slug: `d-${n}`, title, difficulty, points: 2, tags: [] });
+    const days = { slug: 'python-days', title: 'Python course', kind: 'python', description: 'Day by day', challenges: [
+      q('1', 'Day 01.01: Print your name'), q('2', 'Day 01.02: Print your age'), q('3', 'Day 04.01: Positive number', 'medium'), q('4', 'Day 04.02: Eligible to vote'),
+    ] };
+    await page.route('**/api/labs/tracks', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ success: true, data: [days], signedIn: false }) }));
+    await page.goto('/labs');
+    const track = page.getByRole('region', { name: 'Python course' });
+    await expect(track.getByRole('group')).toHaveCount(2);
+    const first = track.getByRole('group', { name: 'Python course: Day 01' });
+    await expect(first).toContainText('Day 01 · 2 questions');
+    await expect(first.getByRole('link')).toHaveCount(2);
+    await expect(track.getByRole('group', { name: 'Python course: Day 04' }).getByRole('link', { name: /Positive number.*Medium/ })).toBeVisible();
+    await page.screenshot({ path: `${SHOTS}/day-groups.png`, fullPage: true });
+    await page.getByRole('searchbox').fill('vote');
+    await expect(track.getByRole('group')).toHaveCount(1);
+    await expect(track.getByRole('group', { name: 'Python course: Day 04' }).getByRole('link')).toHaveCount(1);
+  });
 });

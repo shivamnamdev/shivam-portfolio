@@ -10,10 +10,11 @@ import { SETTINGS, SETTING_KEYS, assertSettingsConsistent, checkSettingValue } f
 import { parseObject } from '../../lib/adminApi/validate';
 
 // Unit level (phase 4d-1): the pure helpers behind the coupon and settings screens. No browser, no network.
-const NOW = new Date('2026-11-10T12:00:00.000Z');
+// Far ahead: the server's validator compares expiry dates with the real clock.
+const NOW = new Date('2099-11-10T12:00:00.000Z');
 const pct = { ...emptyDiscountForm(), percent: '20' };
 const form = (extra: Partial<CreateForm> = {}): CreateForm => ({ ...emptyCreateForm(NOW), code: 'diwali20', discount: pct, ...extra });
-const coupon = (extra: Partial<CouponLike> = {}): CouponLike => ({ kind: 'everyone', discount: { type: 'percentage', percent: 20 }, expiresAt: '2026-12-10T12:00:00.000Z', active: true, ...extra });
+const coupon = (extra: Partial<CouponLike> = {}): CouponLike => ({ kind: 'everyone', discount: { type: 'percentage', percent: 20 }, expiresAt: '2099-12-10T12:00:00.000Z', active: true, ...extra });
 const refused = (fn: () => unknown) => { try { fn(); } catch { return true; } return false; };
 
 test.describe('Admin UI coupons and settings @regression', () => {
