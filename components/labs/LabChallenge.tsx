@@ -146,7 +146,7 @@ export default function LabChallenge({ preview = false }: { preview?: boolean })
       const r = await runSamples(code, ch.samples as PythonCheck[]);
       if (r.status === 'timeout') setMessage('Your program ran for too long (20 seconds). Check for an endless loop.');
       else if (r.status === 'error') setMessage(r.message);
-      else setRun((ch.samples as PythonCheck[]).map((c, i) => ({ id: c.id, name: c.name, visibility: 'sample', pass: r.results[i].pass, expected: c.expected, actual: r.results[i].actual })));
+      else setRun((ch.samples as PythonCheck[]).map((c, i) => ({ id: c.id, name: c.name, visibility: 'sample', pass: r.results[i].pass, ...(c.kind === 'code' ? { note: r.results[i].actual || undefined } : { expected: c.expected, actual: r.results[i].actual }) })));
     } finally { setBusy(null); }
   }, [ch, busy, code, cmds]);
 
@@ -230,6 +230,7 @@ export default function LabChallenge({ preview = false }: { preview?: boolean })
   if (!ch) return <Shell><p className="text-stone-500">Loading the challenge…</p></Shell>;
 
   const samples = ch.samples;
+  const ruleFailed = !!submit && submit.results.some((r) => !r.pass && samples.some((s) => s.id === r.id && s.kind === 'code'));
   const isCmd = isCommandKind(ch.kind);
   const hidden = ch.tests.length - samples.length;
   const phoneTab = (t: Tab, label: string) => (
@@ -333,6 +334,7 @@ export default function LabChallenge({ preview = false }: { preview?: boolean })
                           ? <div className="mt-2 grid gap-2 sm:grid-cols-2">
                               <div><p className="text-stone-500">Input</p><pre className="mt-1 whitespace-pre-wrap rounded bg-black/50 p-2 font-mono text-stone-200">{s.stdin || '(none)'}</pre></div>
                               <div><p className="text-stone-500">Expected output</p><pre className="mt-1 whitespace-pre-wrap rounded bg-black/50 p-2 font-mono text-stone-200">{s.expected}</pre></div>
+                              {s.compare === 'pattern' && <p className="text-stone-400 sm:col-span-2">Parts in {'{ }'} are your choice: any value is accepted there. The same name must have the same value everywhere.</p>}
                             </div>
                           : s.kind === 'call'
                             ? <p className="mt-2 font-mono text-stone-200">{s.call} → {s.expected}</p>
@@ -437,6 +439,7 @@ export default function LabChallenge({ preview = false }: { preview?: boolean })
             {submit && (
               <div className="space-y-3" data-testid="lab-submit-result">
                 <p className={`text-lg font-bold ${submit.allPassed ? 'text-emerald-400' : 'text-amber-400'}`}>{submit.allPassed ? 'All tests pass!' : 'Not yet'} · {submit.score} of {ch.points} points</p>
+                {ruleFailed && <p className="text-xs text-amber-300">No points until every code rule passes.</p>}
                 {!isSignedIn && <p className="text-xs text-stone-400">You are not signed in, so this result is not saved.</p>}
                 <ResultsList rows={submit.results} title="Submit" />
                 <button type="button" onClick={onNext} className="rounded-lg bg-white px-5 py-2 text-sm font-bold text-black hover:bg-stone-200">{next ? 'Next question' : 'Back to Labs'}</button>

@@ -45,16 +45,26 @@ export type FsRule =
   | { type: "file-contains"; path: string; text: string }
   | { type: "mode"; path: string; mode: string };
 
+export const CODE_CONSTRUCTS = ["for", "while", "loop", "if", "def", "class", "try", "comprehension", "f-string", "recursion"] as const;
+export type CodeConstruct = (typeof CODE_CONSTRUCTS)[number];
+export type CodeRule =
+  | { type: "uses" | "avoids"; construct: CodeConstruct }
+  | { type: "defines-function"; name: string; params?: number }
+  | { type: "calls" | "never-calls"; name: string }
+  | { type: "never-imports"; module: string }
+  | { type: "prints-variable" };
+
 export type Visibility = "sample" | "hidden";
 type Base = { id: string; name: string; visibility: Visibility };
-export type CompareMode = "exact" | "trim" | "ignore-case";
+export type CompareMode = "exact" | "trim" | "ignore-case" | "pattern";   // pattern: lib/labs/outputPattern.ts
 export type StdoutCheck = Base & { kind: "stdout"; stdin?: string; expected: string; compare: CompareMode };
 export type CallCheck = Base & { kind: "call"; setup?: string; call: string; expected: string };
+export type CodeCheck = Base & { kind: "code"; rule: CodeRule };   // judged from the code's structure, not from what it does
 export type GitStateCheck = Base & { kind: "git-state"; rule: GitRule };
 export type FsStateCheck = Base & { kind: "fs-state"; rule: FsRule };
 export type UsedCommandCheck = Base & { kind: "used-command"; command: string; mustUse: boolean };
-export type Check = StdoutCheck | CallCheck | GitStateCheck | FsStateCheck | UsedCommandCheck;
-export type PythonCheck = StdoutCheck | CallCheck;
+export type Check = StdoutCheck | CallCheck | CodeCheck | GitStateCheck | FsStateCheck | UsedCommandCheck;
+export type PythonCheck = StdoutCheck | CallCheck | CodeCheck;
 
 export type PythonStarter = { code: string; stdinSample?: string };
 export type GitStarter = { repo: GitRepoState };

@@ -1,6 +1,7 @@
 // lib/labs/evaluate.ts
 // Pure judges for lab checks (docs/architecture/open-labs.md section 4). The simulators (git in L4, linux in L5) and the Python runner produce a
 // state or an output; these functions only decide pass or fail. No database, no network, nothing here runs learner code.
+import { matchPattern } from "./outputPattern";
 import type { CheckResult, CompareMode, FsNode, FsRule, GitRepoState, GitRule, UsedCommandCheck } from "./types";
 
 export type Verdict = { pass: boolean; detail: string };
@@ -10,6 +11,7 @@ const lf = (s: string) => s.replace(/\r\n?/g, "\n");
 const trimEnds = (s: string) => lf(s).split("\n").map((l) => l.replace(/[ \t]+$/, "")).join("\n").trim();
 
 export function compareOutput(actual: string, expected: string, mode: CompareMode): boolean {
+  if (mode === "pattern") return matchPattern(actual, expected);
   if (mode === "exact") return lf(actual) === lf(expected);
   if (mode === "trim") return trimEnds(actual) === trimEnds(expected);
   return trimEnds(actual).toLowerCase() === trimEnds(expected).toLowerCase();
@@ -140,4 +142,10 @@ export function scoreResults(results: Pick<CheckResult, "pass">[], points: numbe
   const total = results.length;
   const passed = results.filter((r) => r.pass).length;
   return { passed, total, score: total ? Math.floor((points * passed) / total) : 0, allPassed: total > 0 && passed === total };
+}
+
+// The score of a submission. A failed code rule blocks the points (docs/architecture/labs-flexible-tests-and-code-rules.md section 3).
+export function scoreChecks(checks: { kind: string }[], results: Pick<CheckResult, "pass">[], points: number) {
+  const s = scoreResults(results, points);
+  return checks.some((c, i) => c.kind === "code" && !results[i]?.pass) ? { ...s, score: 0 } : s;
 }

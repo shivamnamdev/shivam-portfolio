@@ -12,7 +12,7 @@ import { parseSubmit, submitLimits, submittedText } from "@/lib/labs/learner";
 import { gradeCommandLab } from "@/lib/labs/gradeCommands";
 import { learnerResult } from "@/lib/labs/learnerView";
 import { runPythonChecks } from "@/lib/labs/runPython";
-import { scoreResults } from "@/lib/labs/evaluate";
+import { scoreChecks } from "@/lib/labs/evaluate";
 import { loadLiveChallenge, loadSolutionAccess, saveLabAttempt } from "@/lib/labs/learnerStore";
 import type { CheckResult, PythonCheck } from "@/lib/labs/types";
 
@@ -57,7 +57,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ slug: s
       }
       const checks = live.body.checks;
       const results = checks.map((c, i) => learnerResult(c, graded[i]));   // hidden tests lose their detail here
-      const s = scoreResults(graded, live.body.points);
+      const s = scoreChecks(checks, graded, live.body.points);
       const saved = userId
         ? await saveLabAttempt({ userId, challengeSlug: slug, trackSlug: live.trackSlug, version: live.version, code: submittedText(answer), passed: s.passed, total: s.total, score: s.score, hintsUsed: answer.hintsUsed, durationMs: answer.durationMs })
         : false;

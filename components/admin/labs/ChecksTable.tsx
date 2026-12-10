@@ -1,15 +1,16 @@
 'use client';
 import { ghostButtonClass, inputClass } from '@/components/admin/ui';
 import {
-  CHECK_KINDS_FOR, CHECK_KIND_LABEL, FS_FIELD_LABEL, FS_RULE_TYPES, GIT_FIELD_LABEL, GIT_RULE_TYPES, emptyCheckRow, fsRuleFormToJson, fsRuleToForm,
+  CHECK_KINDS_FOR, CHECK_KIND_LABEL, CODE_FIELD_LABEL, CODE_RULE_TYPES, codeRuleFormToJson, codeRuleToForm, FS_FIELD_LABEL, FS_RULE_TYPES, GIT_FIELD_LABEL, GIT_RULE_TYPES, emptyCheckRow, fsRuleFormToJson, fsRuleToForm,
   gitRuleFormToJson, gitRuleToForm, nextCheckId, type CheckRow,
 } from '@/lib/adminUi/labs';
-import type { LabKind } from '@/lib/labs/types';
+import { CODE_CONSTRUCTS, type LabKind } from '@/lib/labs/types';
 
 // The tests of a challenge, one card per test. Sample tests are shown to learners (input and expected); hidden tests only by name.
 // Git and file rules are a rule picker plus only the fields that rule needs; the row keeps the rule as JSON.
 type RuleSpec = { type: string; label: string; fields: string[] };
 const RULES = {
+  code: { types: CODE_RULE_TYPES as RuleSpec[], labels: CODE_FIELD_LABEL as Record<string, string>, toForm: codeRuleToForm as (j: string) => Record<string, string>, toJson: codeRuleFormToJson as unknown as (f: Record<string, string>) => string },
   'git-state': { types: GIT_RULE_TYPES as RuleSpec[], labels: GIT_FIELD_LABEL as Record<string, string>, toForm: gitRuleToForm as (j: string) => Record<string, string>, toJson: gitRuleFormToJson as unknown as (f: Record<string, string>) => string },
   'fs-state': { types: FS_RULE_TYPES as RuleSpec[], labels: FS_FIELD_LABEL as Record<string, string>, toForm: fsRuleToForm as (j: string) => Record<string, string>, toJson: fsRuleFormToJson as unknown as (f: Record<string, string>) => string },
 };
@@ -27,10 +28,10 @@ export default function ChecksTable({ kind, rows, onChange }: { kind: LabKind; r
             <label className={label}>Name<input value={r.name} maxLength={80} onChange={(e) => set(i, { name: e.target.value })} className={`${inputClass} mt-1 font-normal`} /></label>
             <label className={label}>Id<input value={r.id} maxLength={40} onChange={(e) => set(i, { id: e.target.value })} className={`${inputClass} mt-1 font-mono font-normal`} /></label>
             <label className={label}>Shown to learners
-              <select value={r.visibility} onChange={(e) => set(i, { visibility: e.target.value as CheckRow['visibility'] })} className={`${inputClass} mt-1 font-normal`}>
+              <select value={r.visibility} disabled={r.kind === 'code'} onChange={(e) => set(i, { visibility: e.target.value as CheckRow['visibility'] })} className={`${inputClass} mt-1 font-normal`}>
                 <option value="sample">Sample (input and answer shown)</option><option value="hidden">Hidden (only pass or fail)</option></select></label>
             <label className={label}>What it checks
-              <select value={r.kind} onChange={(e) => set(i, { kind: e.target.value as CheckRow['kind'] })} className={`${inputClass} mt-1 font-normal`}>
+              <select value={r.kind} onChange={(e) => set(i, { kind: e.target.value as CheckRow['kind'], ...(e.target.value === 'code' ? { visibility: 'sample' as const } : {}) })} className={`${inputClass} mt-1 font-normal`}>
                 {CHECK_KINDS_FOR[kind].map((k) => <option key={k} value={k}>{CHECK_KIND_LABEL[k]}</option>)}</select></label>
           </div>
           {r.kind === 'stdout' && (
@@ -39,7 +40,8 @@ export default function ChecksTable({ kind, rows, onChange }: { kind: LabKind; r
               <label className={label}>Expected output<textarea rows={3} value={r.expected} onChange={(e) => set(i, { expected: e.target.value })} className={`${inputClass} mt-1 font-mono font-normal`} /></label>
               <label className={label}>How to compare
                 <select value={r.compare} onChange={(e) => set(i, { compare: e.target.value as CheckRow['compare'] })} className={`${inputClass} mt-1 font-normal`}>
-                  <option value="trim">Ignore spaces at line ends and blank lines at the end</option><option value="exact">Exactly the same</option><option value="ignore-case">Also ignore upper and lower case</option></select></label>
+                  <option value="trim">Ignore spaces at line ends and blank lines at the end</option><option value="exact">Exactly the same</option><option value="ignore-case">Also ignore upper and lower case</option><option value="pattern">Pattern: accept any value in {'{ }'}</option></select></label>
+              {r.compare === 'pattern' && <p className="text-xs text-stone-400 sm:col-span-2">Write {'{name}'}, {'{age:int}'}, {'{price:number}'} or {'{any}'} where the learner chooses the value. A name used twice must have the same value. Use {'{{'} and {'}}'} for a real brace.</p>}
             </div>
           )}
           {r.kind === 'call' && (
@@ -49,7 +51,8 @@ export default function ChecksTable({ kind, rows, onChange }: { kind: LabKind; r
               <label className={label}>Setup before the call (optional)<input value={r.setup} placeholder="data = [3, 1, 2]" onChange={(e) => set(i, { setup: e.target.value })} className={`${inputClass} mt-1 font-mono font-normal`} /></label>
             </div>
           )}
-          {(r.kind === 'git-state' || r.kind === 'fs-state') && (() => {
+          {r.kind === 'code' && <p className="mt-3 text-xs text-stone-400">Read from the code, not from what it prints. Learners see the rule, and a failed rule gives 0 points. Give the test a name that tells the learner what to do.</p>}
+          {(r.kind === 'code' || r.kind === 'git-state' || r.kind === 'fs-state') && (() => {
             const R = RULES[r.kind];
             const g = R.toForm(r.ruleJson);
             const spec = R.types.find((t) => t.type === g.type) ?? R.types[0];
@@ -61,7 +64,9 @@ export default function ChecksTable({ kind, rows, onChange }: { kind: LabKind; r
                     {R.types.map((t) => <option key={t.type} value={t.type}>{t.label}</option>)}</select></label>
                 {spec.fields.map((k) => (
                   <label key={k} className={`${label} ${r.kind === 'fs-state' && k === 'path' ? 'sm:col-span-2' : ''}`}>{R.labels[k]}
-                    {k === 'text' && g.type === 'file-equals'
+                    {k === 'construct'
+                      ? <select value={g[k]} onChange={(e) => put({ [k]: e.target.value })} className={`${inputClass} mt-1 font-normal`}>{CODE_CONSTRUCTS.map((c) => <option key={c} value={c}>{c}</option>)}</select>
+                      : k === 'text' && g.type === 'file-equals'
                       ? <textarea rows={2} value={g[k]} onChange={(e) => put({ [k]: e.target.value })} className={`${inputClass} mt-1 font-mono font-normal`} />
                       : <input value={g[k]} inputMode={k === 'min' || k === 'max' || k === 'mode' ? 'numeric' : undefined} onChange={(e) => put({ [k]: e.target.value })} className={`${inputClass} mt-1 font-mono font-normal`} />}
                   </label>

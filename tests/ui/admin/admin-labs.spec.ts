@@ -89,6 +89,36 @@ test.describe('ADMUI labs (L2) @regression', () => {
     expect(created.solution.code).toContain('print(');
   });
 
+  test('[LABPAT-UI-002] choosing Pattern compare explains the placeholders and saves the mode', async ({ page }) => {
+    const api = labsApi(page);
+    await signInAs(page, EMAIL.admin);
+    await page.goto('/admin/labs/add-two');
+    const t1 = page.getByRole('group', { name: 'Test 1' });
+    await t1.getByLabel('How to compare').selectOption('pattern');
+    await expect(t1.getByText('Write {name}, {age:int}')).toBeVisible();
+    await t1.getByLabel('Expected output').fill('{total:int}');
+    await t1.screenshot({ path: `${SHOTS}/pattern-editor.png` });
+    await page.getByRole('button', { name: 'Save draft' }).click();
+    await expect.poll(() => api.sent.find((s) => s.method === 'PATCH')?.body).toMatchObject({ checks: [{ compare: 'pattern', expected: '{total:int}' }, { compare: 'trim' }] });
+  });
+
+  test('[LABCODE-UI-002] adding a rule about the code makes it a sample and saves the rule', async ({ page }) => {
+    const api = labsApi(page);
+    await signInAs(page, EMAIL.admin);
+    await page.goto('/admin/labs/add-two');
+    await page.getByRole('button', { name: 'Add hidden test' }).click();
+    const t3 = page.getByRole('group', { name: 'Test 3' });
+    await t3.getByLabel('Name').fill('Do not use sum');
+    await t3.getByLabel('What it checks').selectOption('code');
+    await expect(t3.getByLabel('Shown to learners')).toHaveValue('sample');
+    await expect(t3.getByLabel('Shown to learners')).toBeDisabled();
+    await t3.getByLabel(/^Rule/).selectOption('never-calls');
+    await t3.getByLabel(/^Name \(for example/).fill('sum');
+    await t3.screenshot({ path: `${SHOTS}/code-rule-editor.png` });
+    await page.getByRole('button', { name: 'Save draft' }).click();
+    await expect.poll(() => (api.sent.find((s) => s.method === 'PATCH')?.body as any)?.checks?.[2]).toMatchObject({ kind: 'code', visibility: 'sample', rule: { type: 'never-calls', name: 'sum' } });
+  });
+
   test('[ADMUI-LAB-002] editing: unsaved edits block Publish; Run my solution saves only the changes with the version, then shows each test; Publish asks first', async ({ page }) => {
     const api = labsApi(page);
     await signInAs(page, EMAIL.admin);

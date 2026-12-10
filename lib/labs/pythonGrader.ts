@@ -6,14 +6,23 @@
 // can tamper with their own result. That is accepted (docs/architecture/open-labs.md section 12); hidden tests never leave the server.
 import type { CheckResult, PythonCheck } from "./types";
 import { fromBase64, toBase64 } from "./b64";
+import { codeRuleFailure } from "./describe";
+import { MAX_PATTERN_LINE, parsePattern } from "./outputPattern";
 
 export const MARKER = "@@LAB:";
 
 export function buildPythonGrader(checks: PythonCheck[], nonce: string): string {
-  const payload = toBase64(JSON.stringify(checks));
+  // a pattern test carries its regular expression, built here so the grader and lib/labs/outputPattern.ts cannot disagree
+  const prepared = checks.map((c) => {
+    if (c.kind === "code") return { ...c, message: codeRuleFailure(c.rule) };
+    if (c.kind !== "stdout" || c.compare !== "pattern") return c;
+    const p = parsePattern(c.expected);
+    return { ...c, regex: p.ok ? p.source : null };
+  });
+  const payload = toBase64(JSON.stringify(prepared));
   if (!/^[A-Za-z0-9-]{8,64}$/.test(nonce)) throw new Error("nonce must be 8 to 64 letters, digits or dashes");
   return `
-import base64, json, io, builtins, contextlib, sys
+import base64, json, io, builtins, contextlib, sys, re, ast
 _NONCE = "${nonce}"
 _checks = json.loads(base64.b64decode("${payload}").decode("utf-8"))
 
@@ -23,6 +32,53 @@ def _same(actual, expected, mode):
     if mode == "exact": return lf(actual) == lf(expected)
     if mode == "trim": return trim(actual) == trim(expected)
     return trim(actual).lower() == trim(expected).lower()
+
+def _matches(actual, regex):
+    if regex is None: return False
+    lines = [l.rstrip(" \\t") for l in actual.replace("\\r\\n", "\\n").replace("\\r", "\\n").split("\\n")]
+    if any(len(l) > ${MAX_PATTERN_LINE} for l in lines): return False
+    return re.fullmatch(regex, "\\n".join(lines).strip("\\n")) is not None
+
+def _callee(f):
+    if isinstance(f, ast.Name): return f.id
+    return f.attr if isinstance(f, ast.Attribute) else None
+
+# A code rule (lib/labs/types.ts CodeRule), judged from the syntax tree of the learner's code. Read from the text of the code only.
+def _rule_holds(rule):
+    nodes = list(ast.walk(ast.parse(_exam_code, "main.py")))
+    def of(*types): return [n for n in nodes if isinstance(n, types)]
+    funcs = of(ast.FunctionDef, ast.AsyncFunctionDef)
+    calls = of(ast.Call)
+    variables = {n.id for n in of(ast.Name) if isinstance(n.ctx, ast.Store)} | {a.arg for a in of(ast.arg)}
+    def recursion():
+        for f in funcs:
+            for n in ast.walk(f):
+                if not isinstance(n, ast.Call) or _callee(n.func) != f.name: continue
+                if isinstance(n.func, ast.Name) or (isinstance(n.func.value, ast.Name) and n.func.value.id in ("self", "cls")): return True
+        return False
+    def has(name):
+        if name == "recursion": return recursion()
+        types = {"for": (ast.For, ast.AsyncFor), "while": (ast.While,), "loop": (ast.For, ast.AsyncFor, ast.While), "if": (ast.If,),
+                 "def": (ast.FunctionDef, ast.AsyncFunctionDef), "class": (ast.ClassDef,), "try": (ast.Try,),
+                 "comprehension": (ast.ListComp, ast.SetComp, ast.DictComp, ast.GeneratorExp), "f-string": (ast.JoinedStr,)}[name]
+        return len(of(*types)) > 0
+    kind = rule["type"]
+    if kind == "uses": return has(rule["construct"])
+    if kind == "avoids": return not has(rule["construct"])
+    if kind == "defines-function":
+        return any(f.name == rule["name"] and ("params" not in rule or len(f.args.posonlyargs + f.args.args + f.args.kwonlyargs) == rule["params"]) for f in funcs)
+    if kind == "calls": return any(_callee(n.func) == rule["name"] for n in calls)
+    if kind == "never-calls":
+        name = rule["name"]
+        if any(isinstance(n.func, ast.Attribute) and n.func.attr == name for n in calls): return False
+        own = variables | {f.name for f in funcs} | {c.name for c in of(ast.ClassDef)}
+        return name in own or not any(n.id == name and isinstance(n.ctx, ast.Load) for n in of(ast.Name))
+    if kind == "never-imports":
+        found = [a.name for n in of(ast.Import) for a in n.names] + [n.module or "" for n in of(ast.ImportFrom)]
+        return all(m.split(".")[0] != rule["module"] for m in found)
+    if kind == "prints-variable":
+        return any(isinstance(m, ast.Name) and m.id in variables for n in calls if _callee(n.func) == "print" for a in n.args for m in ast.walk(a))
+    return False
 
 def _run(stdin_text):
     lines = iter(stdin_text.split("\\n") if stdin_text else [])
@@ -49,10 +105,13 @@ for c in _checks:
     passed = False
     actual = ""
     try:
-        if c["kind"] == "stdout":
+        if c["kind"] == "code":
+            passed = _rule_holds(c["rule"])
+            actual = "" if passed else c["message"]
+        elif c["kind"] == "stdout":
             out, ns, err = _run(c.get("stdin", ""))
             actual = out if err is None else out + "\\n[" + err + "]"
-            passed = err is None and _same(out, c["expected"], c.get("compare", "trim"))
+            passed = err is None and (_matches(out, c.get("regex")) if c.get("compare") == "pattern" else _same(out, c["expected"], c.get("compare", "trim")))
         else:
             out, ns, err = _run("")
             if err is not None:

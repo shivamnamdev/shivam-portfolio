@@ -1,6 +1,6 @@
 'use client';
 // One row per test after Run or Submit. Hidden tests show their name and pass or fail only; sample tests also show expected and actual output.
-export type ResultRow = { id: string; name: string; visibility: 'sample' | 'hidden'; pass: boolean; expected?: string; actual?: string };
+export type ResultRow = { id: string; name: string; visibility: 'sample' | 'hidden'; pass: boolean; expected?: string; actual?: string; note?: string };
 
 export default function ResultsList({ rows, title }: { rows: ResultRow[]; title: string }) {
   const passed = rows.filter((r) => r.pass).length;
@@ -14,7 +14,8 @@ export default function ResultsList({ rows, title }: { rows: ResultRow[]; title:
               <span className="font-semibold text-white">{r.name}{r.visibility === 'hidden' && <span className="ml-2 text-xs font-normal text-stone-500">hidden test</span>}</span>
               <span className={`text-xs font-bold ${r.pass ? 'text-emerald-400' : 'text-red-400'}`}>{r.pass ? 'Pass' : 'Fail'}</span>
             </div>
-            {r.visibility === 'sample' && !r.pass && (
+            {r.note && <p className="mt-2 text-xs text-stone-300">{r.note}</p>}
+            {r.visibility === 'sample' && !r.pass && !r.note && (
               <div className="mt-2 grid gap-2 sm:grid-cols-2">
                 {r.expected !== undefined && <div><p className="text-xs text-stone-500">Expected</p><pre className="mt-1 max-h-40 overflow-auto whitespace-pre-wrap rounded bg-black/50 p-2 font-mono text-xs text-stone-200">{r.expected}</pre></div>}
                 <div><p className="text-xs text-stone-500">Your output</p><pre className="mt-1 max-h-40 overflow-auto whitespace-pre-wrap rounded bg-black/50 p-2 font-mono text-xs text-stone-200">{r.actual ?? ''}</pre></div>

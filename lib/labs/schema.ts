@@ -1,10 +1,11 @@
 // lib/labs/schema.ts
 // Validators for labs (hand written, owner decision D7: no new packages). Everything returns a typed value or a message; nothing throws on hostile input.
 // The shape of a challenge depends on its kind (python, git, linux), so `challengeShape(kind)` builds the field checks for one kind.
+import { parsePattern } from "./outputPattern";
 import { arrayOf, bool, int, objectOf, oneOf, optional, slug, str, type Check } from "../adminApi/validate";
 import { badRequest, type FieldErrors } from "../adminApi/envelope";
 import {
-  DIFFICULTIES, LAB_KINDS, LIMITS, type ChallengeBody, type Check as LabCheck, type FsNode, type GitRepoState, type LabKind, type LinuxStarter, type Track,
+  CODE_CONSTRUCTS, DIFFICULTIES, LAB_KINDS, LIMITS, type ChallengeBody, type Check as LabCheck, type FsNode, type GitRepoState, type LabKind, type LinuxStarter, type Track,
 } from "./types";
 import { lookup } from "./evaluate";
 
@@ -125,12 +126,21 @@ const gitRepo: Check<GitRepoState> = (v) => {
   return ok(repo);
 };
 
+// ---- code rules (python) ----
+const identifier = str({ max: 60, pattern: /^[A-Za-z_][A-Za-z0-9_]*$/ });
+const construct = { construct: oneOf(...CODE_CONSTRUCTS) };
+export const codeRule: Check<unknown> = tagged("type", {
+  uses: construct, avoids: construct, "defines-function": { name: identifier, params: optional(int({ min: 0, max: 10 })) },
+  calls: { name: identifier }, "never-calls": { name: identifier }, "never-imports": { module: identifier }, "prints-variable": {},
+});
+
 // ---- checks ----
 const checkBase = { id, name: oneLine(80), visibility: oneOf("sample", "hidden") };
-const CHECK_KINDS: Record<LabKind, string[]> = { python: ["stdout", "call"], git: ["git-state", "used-command"], linux: ["fs-state", "used-command"] };
+const CHECK_KINDS: Record<LabKind, string[]> = { python: ["stdout", "call", "code"], git: ["git-state", "used-command"], linux: ["fs-state", "used-command"] };
 const labCheck: Check<LabCheck> = tagged("kind", {
-  stdout: { ...checkBase, stdin: optional(text(LIMITS.stdin)), expected: text(LIMITS.expected), compare: oneOf("exact", "trim", "ignore-case") },
+  stdout: { ...checkBase, stdin: optional(text(LIMITS.stdin)), expected: text(LIMITS.expected), compare: oneOf("exact", "trim", "ignore-case", "pattern") },
   call: { ...checkBase, setup: optional(text(LIMITS.code)), call: text(LIMITS.call, 1), expected: text(LIMITS.expected) },
+  code: { ...checkBase, rule: codeRule },
   "git-state": { ...checkBase, rule: gitRule },
   "fs-state": { ...checkBase, rule: fsRule },
   "used-command": { ...checkBase, command: str({ max: 40, pattern: /^[A-Za-z0-9._-]+$/ }), mustUse: bool },
@@ -168,6 +178,14 @@ export function challengeProblems(kind: LabKind, b: Partial<ChallengeBody>): Fie
       ids.add(c.id);
       if (!CHECK_KINDS[kind].includes(c.kind)) { f.checks = `a ${kind} challenge cannot use a "${c.kind}" check (allowed: ${CHECK_KINDS[kind].join(", ")})`; break; }
     }
+    for (const c of b.checks) {
+      if (f.checks || c.kind !== "stdout" || c.compare !== "pattern") continue;
+      const p = parsePattern(c.expected);
+      if (!p.ok) f.checks = `test "${c.name}": ${p.message}`;
+    }
+    const rules = b.checks.filter((c) => c.kind === "code");
+    if (!f.checks && rules.some((c) => c.visibility !== "sample")) f.checks = "a code rule must be a sample, so learners see it before they submit";
+    if (!f.checks && rules.length && rules.length === b.checks.length) f.checks = "add an output or function test beside the code rules";
     if (!f.checks && b.checks.length && !b.checks.some((c) => c.visibility === "sample")) f.checks = "at least one check must be a sample, so learners can try before submitting";
   }
   if (kind === "linux" && b.starter && "tree" in b.starter) {
