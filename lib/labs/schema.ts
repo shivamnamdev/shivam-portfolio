@@ -1,6 +1,7 @@
 // lib/labs/schema.ts
 // Validators for labs (hand written, owner decision D7: no new packages). Everything returns a typed value or a message; nothing throws on hostile input.
 // The shape of a challenge depends on its kind (python, git, linux), so `challengeShape(kind)` builds the field checks for one kind.
+import { parsePattern } from "./outputPattern";
 import { arrayOf, bool, int, objectOf, oneOf, optional, slug, str, type Check } from "../adminApi/validate";
 import { badRequest, type FieldErrors } from "../adminApi/envelope";
 import {
@@ -129,7 +130,7 @@ const gitRepo: Check<GitRepoState> = (v) => {
 const checkBase = { id, name: oneLine(80), visibility: oneOf("sample", "hidden") };
 const CHECK_KINDS: Record<LabKind, string[]> = { python: ["stdout", "call"], git: ["git-state", "used-command"], linux: ["fs-state", "used-command"] };
 const labCheck: Check<LabCheck> = tagged("kind", {
-  stdout: { ...checkBase, stdin: optional(text(LIMITS.stdin)), expected: text(LIMITS.expected), compare: oneOf("exact", "trim", "ignore-case") },
+  stdout: { ...checkBase, stdin: optional(text(LIMITS.stdin)), expected: text(LIMITS.expected), compare: oneOf("exact", "trim", "ignore-case", "pattern") },
   call: { ...checkBase, setup: optional(text(LIMITS.code)), call: text(LIMITS.call, 1), expected: text(LIMITS.expected) },
   "git-state": { ...checkBase, rule: gitRule },
   "fs-state": { ...checkBase, rule: fsRule },
@@ -167,6 +168,11 @@ export function challengeProblems(kind: LabKind, b: Partial<ChallengeBody>): Fie
       if (ids.has(c.id)) { f.checks = `check id "${c.id}" is used twice`; break; }
       ids.add(c.id);
       if (!CHECK_KINDS[kind].includes(c.kind)) { f.checks = `a ${kind} challenge cannot use a "${c.kind}" check (allowed: ${CHECK_KINDS[kind].join(", ")})`; break; }
+    }
+    for (const c of b.checks) {
+      if (f.checks || c.kind !== "stdout" || c.compare !== "pattern") continue;
+      const p = parsePattern(c.expected);
+      if (!p.ok) f.checks = `test "${c.name}": ${p.message}`;
     }
     if (!f.checks && b.checks.length && !b.checks.some((c) => c.visibility === "sample")) f.checks = "at least one check must be a sample, so learners can try before submitting";
   }

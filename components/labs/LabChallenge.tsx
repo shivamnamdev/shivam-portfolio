@@ -333,6 +333,7 @@ export default function LabChallenge({ preview = false }: { preview?: boolean })
                           ? <div className="mt-2 grid gap-2 sm:grid-cols-2">
                               <div><p className="text-stone-500">Input</p><pre className="mt-1 whitespace-pre-wrap rounded bg-black/50 p-2 font-mono text-stone-200">{s.stdin || '(none)'}</pre></div>
                               <div><p className="text-stone-500">Expected output</p><pre className="mt-1 whitespace-pre-wrap rounded bg-black/50 p-2 font-mono text-stone-200">{s.expected}</pre></div>
+                              {s.compare === 'pattern' && <p className="text-stone-400 sm:col-span-2">Parts in {'{ }'} are your choice: any value is accepted there. The same name must have the same value everywhere.</p>}
                             </div>
                           : s.kind === 'call'
                             ? <p className="mt-2 font-mono text-stone-200">{s.call} → {s.expected}</p>

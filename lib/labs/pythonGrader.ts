@@ -6,14 +6,21 @@
 // can tamper with their own result. That is accepted (docs/architecture/open-labs.md section 12); hidden tests never leave the server.
 import type { CheckResult, PythonCheck } from "./types";
 import { fromBase64, toBase64 } from "./b64";
+import { MAX_PATTERN_LINE, parsePattern } from "./outputPattern";
 
 export const MARKER = "@@LAB:";
 
 export function buildPythonGrader(checks: PythonCheck[], nonce: string): string {
-  const payload = toBase64(JSON.stringify(checks));
+  // a pattern test carries its regular expression, built here so the grader and lib/labs/outputPattern.ts cannot disagree
+  const prepared = checks.map((c) => {
+    if (c.kind !== "stdout" || c.compare !== "pattern") return c;
+    const p = parsePattern(c.expected);
+    return { ...c, regex: p.ok ? p.source : null };
+  });
+  const payload = toBase64(JSON.stringify(prepared));
   if (!/^[A-Za-z0-9-]{8,64}$/.test(nonce)) throw new Error("nonce must be 8 to 64 letters, digits or dashes");
   return `
-import base64, json, io, builtins, contextlib, sys
+import base64, json, io, builtins, contextlib, sys, re
 _NONCE = "${nonce}"
 _checks = json.loads(base64.b64decode("${payload}").decode("utf-8"))
 
@@ -23,6 +30,12 @@ def _same(actual, expected, mode):
     if mode == "exact": return lf(actual) == lf(expected)
     if mode == "trim": return trim(actual) == trim(expected)
     return trim(actual).lower() == trim(expected).lower()
+
+def _matches(actual, regex):
+    if regex is None: return False
+    lines = [l.rstrip(" \\t") for l in actual.replace("\\r\\n", "\\n").replace("\\r", "\\n").split("\\n")]
+    if any(len(l) > ${MAX_PATTERN_LINE} for l in lines): return False
+    return re.fullmatch(regex, "\\n".join(lines).strip("\\n")) is not None
 
 def _run(stdin_text):
     lines = iter(stdin_text.split("\\n") if stdin_text else [])
@@ -52,7 +65,7 @@ for c in _checks:
         if c["kind"] == "stdout":
             out, ns, err = _run(c.get("stdin", ""))
             actual = out if err is None else out + "\\n[" + err + "]"
-            passed = err is None and _same(out, c["expected"], c.get("compare", "trim"))
+            passed = err is None and (_matches(out, c.get("regex")) if c.get("compare") == "pattern" else _same(out, c["expected"], c.get("compare", "trim")))
         else:
             out, ns, err = _run("")
             if err is not None:

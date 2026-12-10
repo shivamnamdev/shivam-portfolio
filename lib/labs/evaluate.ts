@@ -1,6 +1,7 @@
 // lib/labs/evaluate.ts
 // Pure judges for lab checks (docs/architecture/open-labs.md section 4). The simulators (git in L4, linux in L5) and the Python runner produce a
 // state or an output; these functions only decide pass or fail. No database, no network, nothing here runs learner code.
+import { matchPattern } from "./outputPattern";
 import type { CheckResult, CompareMode, FsNode, FsRule, GitRepoState, GitRule, UsedCommandCheck } from "./types";
 
 export type Verdict = { pass: boolean; detail: string };
@@ -10,6 +11,7 @@ const lf = (s: string) => s.replace(/\r\n?/g, "\n");
 const trimEnds = (s: string) => lf(s).split("\n").map((l) => l.replace(/[ \t]+$/, "")).join("\n").trim();
 
 export function compareOutput(actual: string, expected: string, mode: CompareMode): boolean {
+  if (mode === "pattern") return matchPattern(actual, expected);
   if (mode === "exact") return lf(actual) === lf(expected);
   if (mode === "trim") return trimEnds(actual) === trimEnds(expected);
   return trimEnds(actual).toLowerCase() === trimEnds(expected).toLowerCase();

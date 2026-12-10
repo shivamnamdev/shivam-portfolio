@@ -39,7 +39,8 @@ export default function ChecksTable({ kind, rows, onChange }: { kind: LabKind; r
               <label className={label}>Expected output<textarea rows={3} value={r.expected} onChange={(e) => set(i, { expected: e.target.value })} className={`${inputClass} mt-1 font-mono font-normal`} /></label>
               <label className={label}>How to compare
                 <select value={r.compare} onChange={(e) => set(i, { compare: e.target.value as CheckRow['compare'] })} className={`${inputClass} mt-1 font-normal`}>
-                  <option value="trim">Ignore spaces at line ends and blank lines at the end</option><option value="exact">Exactly the same</option><option value="ignore-case">Also ignore upper and lower case</option></select></label>
+                  <option value="trim">Ignore spaces at line ends and blank lines at the end</option><option value="exact">Exactly the same</option><option value="ignore-case">Also ignore upper and lower case</option><option value="pattern">Pattern: accept any value in {'{ }'}</option></select></label>
+              {r.compare === 'pattern' && <p className="text-xs text-stone-400 sm:col-span-2">Write {'{name}'}, {'{age:int}'}, {'{price:number}'} or {'{any}'} where the learner chooses the value. A name used twice must have the same value. Use {'{{'} and {'}}'} for a real brace.</p>}
             </div>
           )}
           {r.kind === 'call' && (

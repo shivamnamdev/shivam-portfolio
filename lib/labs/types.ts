@@ -47,7 +47,7 @@ export type FsRule =
 
 export type Visibility = "sample" | "hidden";
 type Base = { id: string; name: string; visibility: Visibility };
-export type CompareMode = "exact" | "trim" | "ignore-case";
+export type CompareMode = "exact" | "trim" | "ignore-case" | "pattern";   // pattern: lib/labs/outputPattern.ts
 export type StdoutCheck = Base & { kind: "stdout"; stdin?: string; expected: string; compare: CompareMode };
 export type CallCheck = Base & { kind: "call"; setup?: string; call: string; expected: string };
 export type GitStateCheck = Base & { kind: "git-state"; rule: GitRule };

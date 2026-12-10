@@ -3,7 +3,7 @@
 // challenge. The server decides every rule (lib/labs/schema.ts); unit tests run the same inputs through the server validators (drift guards).
 // The server modules import next/server, so the rules are mirrored here, not imported. lib/labs/types and learnerView are pure and shared.
 import { isSlug, sameJson } from "./forms";
-import type { ChallengeBody, Check, Difficulty, FsNode, FsRule, GitRepoState, GitRule, LabKind, LinuxStarter } from "../labs/types";
+import type { CompareMode, ChallengeBody, Check, Difficulty, FsNode, FsRule, GitRepoState, GitRule, LabKind, LinuxStarter } from "../labs/types";
 import { lookup } from "../labs/evaluate";
 import type { PublishCheck } from "../adminApi/labs";
 
@@ -49,7 +49,7 @@ export function trackBody(f: TrackForm, creating: boolean, before?: TrackView): 
 // One row of the tests table. Fields that do not apply to the row's kind are ignored when the body is built.
 export type CheckRow = {
   id: string; name: string; visibility: "sample" | "hidden"; kind: Check["kind"];
-  stdin: string; expected: string; compare: "exact" | "trim" | "ignore-case";   // stdout
+  stdin: string; expected: string; compare: CompareMode;   // stdout
   setup: string; call: string;                                                 // call (+ expected)
   ruleJson: string;                                                            // git-state, fs-state
   command: string; mustUse: boolean;                                           // used-command
