@@ -10,7 +10,7 @@
 Up to 30 tests a challenge, each with its own input, sample or hidden, and "call" tests that run the learner's function.
 
 ## 3. Decisions
-1. A failed code rule blocks the points, like any failed test.
+1. A failed code rule blocks the points: the submission scores 0, whatever the other tests say.
 2. Learners see the rules before they submit.
 3. Lessons before `input()` use placeholders; later lessons read values with `input()` and have hidden cases.
 4. No AI grading: the same code must always give the same result.
@@ -39,3 +39,21 @@ No SQL, no new package.
 - A printed line longer than 500 characters fails a pattern test (it bounds the matching time).
 - One function (`lib/labs/outputPattern.ts`) builds the regular expression for both the TypeScript judge and the Python grader (browser Run and server Submit), so they cannot disagree.
 - The learner sees the pattern as the expected output with a line saying that any value is accepted in the braces.
+
+## 6. Slice 2: code rules
+A Python-only check kind: `{ "kind": "code", "visibility": "sample", "name": "Use a loop", "rule": { "type": "uses", "construct": "loop" } }`
+
+| `rule.type` | Fields | Passes when |
+|---|---|---|
+| `uses`, `avoids` | `construct`: `for`, `while`, `loop` (for or while), `if`, `def`, `class`, `try`, `comprehension`, `f-string`, `recursion` | the code has (or does not have) it |
+| `defines-function` | `name`, optional `params` (0 to 10) | a `def` of that name exists, with that many parameters |
+| `calls` | `name` | something named so is called (`sum(x)` or `x.sort()`) |
+| `never-calls` | `name` | it is not called, and the built-in is not taken under another name; a learner's own function of that name is allowed |
+| `never-imports` | `module` | the module is not imported |
+| `prints-variable` | none | at least one `print` shows a variable, not only typed-in values |
+
+- Judged from the code's structure (`ast`) in the same grader for Run and Submit, not from what it does when it runs. Code that does not parse fails.
+- A code rule is always a sample (learners see it before they submit), and a challenge needs at least one output or function test beside it.
+- A failed rule: the result says what is missing, and the submission scores 0 points. Passed and total still count every test.
+- Limit: the rule sees that a construct is there, not that it does the work (a loop that is never used still counts).
+

@@ -517,5 +517,5 @@ Branch `feat/SCP-142-labs-open-and-solution-points`. Blueprint: `docs/architectu
 
 Branch `feat/SCP-142-labs-expected-patterns`. Blueprint: `docs/architecture/labs-flexible-tests-and-code-rules.md` (payload shape in section 5).
 - [x] Slice 1: `compare: "pattern"` placeholders (`lib/labs/outputPattern.ts`), grader, validator, admin editor, learner note
-- [ ] Slice 2: code rules check
+- [x] Slice 2: code rules check
 - [ ] Slice 3: fill-from-solution button; rewrite Day 01 and the nine drafts

@@ -23,7 +23,7 @@ export default function LearnerPreview({ slug, trackSlug, kind, body }: { slug: 
           <p className="text-xs font-semibold text-stone-400">{s.name}</p>
           {s.kind === 'stdout' && <div className="mt-1 grid gap-2 sm:grid-cols-2"><div><p className="text-xs text-stone-500">Input</p><pre className="font-mono text-xs text-stone-200">{s.stdin || '(none)'}</pre></div><div><p className="text-xs text-stone-500">Expected output</p><pre className="font-mono text-xs text-stone-200">{s.expected}</pre></div></div>}
           {s.kind === 'call' && <pre className="mt-1 font-mono text-xs text-stone-200">{s.call} → {s.expected}</pre>}
-          {(s.kind === 'git-state' || s.kind === 'fs-state' || s.kind === 'used-command') && <p className="mt-1 text-xs text-stone-200">{describeCheck(s)}</p>}
+          {(s.kind === 'code' || s.kind === 'git-state' || s.kind === 'fs-state' || s.kind === 'used-command') && <p className="mt-1 text-xs text-stone-200">{describeCheck(s)}</p>}
         </div>
       ))}
       <p className="text-xs text-stone-400">Tests: {v.tests.map((t) => `${t.name}${t.visibility === 'hidden' ? ' (hidden)' : ''}`).join(', ')}. Hints: {v.hintCount}. The solution opens after the learner's own submission: 2 free per track, then for points.</p>

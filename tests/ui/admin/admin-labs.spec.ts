@@ -102,6 +102,23 @@ test.describe('ADMUI labs (L2) @regression', () => {
     await expect.poll(() => api.sent.find((s) => s.method === 'PATCH')?.body).toMatchObject({ checks: [{ compare: 'pattern', expected: '{total:int}' }, { compare: 'trim' }] });
   });
 
+  test('[LABCODE-UI-002] adding a rule about the code makes it a sample and saves the rule', async ({ page }) => {
+    const api = labsApi(page);
+    await signInAs(page, EMAIL.admin);
+    await page.goto('/admin/labs/add-two');
+    await page.getByRole('button', { name: 'Add hidden test' }).click();
+    const t3 = page.getByRole('group', { name: 'Test 3' });
+    await t3.getByLabel('Name').fill('Do not use sum');
+    await t3.getByLabel('What it checks').selectOption('code');
+    await expect(t3.getByLabel('Shown to learners')).toHaveValue('sample');
+    await expect(t3.getByLabel('Shown to learners')).toBeDisabled();
+    await t3.getByLabel(/^Rule/).selectOption('never-calls');
+    await t3.getByLabel(/^Name \(for example/).fill('sum');
+    await t3.screenshot({ path: `${SHOTS}/code-rule-editor.png` });
+    await page.getByRole('button', { name: 'Save draft' }).click();
+    await expect.poll(() => (api.sent.find((s) => s.method === 'PATCH')?.body as any)?.checks?.[2]).toMatchObject({ kind: 'code', visibility: 'sample', rule: { type: 'never-calls', name: 'sum' } });
+  });
+
   test('[ADMUI-LAB-002] editing: unsaved edits block Publish; Run my solution saves only the changes with the version, then shows each test; Publish asks first', async ({ page }) => {
     const api = labsApi(page);
     await signInAs(page, EMAIL.admin);

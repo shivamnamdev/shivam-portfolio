@@ -3,16 +3,16 @@
 // challenge. The server decides every rule (lib/labs/schema.ts); unit tests run the same inputs through the server validators (drift guards).
 // The server modules import next/server, so the rules are mirrored here, not imported. lib/labs/types and learnerView are pure and shared.
 import { isSlug, sameJson } from "./forms";
-import type { CompareMode, ChallengeBody, Check, Difficulty, FsNode, FsRule, GitRepoState, GitRule, LabKind, LinuxStarter } from "../labs/types";
+import type { CompareMode, ChallengeBody, Check, CodeRule, Difficulty, FsNode, FsRule, GitRepoState, GitRule, LabKind, LinuxStarter } from "../labs/types";
 import { lookup } from "../labs/evaluate";
 import type { PublishCheck } from "../adminApi/labs";
 
 export const KIND_LABEL: Record<LabKind, string> = { python: "Python", git: "Git", linux: "Linux" };
 export const DIFFICULTY_LABEL: Record<Difficulty, string> = { easy: "Easy", medium: "Medium", hard: "Hard" };
 export const CHECK_KIND_LABEL: Record<Check["kind"], string> = {
-  stdout: "Output matches", call: "Function returns", "git-state": "Repository state", "fs-state": "File state", "used-command": "Command used",
+  stdout: "Output matches", call: "Function returns", code: "Rule about the code", "git-state": "Repository state", "fs-state": "File state", "used-command": "Command used",
 };
-export const CHECK_KINDS_FOR: Record<LabKind, Check["kind"][]> = { python: ["stdout", "call"], git: ["git-state", "used-command"], linux: ["fs-state", "used-command"] };
+export const CHECK_KINDS_FOR: Record<LabKind, Check["kind"][]> = { python: ["stdout", "call", "code"], git: ["git-state", "used-command"], linux: ["fs-state", "used-command"] };
 
 // ---- views the API returns ----
 export type TrackView = { slug: string; status: string; version: number; title: string; kind: LabKind; courseSlug?: string; description?: string; order?: number; updatedAt: string };
@@ -78,7 +78,7 @@ function checkToRow(c: Check): CheckRow {
   row.name = c.name;
   if (c.kind === "stdout") Object.assign(row, { stdin: c.stdin ?? "", expected: c.expected, compare: c.compare });
   if (c.kind === "call") Object.assign(row, { setup: c.setup ?? "", call: c.call, expected: c.expected });
-  if (c.kind === "git-state" || c.kind === "fs-state") row.ruleJson = JSON.stringify(c.rule, null, 2);
+  if (c.kind === "code" || c.kind === "git-state" || c.kind === "fs-state") row.ruleJson = JSON.stringify(c.rule, null, 2);
   if (c.kind === "used-command") Object.assign(row, { command: c.command, mustUse: c.mustUse });
   return row;
 }
@@ -105,9 +105,9 @@ function rowToCheck(r: CheckRow): { ok: true; value: Check } | { ok: false; mess
   switch (r.kind) {
     case "stdout": return { ok: true, value: { ...base, kind: "stdout", ...(r.stdin ? { stdin: r.stdin } : {}), expected: r.expected, compare: r.compare } };
     case "call": return { ok: true, value: { ...base, kind: "call", ...(r.setup.trim() ? { setup: r.setup } : {}), call: r.call.trim(), expected: r.expected } };
-    case "git-state": case "fs-state": {
+    case "code": case "git-state": case "fs-state": {
       // a new test shows the default rule of its kind
-      const text = r.ruleJson.trim() ? r.ruleJson : r.kind === "git-state" ? gitRuleFormToJson(gitRuleToForm("")) : fsRuleFormToJson(fsRuleToForm(""));
+      const text = r.ruleJson.trim() ? r.ruleJson : r.kind === "code" ? codeRuleFormToJson(codeRuleToForm("")) : r.kind === "git-state" ? gitRuleFormToJson(gitRuleToForm("")) : fsRuleFormToJson(fsRuleToForm(""));
       const j = parseJson(text, `The rule of test "${base.name || base.id}"`);
       return j.ok ? { ok: true, value: { ...base, kind: r.kind, rule: j.value } as Check } : j;
     }
@@ -420,4 +420,40 @@ export function publishCheckText(check: PublishCheck | null | undefined): { mark
   const words = `${failed} of ${check.total} ${failed === 1 ? "test fails" : "tests fail"}`;
   const names = check.failing.length ? `: ${check.failing.join(", ")}${failed > check.failing.length ? ", …" : ""}` : "";
   return { mark: `⚠ ${words}`, text: `Published. ${words} with your solution${names}. Learners may not be able to pass ${failed === 1 ? "it" : "them"}: fix the test or the solution and publish again.` };
+}
+
+// ---- code rules (python) ----
+export type CodeRuleField = "construct" | "name" | "params" | "module";
+export const CODE_RULE_TYPES: { type: CodeRule["type"]; label: string; fields: CodeRuleField[] }[] = [
+  { type: "uses", label: "The code must use", fields: ["construct"] },
+  { type: "avoids", label: "The code must not use", fields: ["construct"] },
+  { type: "defines-function", label: "Defines a function", fields: ["name", "params"] },
+  { type: "calls", label: "Calls", fields: ["name"] },
+  { type: "never-calls", label: "Never calls", fields: ["name"] },
+  { type: "never-imports", label: "Never imports", fields: ["module"] },
+  { type: "prints-variable", label: "Prints a variable", fields: [] },
+];
+export const CODE_FIELD_LABEL: Record<CodeRuleField, string> = { construct: "Construct", name: "Name (for example is_even or sum)", params: "Parameters (optional)", module: "Module" };
+export type CodeRuleForm = { type: CodeRule["type"] } & Record<CodeRuleField, string>;
+const EMPTY_CODE_RULE: CodeRuleForm = { type: "uses", construct: "for", name: "", params: "", module: "" };
+
+export function codeRuleToForm(json: string): CodeRuleForm {
+  try {
+    const r = JSON.parse(json) as Record<string, unknown>;
+    const spec = CODE_RULE_TYPES.find((t) => t.type === r?.type);
+    if (!spec) return { ...EMPTY_CODE_RULE };
+    const f: CodeRuleForm = { ...EMPTY_CODE_RULE, type: spec.type };
+    for (const k of spec.fields) if (r[k] !== undefined && r[k] !== null) f[k] = String(r[k]);
+    return f;
+  } catch { return { ...EMPTY_CODE_RULE }; }
+}
+export function codeRuleFormToJson(f: CodeRuleForm): string {
+  const spec = CODE_RULE_TYPES.find((t) => t.type === f.type) ?? CODE_RULE_TYPES[0];
+  const rule: Record<string, unknown> = { type: spec.type };
+  for (const k of spec.fields) {
+    const v = f[k].trim();
+    if (k === "params") { if (v !== "") rule[k] = /^\d+$/.test(v) ? Number(v) : v; continue; }
+    rule[k] = v;
+  }
+  return JSON.stringify(rule);
 }

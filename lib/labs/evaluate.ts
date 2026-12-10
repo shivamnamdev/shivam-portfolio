@@ -143,3 +143,9 @@ export function scoreResults(results: Pick<CheckResult, "pass">[], points: numbe
   const passed = results.filter((r) => r.pass).length;
   return { passed, total, score: total ? Math.floor((points * passed) / total) : 0, allPassed: total > 0 && passed === total };
 }
+
+// The score of a submission. A failed code rule blocks the points (docs/architecture/labs-flexible-tests-and-code-rules.md section 3).
+export function scoreChecks(checks: { kind: string }[], results: Pick<CheckResult, "pass">[], points: number) {
+  const s = scoreResults(results, points);
+  return checks.some((c, i) => c.kind === "code" && !results[i]?.pass) ? { ...s, score: 0 } : s;
+}

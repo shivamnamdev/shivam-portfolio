@@ -21,3 +21,20 @@ test('[LABPAT-UI-001] a sample test with placeholders says that any value is acc
   await expect(page.getByText('Parts in { } are your choice')).toBeVisible();
   await page.screenshot({ path: '.tmp/labs-pattern/1-learner.png' });
 });
+
+test('[LABCODE-UI-001] a code rule is shown before Submit, and Run says what the code is missing', async ({ page }) => {
+  const withRule = { ...challenge, samples: [
+    { id: 't1', name: 'Sample 1', visibility: 'sample', kind: 'stdout', stdin: '', expected: '1', compare: 'trim' },
+    { id: 't2', name: 'Loop', visibility: 'sample', kind: 'code', rule: { type: 'uses', construct: 'loop' } },
+  ], tests: [{ id: 't1', name: 'Sample 1', visibility: 'sample' }, { id: 't2', name: 'Loop', visibility: 'sample' }], starter: { code: 'print(1)\n' } };
+  await page.route('**/api/labs/**', (route) => {
+    const path = new URL(route.request().url()).pathname;
+    return route.fulfill({ contentType: 'application/json', body: JSON.stringify({ success: true, data: path === '/api/labs/tracks' ? [] : withRule, signedIn: false }) });
+  });
+  await page.goto('/labs/python-basics/about-me');
+  await expect(page.getByText('Use a loop')).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator('.monaco-editor').first()).toBeVisible({ timeout: 30_000 });
+  await page.getByRole('button', { name: 'Run' }).first().click();
+  await expect(page.getByText('Your code does not use a loop')).toBeVisible({ timeout: 90_000 });
+  await page.screenshot({ path: '.tmp/labs-pattern/2-code-rule.png' });
+});
