@@ -10,6 +10,7 @@ import { codeRuleFailure } from "./describe";
 import { MAX_PATTERN_LINE, parsePattern } from "./outputPattern";
 
 export const MARKER = "@@LAB:";
+export const MAX_ACTUAL = 2000;   // longer output is cut in the report
 
 export function buildPythonGrader(checks: PythonCheck[], nonce: string): string {
   // a pattern test carries its regular expression, built here so the grader and lib/labs/outputPattern.ts cannot disagree
@@ -82,8 +83,8 @@ def _rule_holds(rule):
 
 def _run(stdin_text):
     lines = iter(stdin_text.split("\\n") if stdin_text else [])
+    # the prompt of input() is left out of the output: only what the program prints is judged
     def fake_input(prompt=""):
-        sys.stdout.write(str(prompt))
         try: return next(lines)
         except StopIteration: raise EOFError("EOF when reading a line")
     ns = {"__name__": "__main__", "__file__": "main.py"}
@@ -104,17 +105,20 @@ _results = []
 for c in _checks:
     passed = False
     actual = ""
+    failed = False
     try:
         if c["kind"] == "code":
             passed = _rule_holds(c["rule"])
             actual = "" if passed else c["message"]
         elif c["kind"] == "stdout":
             out, ns, err = _run(c.get("stdin", ""))
+            failed = err is not None
             actual = out if err is None else out + "\\n[" + err + "]"
             passed = err is None and (_matches(out, c.get("regex")) if c.get("compare") == "pattern" else _same(out, c["expected"], c.get("compare", "trim")))
         else:
             out, ns, err = _run("")
             if err is not None:
+                failed = True
                 actual = "[" + err + "]"
             else:
                 if c.get("setup"): exec(compile(c["setup"], "setup", "exec"), ns)
@@ -123,8 +127,9 @@ for c in _checks:
                 actual = repr(value)
                 passed = actual == want or str(value) == want
     except BaseException as e:
+        failed = True
         actual = "[" + type(e).__name__ + ": " + str(e) + "]"
-    _results.append({"id": c["id"], "pass": bool(passed), "actual": actual[:2000]})
+    _results.append({"id": c["id"], "pass": bool(passed), "actual": actual[:${MAX_ACTUAL}], **({"error": True} if failed else {})})
 
 print("\\n${MARKER}" + _NONCE + ":" + base64.b64encode(json.dumps(_results).encode("utf-8")).decode("ascii"))
 score = int(100 * sum(1 for r in _results if r["pass"]) / max(1, len(_results)))
@@ -142,7 +147,7 @@ export function parsePythonReport(report: string, nonce: string): CheckResult[] 
     const out: CheckResult[] = [];
     for (const r of data) {
       if (!r || typeof r.id !== "string" || typeof r.pass !== "boolean") return null;
-      out.push({ id: r.id, pass: r.pass, ...(typeof r.actual === "string" ? { actual: r.actual } : {}) });
+      out.push({ id: r.id, pass: r.pass, ...(typeof r.actual === "string" ? { actual: r.actual } : {}), ...(r.error === true ? { error: true } : {}) });
     }
     return out;
   } catch { return null; }

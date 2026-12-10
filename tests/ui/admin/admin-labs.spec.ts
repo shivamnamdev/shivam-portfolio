@@ -119,6 +119,24 @@ test.describe('ADMUI labs (L2) @regression', () => {
     await expect.poll(() => (api.sent.find((s) => s.method === 'PATCH')?.body as any)?.checks?.[2]).toMatchObject({ kind: 'code', visibility: 'sample', rule: { type: 'never-calls', name: 'sum' } });
   });
 
+  test('[LABFILL-UI-001] Fill expected output runs the solution and fills the tests without saving', async ({ page }) => {
+    const api = labsApi(page);
+    await signInAs(page, EMAIL.admin);
+    await page.goto('/admin/labs/add-two');
+    const t1 = page.getByRole('group', { name: 'Test 1' });
+    const t2 = page.getByRole('group', { name: 'Test 2' });
+    await t1.getByLabel('Expected output').fill('');
+    await t2.getByLabel(/^Input/).fill('seven\n1');
+    await page.getByRole('button', { name: 'Fill expected output from my solution' }).click();
+    const note = page.getByTestId('fill-note');
+    await expect(note).toContainText('Filled: Sample 1.', { timeout: 90_000 });
+    await expect(note).toContainText('Left Big numbers as it was: your solution stopped with ValueError');
+    await expect(t1.getByLabel('Expected output')).toHaveValue('5');
+    await expect(t2.getByLabel('Expected output')).toHaveValue('HIDDEN-ANSWER-42');
+    expect(api.sent.filter((s) => s.method === 'PATCH')).toHaveLength(0);
+    await page.getByRole('region', { name: 'Tests' }).screenshot({ path: `${SHOTS}/fill-expected.png` });
+  });
+
   test('[ADMUI-LAB-002] editing: unsaved edits block Publish; Run my solution saves only the changes with the version, then shows each test; Publish asks first', async ({ page }) => {
     const api = labsApi(page);
     await signInAs(page, EMAIL.admin);

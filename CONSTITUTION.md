@@ -203,3 +203,5 @@ Append one line per significant change to architecture, schema, or integrations:
 - 2026-12-10 — SCP-148 the Jenkins nightly runs in database mode; new job `shivam-files` runs the files-only cases (`@files-mode`) — owner request; no SQL, no new package
 - 2026-12-10 — Labs expected output can accept the learner's own values (`compare: "pattern"`, `lib/labs/outputPattern.ts`); slice 1 of the approved Blueprint (`docs/architecture/labs-flexible-tests-and-code-rules.md`) — owner request; no SQL, no new package
 - 2026-12-10 — Labs code rules: a Python check judged from the code's structure (`kind: "code"`), a failed rule scores 0; slice 2 of `docs/architecture/labs-flexible-tests-and-code-rules.md` — owner request; no SQL, no new package
+- 2026-12-10 — Labs editor fills expected output from the author's solution (slice 3 of `docs/architecture/labs-flexible-tests-and-code-rules.md`) — owner request; no SQL, no new package
+- 2026-12-10 — Labs Python grader ignores `input()` prompt text in the judged output — owner request; no SQL, no new package

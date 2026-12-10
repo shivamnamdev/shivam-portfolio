@@ -192,7 +192,7 @@ Differences from the Blueprint text above (decided while building, all small):
 - **Publish verifies by itself.** `POST .../publish` runs the draft's own solution against every check and refuses (422) when any fails, so the rule does not depend on the screen disabling a button.
 - **Git and Linux challenges can be authored, but `verify` and `publish` answer 422** ("needs the simulator") until slices L4 and L5, because a solution cannot be run without a simulator.
 - **Open rule**: only one *published* open challenge per track is checked at publish time; open drafts are allowed (section 3a).
-- **Python input()**: the prompt text is part of the output, the typed answer is not echoed (like piped stdin). Run in the browser (L3) must do the same.
+- **Python input()**: neither the prompt text nor the typed answer is part of the output (changed 2026-12-10, owner's decision: `labs-flexible-tests-and-code-rules.md` section 7). Run in the browser (L3) must do the same.
 - **Python tamper note**: learner code and the grader share Python's modules inside the sandbox, so a determined learner could tamper with their own open-practice result. Accepted (section 12); the result line carries a one-time nonce so a printed fake line is ignored (tested).
 - **Learner view** lives in one tested function (`lib/labs/learnerView.ts`): hidden expected values, hint text and the solution never appear in it (LAB-UNIT-014, 015). The learner routes themselves come in L3.
 

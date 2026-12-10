@@ -84,4 +84,4 @@ export type ChallengeBody = {
 
 export type Track = { title: string; kind: LabKind; courseSlug?: string; description: string; order: number };
 
-export type CheckResult = { id: string; pass: boolean; actual?: string };
+export type CheckResult = { id: string; pass: boolean; actual?: string; error?: boolean };   // error: the program stopped with an exception

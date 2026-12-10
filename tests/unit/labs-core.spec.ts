@@ -327,9 +327,9 @@ test.describe('Open labs L1 python runner (real sandbox) @unit @regression', () 
     expect(loop.status).toBe('timeout');
   });
 
-  test('[LAB-UNIT-034] the prompt of input() is part of the output (like a real terminal) and the typed answer is not echoed', async () => {
+  test('[LAB-UNIT-034] neither the prompt of input() nor the typed answer is part of the output', async () => {
     const r = await run('n = input("Number: ")\nprint(n)\n', [sample({ id: 'p', stdin: '7', expected: 'Number: 7' }), sample({ id: 'q', stdin: '7', expected: '7' })]);
-    expect(r.p.pass).toBe(true);
-    expect(r.q.pass).toBe(false);
+    expect(r.p.pass).toBe(false);
+    expect(r.q.pass).toBe(true);
   });
 });
