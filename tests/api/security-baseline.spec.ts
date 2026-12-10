@@ -70,8 +70,17 @@ test.describe('SEC security baseline @regression', () => {
     expect(await res.text()).not.toContain(payload);
   });
 
+  test('[SEC-AUTH-006] the public labs list gives a visitor no solution, hidden test or personal score', async ({ request }) => {
+    const res = await request.get('/api/labs/tracks', { headers: H });
+    expect(res.status()).toBe(200);
+    const body = await res.json();
+    expect(body.signedIn).toBe(false);
+    expect(JSON.stringify(body.data)).not.toMatch(/"(solution|explanationMd|tests|hidden|hints|bestScore|userId)"\s*:/);
+  });
+
   test('[SEC-AUTH-001] every API route outside the public list refuses a visitor', async ({ request }) => {
-    const publicRoutes = ['/api/create-order', '/api/verify-payment', '/api/enroll-free', '/api/send-email', '/api/webhooks/clerk', '/api/banners'];
+    // /api/labs/tracks is the public Open Labs list (SCP-142, SCP-146); SEC-AUTH-006 checks what it may say to a visitor.
+    const publicRoutes = ['/api/create-order', '/api/verify-payment', '/api/enroll-free', '/api/send-email', '/api/webhooks/clerk', '/api/banners', '/api/labs/tracks'];
     const root = path.join(process.cwd(), 'app', 'api');
     const routes: string[] = [];
     const walk = (dir: string) => {
