@@ -3,8 +3,9 @@
 // challenge. The server decides every rule (lib/labs/schema.ts); unit tests run the same inputs through the server validators (drift guards).
 // The server modules import next/server, so the rules are mirrored here, not imported. lib/labs/types and learnerView are pure and shared.
 import { isSlug, sameJson } from "./forms";
-import type { CompareMode, ChallengeBody, Check, CodeRule, Difficulty, FsNode, FsRule, GitRepoState, GitRule, LabKind, LinuxStarter } from "../labs/types";
+import type { CheckResult, PythonCheck, CompareMode, ChallengeBody, Check, CodeRule, Difficulty, FsNode, FsRule, GitRepoState, GitRule, LabKind, LinuxStarter } from "../labs/types";
 import { lookup } from "../labs/evaluate";
+import { MAX_ACTUAL } from "../labs/pythonGrader";
 import type { PublishCheck } from "../adminApi/labs";
 
 export const KIND_LABEL: Record<LabKind, string> = { python: "Python", git: "Git", linux: "Linux" };
@@ -456,4 +457,42 @@ export function codeRuleFormToJson(f: CodeRuleForm): string {
     rule[k] = v;
   }
   return JSON.stringify(rule);
+}
+
+// ---- fill expected output from the solution ----
+// Runs only the tests that have an expected value to copy. A pattern is written by hand, so it is never run or replaced.
+export function fillRunChecks(rows: CheckRow[]): PythonCheck[] {
+  return rows.flatMap((r) => {
+    if (!(r.kind === "call" || (r.kind === "stdout" && r.compare !== "pattern"))) return [];
+    const c = rowToCheck(r);
+    return c.ok ? [c.value as PythonCheck] : [];
+  });
+}
+export type FillResult = { rows: CheckRow[]; changed: string[]; same: string[]; skipped: { name: string; reason: string }[] };
+// Copies what the solution printed or returned into "expected". A test whose run failed keeps its old value and says why.
+export function fillExpected(rows: CheckRow[], results: CheckResult[]): FillResult {
+  const out: FillResult = { rows: [], changed: [], same: [], skipped: [] };
+  out.rows = rows.map((r, i) => {
+    if (r.kind !== "call" && r.kind !== "stdout") return r;
+    const name = r.name.trim() || `Test ${i + 1}`;
+    const skip = (reason: string) => { out.skipped.push({ name, reason }); return r; };
+    if (r.kind === "stdout" && r.compare === "pattern") return skip("it uses a pattern, which you write by hand");
+    const got = results.find((x) => x.id === r.id.trim());
+    if (!got || got.actual === undefined) return skip("it did not run");
+    if (got.error) return skip(`your solution stopped with ${got.actual.slice(got.actual.lastIndexOf("[") + 1).replace(/\]$/, "")}`);
+    if (got.actual.length >= MAX_ACTUAL) return skip("the output is too long to copy");
+    const expected = r.kind === "stdout" && r.compare !== "exact" ? got.actual.replace(/\s+$/, "") : got.actual;
+    if (expected === r.expected) { out.same.push(name); return r; }
+    out.changed.push(name);
+    return { ...r, expected };
+  });
+  return out;
+}
+export function fillSummary(f: FillResult): string {
+  const parts = [
+    f.changed.length ? `Filled: ${f.changed.join(", ")}.` : "",
+    f.same.length ? `Already correct: ${f.same.join(", ")}.` : "",
+    ...f.skipped.map((s) => `Left ${s.name} as it was: ${s.reason}.`),
+  ].filter(Boolean);
+  return parts.length ? `${parts.join(" ")}${f.changed.length ? " Check the values, then save." : ""}` : "There is no output or function test to fill.";
 }

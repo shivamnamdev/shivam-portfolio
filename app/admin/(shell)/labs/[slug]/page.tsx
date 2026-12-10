@@ -8,8 +8,9 @@ import LearnerPreview from '@/components/admin/labs/LearnerPreview';
 import RepoBuilder from '@/components/admin/labs/RepoBuilder';
 import TreeBuilder from '@/components/admin/labs/TreeBuilder';
 import { ConfirmDialog, ErrorNote, PageHeader, Spinner, StatusBadge, buttonClass, ghostButtonClass, inputClass } from '@/components/admin/ui';
-import { DIFFICULTY_LABEL, EMPTY_FOLDER_REPO, KIND_LABEL, NEW_LINUX_START, NEW_PROJECT_REPO, parseLinuxStart, parseRepoJson, challengeChanges, challengeProblems, challengeToForm, challengeTrackNote, formToBody, publishCheckText, type ChallengeForm, type ChallengeView, type TrackView, type VerifyView } from '@/lib/adminUi/labs';
+import { DIFFICULTY_LABEL, EMPTY_FOLDER_REPO, KIND_LABEL, NEW_LINUX_START, NEW_PROJECT_REPO, parseLinuxStart, parseRepoJson, challengeChanges, challengeProblems, challengeToForm, challengeTrackNote, formToBody, publishCheckText, fillExpected, fillRunChecks, fillSummary, type ChallengeForm, type ChallengeView, type TrackView, type VerifyView } from '@/lib/adminUi/labs';
 import { ifMatchHeader, type Failure } from '@/lib/adminUi/client';
+import { runSamples } from '@/lib/labs/browserRun';
 import type { Difficulty } from '@/lib/labs/types';
 
 const label = 'block text-xs font-semibold text-stone-400';
@@ -33,6 +34,8 @@ export default function ChallengeEditorPage() {
   const [solutionKey, setSolutionKey] = useState(0);
   const [failure, setFailure] = useState<Failure | null>(null);
   const [note, setNote] = useState<string | null>(null);
+  const [filling, setFilling] = useState(false);
+  const [fillNote, setFillNote] = useState<string | null>(null);
   const [verify, setVerify] = useState<VerifyView | null>(null);
   const [pending, setPending] = useState<Pending>(null);
   const track = useAdminGet<TrackView>(c ? `/labs/tracks/${encodeURIComponent(c.trackSlug)}` : null);   // SCP-144: say when the track hides it
@@ -78,6 +81,19 @@ export default function ChallengeEditorPage() {
       if (r.ok) setVerify(r.data); else setFailure(r.failure);
     }
     setBusy(false);
+  }
+  // Runs the solution in this browser (the learners' Run worker) and copies its answers into the tests. Nothing is saved.
+  async function fill() {
+    if (!form) return;
+    if (!form.solutionCode.trim()) { setFillNote('Write the solution code first.'); return; }
+    setFilling(true); setFillNote(null); setNote(null);
+    const checks = fillRunChecks(form.checks);
+    const r = checks.length ? await runSamples(form.solutionCode, checks) : { status: 'ok' as const, results: [] };
+    setFilling(false);
+    if (r.status !== 'ok') { setFillNote(r.status === 'timeout' ? 'Your solution took too long, so nothing was changed.' : `${r.message}. Nothing was changed.`); return; }
+    const done = fillExpected(form.checks, r.results);
+    setForm((now) => now && { ...now, checks: fillExpected(now.checks, r.results).rows });
+    setFillNote(fillSummary(done));
   }
   async function act() {
     if (!pending || !c) return;
@@ -151,7 +167,11 @@ export default function ChallengeEditorPage() {
 
           <section aria-label="Tests" className="space-y-3 rounded-xl border border-white/10 bg-white/[0.03] p-4">
             <h2 className="text-sm font-bold text-white">Tests</h2>
-            <ChecksTable kind={c.kind} rows={form.checks} onChange={(checks) => set({ checks })} />
+            <fieldset disabled={filling}><ChecksTable kind={c.kind} rows={form.checks} onChange={(checks) => { set({ checks }); setFillNote(null); }} /></fieldset>
+            {c.kind === 'python' && (<>
+              <button type="button" className={ghostButtonClass} disabled={filling || busy} onClick={fill}>{filling ? 'Running your solution…' : 'Fill expected output from my solution'}</button>
+              {fillNote && <p role="status" data-testid="fill-note" className="text-sm text-stone-200">{fillNote}</p>}
+            </>)}
           </section>
 
           <section aria-label="Hints" className="space-y-3 rounded-xl border border-white/10 bg-white/[0.03] p-4">

@@ -57,3 +57,12 @@ A Python-only check kind: `{ "kind": "code", "visibility": "sample", "name": "Us
 - A failed rule: the result says what is missing, and the submission scores 0 points. Passed and total still count every test.
 - Limit: the rule sees that a construct is there, not that it does the work (a loop that is never used still counts).
 
+## 7. Slice 3: input prompts, and fill expected output from the solution
+The text inside `input("...")` is not part of the judged output (Run and Submit), so a learner may word a prompt as they like or leave it out. Anything printed with `print()` is still compared. An expected output written with prompt text in it must be refilled.
+
+A button under the tests of a Python challenge ("Fill expected output from my solution").
+- Runs the solution in the admin's browser (the learners' Run worker) against the output and function tests, and copies what it printed or returned into "expected".
+- A test is left as it was, with the reason shown, when: it uses a pattern; the solution stopped with an error (the grader now reports `error: true`); or the output is 2,000 characters or more (the report cuts it).
+- Nothing is saved: the author reads the values and saves.
+
+The lesson rewrites are content, reviewed by the owner and then written through the admin API; they are not in the repository.
