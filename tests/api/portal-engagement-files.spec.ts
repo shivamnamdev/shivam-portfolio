@@ -5,7 +5,7 @@ import { API_UA, sessionFor, type Session } from '../support/api';
 
 // Phase 5, slice 5c with PORTAL_ENGAGEMENT unset or "files" (today's behaviour): no banner anywhere, the bell is the old hand-written list with the read
 // count kept in the browser, and marking read writes nothing. Skips when the server runs with the database flag.
-test.describe('Portal engagement, PORTAL_ENGAGEMENT=files @regression', () => {
+test.describe('Portal engagement, PORTAL_ENGAGEMENT=files @regression', { tag: '@files-mode' }, () => {
   test.beforeEach(() => { requireSeed(); test.skip(process.env.PORTAL_ENGAGEMENT === 'database', 'this case is for the default (files) source'); });
   let learner: Session;
   test.beforeAll(async ({ browser }) => { if (!process.env.E2E_SEED_PERSONAS) return; learner = await sessionFor(browser, EMAIL.mavish); });

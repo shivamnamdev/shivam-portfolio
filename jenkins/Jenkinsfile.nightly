@@ -1,5 +1,5 @@
 // jenkins/Jenkinsfile.nightly: the "nightly" pipeline (SCP-141, SCP-143, docs/architecture/local-jenkins.md section 9, runbook: docs/architecture/local-jenkins-runbook.md).
-// Every night it runs the six jobs one after another (files mode), carries on after a failure, then builds one report of all verifications.
+// Every night it runs the six jobs one after another (database mode, plus the files-only cases), carries on after a failure, then builds one report of all verifications.
 // It reads no .env file and binds no credential: the jobs it starts do that themselves.
 pipeline {
   agent any
@@ -28,8 +28,10 @@ pipeline {
         script {
           env.NIGHTLY_STARTED = sh(returnStdout: true, script: 'date -u +%Y-%m-%dT%H:%M:%SZ').trim()
           def args = []
-          for (def name in ['unit', 'api', 'db', 'ui', 'regression', 'perf']) {
-            def run = build(job: "shivam-${name}", wait: true, propagate: false, parameters: [string(name: 'PORTAL_MODE', value: 'files')])
+          // Production runs the four PORTAL_* flags as database, so the jobs do too; 'files' then runs the cases that only work on files (SCP-148).
+          for (def name in ['unit', 'api', 'db', 'ui', 'regression', 'perf', 'files']) {
+            def mode = name == 'files' ? 'files' : 'database'
+            def run = build(job: "shivam-${name}", wait: true, propagate: false, parameters: [string(name: 'PORTAL_MODE', value: mode)])
             args << "--job \"${name}|${run.result}|${run.duration}|${run.absoluteUrl}\""
           }
           env.NIGHTLY_JOB_ARGS = args.join(' ')

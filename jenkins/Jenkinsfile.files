@@ -1,0 +1,62 @@
+// jenkins/Jenkinsfile.files: the "files" pipeline (SCP-148): the cases that only run with the PORTAL_* flags on files; the rest of the nightly runs in database mode (docs/architecture/local-jenkins.md, runbook: docs/architecture/local-jenkins-runbook.md).
+// Runs `node scripts/ci/run-suite.mjs files`; the QA-only guard in that script refuses any database but the QA project. No .env file is read.
+pipeline {
+  agent any
+  options {
+    disableConcurrentBuilds()
+    timestamps()
+    ansiColor('xterm')
+    timeout(time: 30, unit: 'MINUTES')
+    buildDiscarder(logRotator(numToKeepStr: '20'))
+  }
+  environment {
+    PATH = "/opt/homebrew/bin:/usr/local/bin:${env.PATH}"
+    // The AI tutor route builds an OpenAI client when it loads and throws without a key (it is a mock, no call is made). Not a secret.
+    OPENAI_API_KEY = 'qa-mock-not-a-real-key'
+    // The admin curriculum editor shows YouTube details only when this public key is not empty; the specs answer the YouTube call themselves (SCP-129). Not a secret.
+    NEXT_PUBLIC_YOUTUBE_API_KEY = 'qa-mock-not-a-real-key'
+  }
+  parameters {
+    choice(name: 'PORTAL_MODE', choices: ['files'], description: 'Always files: the PORTAL_* flags are not set.')
+  }
+  stages {
+    stage('Install') {
+      // allure-results is cleaned so the Allure report covers this build only (SCP-135)
+      steps { sh 'node -v && npm -v && npm ci && rm -rf allure-results allure-report' }
+    }
+    stage('Run files') {
+      steps {
+        lock(resource: 'qa-database') {
+            withCredentials([
+                string(credentialsId: 'qa-clerk-publishable-key', variable: 'NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY'),
+                string(credentialsId: 'qa-clerk-secret-key', variable: 'CLERK_SECRET_KEY'),
+                string(credentialsId: 'qa-clerk-webhook-secret', variable: 'CLERK_WEBHOOK_SECRET'),
+                string(credentialsId: 'qa-admin-api-key', variable: 'ADMIN_API_KEY'),
+                string(credentialsId: 'qa-supabase-url', variable: 'NEXT_PUBLIC_SUPABASE_URL'),
+                string(credentialsId: 'qa-supabase-anon-key', variable: 'NEXT_PUBLIC_SUPABASE_ANON_KEY'),
+                string(credentialsId: 'qa-supabase-service-role-key', variable: 'SUPABASE_SERVICE_ROLE_KEY'),
+                string(credentialsId: 'qa-razorpay-key-id', variable: 'RAZORPAY_KEY_ID'),
+                string(credentialsId: 'qa-razorpay-key-secret', variable: 'RAZORPAY_KEY_SECRET'),
+                string(credentialsId: 'qa-expected-supabase-url', variable: 'EXPECTED_QA_SUPABASE_URL'),
+                string(credentialsId: 'qa-free-coupon-users', variable: 'NEXT_PUBLIC_QA_FREE_COUPON_USERS')
+            ]) {
+              sh '''
+                node scripts/ci/run-suite.mjs files
+              '''
+            }
+        }
+      }
+    }
+  }
+  post {
+    always {
+      junit allowEmptyResults: true, testResults: 'test-results/junit.xml'
+      archiveArtifacts artifacts: 'playwright-report/**, allure-results/**', allowEmptyArchive: true
+      // SCP-135: the Allure report and the Playwright report on the build page, then the run summary table at the end of the console.
+      sh 'npx allure generate allure-results -o allure-report --clean --report-name "shivam-files #${BUILD_NUMBER}" || true'
+      publishHTML(target: [reportName: 'Allure Report', reportDir: 'allure-report', reportFiles: 'index.html', keepAll: true, alwaysLinkToLastBuild: true, allowMissing: true])
+      publishHTML(target: [reportName: 'Playwright Report', reportDir: 'playwright-report', reportFiles: 'index.html', keepAll: true, alwaysLinkToLastBuild: true, allowMissing: true])
+      sh 'node scripts/ci/run-summary.mjs --suite files || true'
+    }
+  }
+}

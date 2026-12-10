@@ -14,6 +14,8 @@ export const SUITES = Object.freeze({
   api:        { args: ["tests/api", ...COMMON], usesDatabase: true },
   db:         { args: ["tests/db", ...COMMON], usesDatabase: true },
   ui:         { args: ["tests/ui", ...COMMON], usesDatabase: true },
+  // the cases that only mean something with the PORTAL_* flags on files: the nightly runs the other jobs in database mode (SCP-148)
+  files:      { args: ["tests/api", "tests/ui", "--grep", "@files-mode", ...COMMON], usesDatabase: true },
   regression: { args: [...QA_PATHS, "--grep", "@regression", ...COMMON], usesDatabase: true },
   perf:       { args: ["tests/perf/perf-budgets.spec.ts", ...COMMON], usesDatabase: true },
   // the production-build cases: the Jenkinsfile builds and starts `next start` on 3101 first (see tests/perf/perf-production.spec.ts); Playwright must not start a second server on that port

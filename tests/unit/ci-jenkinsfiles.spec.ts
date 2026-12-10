@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import { SUITE_NAMES } from '../../scripts/ci/suites.mjs';
 
 // Unit level: the Jenkinsfiles, the plugin list and the runbook agree with the runner (docs/architecture/local-jenkins.md). No Jenkins needed.
-const JOBS = ['unit', 'api', 'db', 'ui', 'regression', 'perf'];
+const JOBS = ['unit', 'api', 'db', 'ui', 'regression', 'perf', 'files'];
 const read = (p: string) => fs.readFileSync(p, 'utf8');
 const runbook = read('docs/architecture/local-jenkins-runbook.md');
 
@@ -47,11 +47,12 @@ test.describe('ci jenkinsfiles @unit', () => {
     expect(fs.existsSync('jenkins/Jenkinsfile.weekly')).toBe(false);
   });
 
-  test('[CI-UNIT-030] the nightly chain runs the six jobs in files mode, carries on after a failure, keeps the Mac awake, binds no credential and publishes the report (SCP-141, SCP-143)', () => {
+  test('[CI-UNIT-030] the nightly chain runs the jobs in database mode and the files-only cases in files mode, carries on after a failure, keeps the Mac awake, binds no credential and publishes the report (SCP-141, SCP-143)', () => {
     const f = read('jenkins/Jenkinsfile.nightly');
-    expect(f).toContain("for (def name in ['unit', 'api', 'db', 'ui', 'regression', 'perf'])");
+    expect(f).toContain("for (def name in ['unit', 'api', 'db', 'ui', 'regression', 'perf', 'files'])");
     expect(f).toContain('wait: true, propagate: false');
-    expect(f).toContain("name: 'PORTAL_MODE', value: 'files'");
+    expect(f).toContain("def mode = name == 'files' ? 'files' : 'database'");
+    expect(f).toContain("name: 'PORTAL_MODE', value: mode");
     expect(f).toContain('caffeinate -dims -t 18000');
     expect(f).not.toContain('credentialsId');
     expect(f).not.toContain('PROD_URL');
@@ -90,7 +91,7 @@ test.describe('ci jenkinsfiles @unit', () => {
   });
 
   test('[CI-UNIT-015] pipelines that start the app give it the QA free-coupon users (api, ui, regression) and a mock OpenAI key (also perf); no real value is committed', () => {
-    for (const job of ['api', 'ui', 'regression']) {
+    for (const job of ['api', 'ui', 'regression', 'files']) {
       const f = read(`jenkins/Jenkinsfile.${job}`);
       expect(f).toContain("credentialsId: 'qa-free-coupon-users', variable: 'NEXT_PUBLIC_QA_FREE_COUPON_USERS'");
       expect(f).toContain("OPENAI_API_KEY = 'qa-mock-not-a-real-key'");
@@ -99,5 +100,18 @@ test.describe('ci jenkinsfiles @unit', () => {
     for (const job of ['ui', 'regression']) expect(read(`jenkins/Jenkinsfile.${job}`)).toContain("NEXT_PUBLIC_YOUTUBE_API_KEY = 'qa-mock-not-a-real-key'");
     expect(read('jenkins/Jenkinsfile.perf')).toContain("OPENAI_API_KEY = 'qa-mock-not-a-real-key'");
     for (const job of JOBS) expect(read(`jenkins/Jenkinsfile.${job}`)).not.toMatch(/user_[A-Za-z0-9]{20,}/);
+  });
+
+  // SCP-148: the nightly runs in database mode, so every case that is skipped or expected to fail there must also run in the files job.
+  test('[CI-UNIT-031] a spec that skips or expects failure in database mode tags its cases @files-mode, and the files job never sets the flags', () => {
+    const specs: string[] = [];
+    const walk = (dir: string) => { for (const e of fs.readdirSync(dir, { withFileTypes: true })) { const p = `${dir}/${e.name}`; if (e.isDirectory()) walk(p); else if (p.endsWith('.spec.ts')) specs.push(p); } };
+    walk('tests/api'); walk('tests/ui');
+    const filesOnly = /test\.(skip|fail)\(process\.env\.PORTAL_[A-Z]+ === 'database'/;
+    // a spec that is itself gated on database mode (portal-catalog, CAT-UI-004 needs a mix no job sets) never ran in files mode
+    const needing = specs.filter(p => filesOnly.test(read(p)) && !/test\.skip\(process\.env\.PORTAL_[A-Z]+ !== 'database'/.test(read(p)));
+    expect(needing.length).toBeGreaterThanOrEqual(3);
+    for (const p of needing) expect(read(p), `${p} tags @files-mode`).toContain("tag: '@files-mode'");
+    expect(read('jenkins/Jenkinsfile.files')).not.toContain('PORTAL_CATALOG=database');
   });
 });

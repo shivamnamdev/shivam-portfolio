@@ -399,3 +399,4 @@ Append only. One line per significant change to a testing PRD, plan, spec or the
   - **Found by LAB-UI-006 and fixed:** the "30 points spent" note was hidden once the solution showed.
   - No new package.
 - 2026-12-09 SCP-142: SQL step 12 has run on QA (LABL-API-011 now passes, 11/11) and on production. Checked once on production with the owner's account: a Submit, then Unlock gave cost 0 and the state `unlocked`. Day 01 on production was failing its own check (0/1) because its solution printed an extra `Shivam` line; the line is now commented out and the publish check reads 1/1. Docs only.
+- 2026-12-10 SCP-148: the nightly runs api, db, ui, regression and perf with the four `PORTAL_*` flags on database; the cases that only work on files are tagged `@files-mode` and run by the new `shivam-files` job (suite `files`). New CI-UNIT-031; CI-UNIT-030, CI-NIGHT-007 and the suite list updated. No SQL, no new package.

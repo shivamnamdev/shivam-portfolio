@@ -4,7 +4,7 @@
 // (tests/unit/ci-nightly.spec.ts). The command line wrapper is scripts/ci/nightly-report.mjs.
 import { summarize, formatDuration } from "./summary.mjs";
 
-export const NIGHTLY_JOBS = ["unit", "api", "db", "ui", "regression", "perf"];
+export const NIGHTLY_JOBS = ["unit", "api", "db", "ui", "regression", "perf", "files"];
 
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
