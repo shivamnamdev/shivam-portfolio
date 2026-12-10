@@ -39,3 +39,10 @@ export function neighbours(track: { challenges: { slug: string }[] } | null, slu
   if (i < 0) return { prev: null, next: null };
   return { prev: i > 0 ? list[i - 1].slug : null, next: i + 1 < list.length ? list[i + 1].slug : null };
 }
+
+// SCP-147: the editor's text when the challenge is (re)loaded. The first time it is the learner's saved code, else the starter. After that the page
+// keeps what the learner has, even when they emptied the editor: a reload (sign-in state known, a saved submit) must not refill the starter.
+export function codeToShow(shown: boolean, current: string, saved: string | null, starter: string): string {
+  return shown ? current : saved || starter;
+}
+

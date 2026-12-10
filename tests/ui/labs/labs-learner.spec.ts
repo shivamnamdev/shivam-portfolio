@@ -174,6 +174,30 @@ test.describe('Open Labs learner pages (L3) @regression', () => {
     await page.screenshot({ path: `${SHOTS}/5-phone-results.png` });
   });
 
+  test('[LAB-UI-008] a reload of the challenge does not refill an emptied editor with the starter code (SCP-147)', async ({ page }) => {
+    requireSignIn();
+    test.setTimeout(120_000);
+    await signInAs(page, EMAIL.edu);
+    labsApi(page, { signedIn: true });
+    // The reload that follows a saved submit is held until the editor has been emptied.
+    let submitted = false;
+    let release: () => void = () => {};
+    const held = new Promise<void>((done) => { release = done; });
+    await page.route('**/api/labs/challenges/add-two', async (route) => { if (submitted) await held; await route.fallback(); });
+    await page.goto('/labs/python-basics/add-two');
+    await typeCode(page, SOLUTION);
+    submitted = true;
+    const reload = page.waitForRequest((r) => r.method() === 'GET' && r.url().endsWith('/api/labs/challenges/add-two'));
+    await page.getByRole('button', { name: 'Submit', exact: true }).click();
+    await reload;
+    await page.evaluate(() => (window as any).monaco.editor.getEditors()[0].setValue(''));
+    const answered = page.waitForResponse((r) => r.request().method() === 'GET' && r.url().endsWith('/api/labs/challenges/add-two'));
+    release();
+    await answered;
+    await page.waitForTimeout(1000);   // time for the page to apply the answer
+    await expect(page.locator('.monaco-editor .view-lines')).toHaveText('');
+  });
+
   test('[LAB-UI-005] after sign-in the kept guest answer is claimed once; hints come one at a time; the first solution of the track opens free', async ({ page }) => {
     requireSignIn();
     test.setTimeout(120_000);

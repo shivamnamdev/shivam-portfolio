@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { SPLIT, clampSplit, neighbours, readSplit, splitAfterKey, splitFromPointer } from '../../lib/labs/workspace';
+import { SPLIT, clampSplit, neighbours, readSplit, splitAfterKey, splitFromPointer, codeToShow } from '../../lib/labs/workspace';
 
 // The challenge page's workspace (docs/architecture/labs-challenge-layout.md section 4).
 test.describe('Labs challenge workspace @unit', () => {
@@ -51,5 +51,13 @@ test.describe('Labs challenge workspace @unit', () => {
     expect(neighbours(t, 'zzz')).toEqual({ prev: null, next: null });
     expect(neighbours({ challenges: [{ slug: 'only' }] }, 'only')).toEqual({ prev: null, next: null });
     expect(neighbours(null, 'a')).toEqual({ prev: null, next: null });
+  });
+
+  test('[LABWS-UNIT-006] the editor text on load: saved code, else the starter; a reload keeps what the learner has, even nothing (SCP-147)', () => {
+    expect(codeToShow(false, '', 'print(1)', '# start')).toBe('print(1)');
+    expect(codeToShow(false, '', null, '# start')).toBe('# start');
+    expect(codeToShow(false, '', '', '# start')).toBe('# start');       // a new visit with nothing saved
+    expect(codeToShow(true, '', '', '# start')).toBe('');
+    expect(codeToShow(true, 'x = 2', 'print(1)', '# start')).toBe('x = 2');
   });
 });

@@ -22,7 +22,7 @@ import Terminal, { type TermLine } from '@/components/labs/Terminal';
 import RepoGraph from '@/components/labs/RepoGraph';
 import FileTree from '@/components/labs/FileTree';
 import { keepGuest, type CatalogTrack } from '@/lib/labs/learner';
-import { SPLIT, SPLIT_KEY, neighbours, readSplit, splitAfterKey, splitFromPointer } from '@/lib/labs/workspace';
+import { SPLIT, SPLIT_KEY, neighbours, readSplit, splitAfterKey, splitFromPointer, codeToShow } from '@/lib/labs/workspace';
 import type { LearnerChallenge } from '@/lib/labs/learnerView';
 import { accessMessage, type SolutionAccess } from '@/lib/labs/solutionPoints';
 import { repoState } from '@/lib/labs/gitSim';
@@ -60,6 +60,7 @@ export default function LabChallenge({ preview = false }: { preview?: boolean })
   // cursor. The page pushes text into it only when it loads the code or on Reset (putCode).
   const editorRef = useRef<{ getValue(): string; setValue(v: string): void } | null>(null);
   const codeRef = useRef('');
+  const codeShown = useRef(false);
   codeRef.current = code;
   const [busy, setBusy] = useState<'run' | 'submit' | null>(null);
   const [run, setRun] = useState<ResultRow[] | null>(null);
@@ -100,7 +101,9 @@ export default function LabChallenge({ preview = false }: { preview?: boolean })
           setSim(r.state); setCmds(saved); setTerm(r.lines);
         }
       } else {
-        const first = codeRef.current || window.localStorage.getItem(codeKey(slug, preview)) || (j.data.starter as PythonStarter).code;
+        const first = codeToShow(codeShown.current, codeRef.current, window.localStorage.getItem(codeKey(slug, preview)), (j.data.starter as PythonStarter).code);
+        codeShown.current = true;
+        codeRef.current = first;   // two answers can arrive before the next render: the second must read the first one's code
         setCode(first);
         if (editorRef.current && editorRef.current.getValue() !== first) editorRef.current.setValue(first);
       }
