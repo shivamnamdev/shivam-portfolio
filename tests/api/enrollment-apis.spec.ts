@@ -44,7 +44,7 @@ test.describe('PRD10 enroll-free @regression', () => {
       expect((await b.json()).error).toBe('Enrollment is closed for this course');
     });
 
-    test('[ENRA-FRE-004][ENRA-FRE-007] without a coupon, or with a coupon that does not make it free, "Payment required." (400) and no row', async () => {
+    test('[ENRA-FRE-004][ENRA-FRE-007] without a coupon, or with a coupon that does not make it free, "Payment required." (400) and no row', { tag: '@files-mode' }, async () => {
       // Expected failure in database mode until SCP-137 is decided: database coupons refuse BIRTHDAY20 on the fixture ("This coupon cannot be applied to this price.").
       // When it passes, Playwright reports "expected to fail, but passed": then remove the next line.
       test.fail(process.env.PORTAL_COUPONS === 'database', 'SCP-137: database-mode coupons refuse a price below the minimum instead of "Payment required."');

@@ -72,7 +72,7 @@ test.describe('ci nightly report @unit', () => {
     expect(parseJobArg('api|SUCCESS|1234|http://j/api/2/')).toEqual({ name: 'api', result: 'SUCCESS', durationMs: 1234, url: 'http://j/api/2/' });
     expect(parseJobArg('perf||x|a|b').url).toBe('a|b');
     expect(() => parseJobArg('rm -rf|SUCCESS|1|u')).toThrow(/unknown job/);
-    expect(NIGHTLY_JOBS).toEqual(['unit', 'api', 'db', 'ui', 'regression', 'perf']);
+    expect(NIGHTLY_JOBS).toEqual(['unit', 'api', 'db', 'ui', 'regression', 'perf', 'files']);
   });
 
   test('[CI-NIGHT-008] the command reads each job workspace, writes the files and compares with the earlier nightly build', () => {
