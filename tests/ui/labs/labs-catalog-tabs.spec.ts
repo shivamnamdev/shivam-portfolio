@@ -183,10 +183,39 @@ test.describe('Labs catalog tabs @regression', () => {
     const first = track.getByRole('group', { name: 'Python course: Day 01' });
     await expect(first).toContainText('Day 01 · 2 questions');
     await expect(first.getByRole('link')).toHaveCount(2);
-    await expect(track.getByRole('group', { name: 'Python course: Day 04' }).getByRole('link', { name: /Positive number.*Medium/ })).toBeVisible();
+    // The first day starts open; the others are closed until their header is clicked.
+    const fourth = track.getByRole('group', { name: 'Python course: Day 04' });
+    const fourthHead = fourth.getByRole('button', { name: /Day 04 · 2 questions/ });
+    await expect(fourthHead).toHaveAttribute('aria-expanded', 'false');
+    await expect(fourth.getByRole('link')).toHaveCount(0);
+    await first.getByRole('button').click();
+    await expect(first.getByRole('link')).toHaveCount(0);
+    await fourthHead.click();
+    await expect(fourth.getByRole('link', { name: /Positive number.*Medium/ })).toBeVisible();
     await page.screenshot({ path: `${SHOTS}/day-groups.png`, fullPage: true });
     await page.getByRole('searchbox').fill('vote');
     await expect(track.getByRole('group')).toHaveCount(1);
     await expect(track.getByRole('group', { name: 'Python course: Day 04' }).getByRole('link')).toHaveCount(1);
+    // Clearing the search goes back to what the learner had opened and closed.
+    await page.getByRole('searchbox').fill('');
+    await expect(first.getByRole('link')).toHaveCount(0);
+    await expect(fourth.getByRole('link')).toHaveCount(2);
+  });
+
+  test('[LABDAY-UI-002] on a phone the mapped course shows topics, and a signed-in learner starts on the first unsolved day', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const q = (n: string, title: string, solved = false) => ({ slug: `m-${n}`, title, difficulty: 'easy', points: 2, tags: [], solved });
+    const course = { slug: 'python-beginners-python-practice', title: 'Python course', kind: 'python', description: 'Day by day', challenges: [
+      q('1', 'Day 06.01: Count', true), q('2', 'Day 09.01: Count even numbers'), q('3', 'Day 25.01: Defaults'),
+    ] };
+    await page.route('**/api/labs/tracks', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ success: true, data: [course], signedIn: true }) }));
+    await page.goto('/labs');
+    const track = page.getByRole('region', { name: 'Python course' });
+    await expect(track.getByRole('button', { name: /While Loop · 1 question/ })).toHaveAttribute('aria-expanded', 'false');
+    await expect(track.getByRole('button', { name: /For Loop · 1 question/ })).toHaveAttribute('aria-expanded', 'true');
+    await expect(track.getByRole('button', { name: /OOPs: Constructor and Method Overriding/ })).toHaveAttribute('aria-expanded', 'false');
+    await expect(track.getByRole('link')).toHaveCount(1);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+    await page.screenshot({ path: `${SHOTS}/day-topics-phone.png`, fullPage: true });
   });
 });

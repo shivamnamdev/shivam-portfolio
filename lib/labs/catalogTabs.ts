@@ -4,6 +4,7 @@
 import type { Difficulty, LabKind } from "./types";
 import { DIFFICULTIES } from "./types";
 import type { CatalogTrack } from "./learner";
+import { DAY_TOPICS } from "./dayTopics";
 
 export type LabTabId = "python" | "git" | "linux" | "docker" | "kubernetes" | "sql";
 export type LabTabDef = { id: LabTabId; label: string; kinds: readonly LabKind[]; blurb: string };
@@ -93,11 +94,15 @@ export function levelTables(track: Pick<CatalogTrack, "challenges">): LevelTable
 // questions without a day last, the track's own order inside a table. Any other track keeps the level tables.
 export type TrackTable = { key: string; label: string; level?: Difficulty; challenges: CatalogTrack["challenges"] };
 const dayOf = (title: string): number | null => { const m = /^day\s*(\d{1,3})(?!\d)/i.exec(title.trim()); return m ? Number(m[1]) : null; };
-export function trackTables(track: Pick<CatalogTrack, "challenges">): TrackTable[] {
+export function trackTables(track: Pick<CatalogTrack, "challenges"> & { slug?: string }): TrackTable[] {
   if (!track.challenges.some((c) => dayOf(c.title) !== null)) return levelTables(track).map((t) => ({ key: `level-${t.level}`, label: t.label, level: t.level, challenges: t.challenges }));
   const days = [...new Set(track.challenges.map((c) => dayOf(c.title)))].sort((a, b) => (a ?? Infinity) - (b ?? Infinity));
+  const topics = DAY_TOPICS[track.slug ?? ""] ?? {};
   return days.map((d) => ({
-    key: d === null ? "day-other" : `day-${d}`, label: d === null ? "More questions" : `Day ${String(d).padStart(2, "0")}`,
+    key: d === null ? "day-other" : `day-${d}`, label: d === null ? "More questions" : topics[d] ?? `Day ${String(d).padStart(2, "0")}`,
     challenges: track.challenges.filter((c) => dayOf(c.title) === d),
   }));
 }
+
+// Day tables start closed except this one: the first with a question not yet solved (a guest: the first); none when all are solved.
+export const firstOpenKey = (tables: TrackTable[]): string | null => tables.find((t) => t.challenges.some((c) => !c.solved))?.key ?? null;
