@@ -5,6 +5,7 @@ import { badRequest, conflict, unprocessable } from "./envelope";
 import { ctaLink, plainText } from "./banners";
 import { renderPlain } from "./emailTemplates";
 import { arrayOf, isoDate, oneOf, optional, slug, str, type Check } from "./validate";
+import { SITE_URL } from "../siteUrl";
 
 export const TYPES = ["transactional", "announcement", "reminder", "progress", "marketing", "admin-alert"] as const;
 export type NotificationType = (typeof TYPES)[number];
@@ -97,7 +98,7 @@ export function checkEmailSend(n: Pick<Notification, "channels" | "emailSentAt">
 }
 
 // The e-mail: the title is the subject (one line), the body is formatted safely, a link is added as a final line (a site path becomes a full address).
-export const SITE = "https://shivamnamdev.com";
+export const SITE = SITE_URL;
 export function renderNotificationEmail(n: Pick<Notification, "title" | "body" | "link">): { subject: string; text: string; html: string } {
   const link = n.link ? (n.link.startsWith("/") ? SITE + n.link : n.link) : null;
   const body = link ? `${n.body}\n\n[Open on the site](${link})` : n.body;
