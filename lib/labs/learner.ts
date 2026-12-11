@@ -3,13 +3,14 @@
 // what the Labs list shows, who may open a challenge, what a Submit body may hold, the rate limits, best scores, the next question,
 // how a statement is split into text and code, and the guest's kept submission. No database, no network: tested in tests/unit/labs-learner.spec.ts.
 import type { ChallengeBody, Difficulty, LabKind } from "./types";
+import { splitDayTitle } from "./dayTitle";
 
 // ---- the Labs list ----
 export type TrackRow = { slug: string; status: string; doc: { title: string; kind: LabKind; description?: string; order?: number; courseSlug?: string } };
 export type ChallengeRow = { slug: string; status: string; version: number; doc: { trackSlug: string; kind: LabKind; published: ChallengeBody | null } };
 export type Progress = Record<string, { best: number; solved: boolean; attempts: number }>;
 
-export type CatalogChallenge = { slug: string; title: string; difficulty: Difficulty; points: number; tags: string[]; best?: number; solved?: boolean; attempts?: number };
+export type CatalogChallenge = { slug: string; title: string; difficulty: Difficulty; points: number; tags: string[]; day?: number; best?: number; solved?: boolean; attempts?: number };
 export type CatalogTrack = { slug: string; title: string; kind: LabKind; description: string; courseSlug?: string; challenges: CatalogChallenge[] };
 
 // Kinds with a learner workspace: python (L3), git (L4) and linux (L5).
@@ -31,7 +32,8 @@ export function catalogView(tracks: TrackRow[], challenges: ChallengeRow[], prog
         .sort(byOrder)
         .map(({ c, body }) => {
           const p = progress?.[c.slug];
-          return { slug: c.slug, title: body.title, difficulty: body.difficulty, points: body.points, tags: body.tags, ...(p ? { best: p.best, solved: p.solved, attempts: p.attempts } : {}) };
+          const shown = splitDayTitle(body.title);
+          return { slug: c.slug, title: shown.title, ...(shown.day !== null ? { day: shown.day } : {}), difficulty: body.difficulty, points: body.points, tags: body.tags, ...(p ? { best: p.best, solved: p.solved, attempts: p.attempts } : {}) };
         });
       return { slug: t.slug, title: t.doc.title, kind: t.doc.kind, description: t.doc.description ?? "", ...(t.doc.courseSlug ? { courseSlug: t.doc.courseSlug } : {}), challenges: list };
     })

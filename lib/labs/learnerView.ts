@@ -1,6 +1,7 @@
 // lib/labs/learnerView.ts
 // What a learner may receive about a challenge. The ONLY place a challenge is turned into something that leaves the server for a learner, so the
 // rule "hidden tests, hints and the solution never travel before they are earned" lives in one tested function (same lesson as SCP-45 and SCP-53).
+import { splitDayTitle } from "./dayTitle";
 import type { Check, ChallengeBody, CommandSolution, LabKind, PythonSolution, Starter } from "./types";
 
 export type LearnerTest = { id: string; name: string; visibility: "sample" | "hidden" };
@@ -15,7 +16,7 @@ export type LearnerChallenge = {
 
 export function learnerChallenge(slug: string, trackSlug: string, kind: LabKind, body: ChallengeBody): LearnerChallenge {
   return {
-    slug, trackSlug, kind, title: body.title, difficulty: body.difficulty, tags: body.tags, points: body.points,
+    slug, trackSlug, kind, title: splitDayTitle(body.title).title, difficulty: body.difficulty, tags: body.tags, points: body.points,
     statementMd: body.statementMd, ...(body.constraintsMd ? { constraintsMd: body.constraintsMd } : {}), starter: body.starter,
     tests: body.checks.map((c) => ({ id: c.id, name: c.name, visibility: c.visibility })),
     samples: body.checks.filter((c) => c.visibility === "sample"),

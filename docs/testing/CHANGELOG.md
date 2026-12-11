@@ -409,3 +409,4 @@ Append only. One line per significant change to a testing PRD, plan, spec or the
 - 2026-12-10 SCP-142: /labs shows one table per day for a track whose titles start with "Day NN". New LABDAY-UNIT-001, LABDAY-UI-001. No SQL, no new package.
 - 2026-12-10: ADMUI-UNIT-CPN-004/005 failed once their fixed coupon expiry passed; the test dates moved to 2099. No app change.
 - 2026-12-11 SCP-142: /labs day tables collapse and show topic names. New LABDAY-UNIT-002/003, LABDAY-UI-002; LABDAY-UI-001 now opens a day before reading it. No SQL, no new package.
+- 2026-12-11 SCP-142: learners no longer see "Day NN.MM:" in lab titles. New LABTITLE-UNIT-001..003. No SQL, no new package.

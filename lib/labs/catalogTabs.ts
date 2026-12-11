@@ -5,6 +5,7 @@ import type { Difficulty, LabKind } from "./types";
 import { DIFFICULTIES } from "./types";
 import type { CatalogTrack } from "./learner";
 import { DAY_TOPICS } from "./dayTopics";
+import { dayOf } from "./dayTitle";
 
 export type LabTabId = "python" | "git" | "linux" | "docker" | "kubernetes" | "sql";
 export type LabTabDef = { id: LabTabId; label: string; kinds: readonly LabKind[]; blurb: string };
@@ -93,14 +94,15 @@ export function levelTables(track: Pick<CatalogTrack, "challenges">): LevelTable
 // A track whose titles start with "Day NN" gets one table per day instead (labs-level-tables.md section 6): days in number order,
 // questions without a day last, the track's own order inside a table. Any other track keeps the level tables.
 export type TrackTable = { key: string; label: string; level?: Difficulty; challenges: CatalogTrack["challenges"] };
-const dayOf = (title: string): number | null => { const m = /^day\s*(\d{1,3})(?!\d)/i.exec(title.trim()); return m ? Number(m[1]) : null; };
+// The catalog sends the day beside a title that no longer carries it; a title that still does is read as before.
+const dayIn = (c: { title: string; day?: number }): number | null => c.day ?? dayOf(c.title);
 export function trackTables(track: Pick<CatalogTrack, "challenges"> & { slug?: string }): TrackTable[] {
-  if (!track.challenges.some((c) => dayOf(c.title) !== null)) return levelTables(track).map((t) => ({ key: `level-${t.level}`, label: t.label, level: t.level, challenges: t.challenges }));
-  const days = [...new Set(track.challenges.map((c) => dayOf(c.title)))].sort((a, b) => (a ?? Infinity) - (b ?? Infinity));
+  if (!track.challenges.some((c) => dayIn(c) !== null)) return levelTables(track).map((t) => ({ key: `level-${t.level}`, label: t.label, level: t.level, challenges: t.challenges }));
+  const days = [...new Set(track.challenges.map((c) => dayIn(c)))].sort((a, b) => (a ?? Infinity) - (b ?? Infinity));
   const topics = DAY_TOPICS[track.slug ?? ""] ?? {};
   return days.map((d) => ({
     key: d === null ? "day-other" : `day-${d}`, label: d === null ? "More questions" : topics[d] ?? `Day ${String(d).padStart(2, "0")}`,
-    challenges: track.challenges.filter((c) => dayOf(c.title) === d),
+    challenges: track.challenges.filter((c) => dayIn(c) === d),
   }));
 }
 

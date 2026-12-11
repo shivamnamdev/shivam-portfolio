@@ -70,3 +70,8 @@ export function levelTables(track: CatalogTrack): LevelTable[]; // easy, medium,
 - A search opens every matching day; clearing it returns to what the learner had opened or closed. Level tables do not collapse.
 - The header shows the topic instead of "Day NN" for tracks listed in `lib/labs/dayTopics.ts` (names from the folders of `shivamnamdev/learn-python-step-by-step`). Other tracks, or an unlisted day, keep "Day NN". Row titles are unchanged.
 - The topics live in code (no SQL, no admin screen): a new course or a renamed topic needs a code change.
+
+## 8. No day in the titles learners see (owner request, 2026-12-11)
+- Many learners take no course, so the "Day NN.MM:" prefix is not shown: the Labs list, the lab page and "Practice this lesson" get the short title (`splitDayTitle`, `lib/labs/dayTitle.ts`).
+- Stored titles keep the prefix (admin screens show it; the day groups and order use it). The list carries the day as `day` beside the title.
+- The lab's address (slug) still contains the day.
