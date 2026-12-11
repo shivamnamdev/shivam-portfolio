@@ -206,3 +206,4 @@ Append one line per significant change to architecture, schema, or integrations:
 - 2026-12-10 — Labs editor fills expected output from the author's solution (slice 3 of `docs/architecture/labs-flexible-tests-and-code-rules.md`) — owner request; no SQL, no new package
 - 2026-12-10 — Labs Python grader ignores `input()` prompt text in the judged output — owner request; no SQL, no new package
 - 2026-12-10 — `/labs` shows day tables for tracks titled by day (`docs/architecture/labs-level-tables.md` section 6) — owner request; no SQL, no new package
+- 2026-12-11 — `/labs` day tables collapse (first unsolved day open) and show topic names instead of "Day NN" (`lib/labs/dayTopics.ts`, `docs/architecture/labs-level-tables.md` section 7) — owner request; no SQL, no new package

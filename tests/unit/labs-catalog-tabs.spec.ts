@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { LAB_TABS, filterTracks, levelTables, initialTab, labTabs, rowStatus, tabStats, trackSolved, trackTables } from '../../lib/labs/catalogTabs';
+import { LAB_TABS, filterTracks, levelTables, initialTab, labTabs, rowStatus, tabStats, trackSolved, firstOpenKey, trackTables } from '../../lib/labs/catalogTabs';
 import type { CatalogChallenge, CatalogTrack } from '../../lib/labs/learner';
 
 // The /labs technology tabs (docs/architecture/labs-catalog-tabs.md section 3).
@@ -94,5 +94,21 @@ test.describe('Labs catalog tabs @unit', () => {
     const plain = tr('plain', 'python', [ch('p', { title: 'Days of the week' }), ch('q', { title: 'A sunny day 3', difficulty: 'hard' })]);
     expect(trackTables(plain).map((x) => x.key)).toEqual(['level-easy', 'level-hard']);
     expect(trackTables(tr('empty', 'python', []))).toEqual([]);
+  });
+
+  test('[LABDAY-UNIT-002] a mapped track shows the topic instead of the day; an unmapped day or track keeps "Day NN"', () => {
+    const q = (title: string) => ({ slug: title, title, difficulty: 'easy' as const, points: 2, tags: [] });
+    const challenges = [q('Day 12.01: A triangle'), q('Day 06.01: Count'), q('Day 11.01: First character'), q('Day 08.01: Not in the map')];
+    expect(trackTables({ slug: 'python-beginners-python-practice', challenges }).map((t) => t.label)).toEqual(['While Loop', 'Day 08', 'String', 'Loop Patterns']);
+    expect(trackTables({ slug: 'another-course', challenges }).map((t) => t.label)).toEqual(['Day 06', 'Day 08', 'Day 11', 'Day 12']);
+  });
+
+  test('[LABDAY-UNIT-003] the day that starts open is the first with an unsolved question; none when all are solved', () => {
+    const q = (title: string, solved?: boolean) => ({ slug: title, title, difficulty: 'easy' as const, points: 2, tags: [], solved });
+    const open = (...c: ReturnType<typeof q>[]) => firstOpenKey(trackTables({ challenges: c }));
+    expect(open(q('Day 01.01: a'), q('Day 02.01: b'))).toBe('day-1');
+    expect(open(q('Day 01.01: a', true), q('Day 02.01: b', true), q('Day 02.02: c', false))).toBe('day-2');
+    expect(open(q('Day 01.01: a', true))).toBeNull();
+    expect(firstOpenKey([])).toBeNull();
   });
 });

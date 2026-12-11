@@ -3,13 +3,13 @@
 // Every lab is open to everyone, guests included (docs/architecture/labs-open-and-solution-points.md); signing in saves progress and opens solutions.
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useState, type KeyboardEvent, type ReactNode } from 'react';
-import { Boxes, CircleCheck, CircleDashed, CodeXml, Container, Database, GitBranch, Search, Terminal, type LucideIcon } from 'lucide-react';
+import { Boxes, ChevronDown, CircleCheck, CircleDashed, CodeXml, Container, Database, GitBranch, Search, Terminal, type LucideIcon } from 'lucide-react';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import SignInDialog from '@/components/labs/SignInDialog';
 import { useGuestClaim } from '@/components/labs/useGuestClaim';
 import type { CatalogChallenge, CatalogTrack } from '@/lib/labs/learner';
-import { filterTracks, initialTab, labTabs, trackTables, rowStatus, tabStats, trackSolved, type LabTab, type LabTabId, type TabStats } from '@/lib/labs/catalogTabs';
+import { filterTracks, firstOpenKey, initialTab, labTabs, trackTables, rowStatus, tabStats, trackSolved, type LabTab, type LabTabId, type TabStats } from '@/lib/labs/catalogTabs';
 import type { Difficulty } from '@/lib/labs/types';
 
 const ICON: Record<LabTabId, LucideIcon> = { python: CodeXml, git: GitBranch, linux: Terminal, docker: Container, kubernetes: Boxes, sql: Database };
@@ -104,7 +104,7 @@ export default function LabsPage() {
                   className="w-full rounded-lg border border-white/10 bg-stone-900/80 py-2 pl-9 pr-3 text-sm text-white placeholder:text-stone-500 focus:border-amber-500/50 focus:outline-none" />
               </label>
               {shown.length === 0 && <p className="text-stone-400">No question matches “{query.trim()}”.</p>}
-              {shown.map((t) => <TrackTable key={t.slug} track={t} signedIn={signedIn} />)}
+              {shown.map((t) => <TrackTable key={t.slug} track={t} signedIn={signedIn} searching={!!query.trim()} />)}
             </div>
             <aside className="space-y-6 lg:sticky lg:top-24 lg:self-start" aria-label="Your progress">
               <ProgressCard stats={stats} signedIn={signedIn} label={current.label} />
@@ -228,8 +228,12 @@ function StatusIcon({ c }: { c: CatalogChallenge }) {
 
 const COLS = 'grid grid-cols-[2.5rem_minmax(0,1fr)_4.5rem] items-center gap-3 px-4 sm:grid-cols-[3.5rem_minmax(0,1fr)_6rem_5rem]';
 
-function TrackTable({ track, signedIn }: { track: CatalogTrack; signedIn: boolean }) {
+function TrackTable({ track, signedIn, searching }: { track: CatalogTrack; signedIn: boolean; searching: boolean }) {
   const p = trackSolved(track);
+  const tables = trackTables(track);
+  // Day tables collapse (labs-level-tables.md section 7); what the learner opened or closed is kept. A search opens every match.
+  const [toggled, setToggled] = useState<Record<string, boolean>>({});
+  const start = firstOpenKey(tables);
   return (
     <section id={track.slug} aria-labelledby={`track-${track.slug}`} className="scroll-mt-24">
       <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
@@ -245,14 +249,27 @@ function TrackTable({ track, signedIn }: { track: CatalogTrack; signedIn: boolea
         )}
       </div>
       <div className="space-y-4">
-        {trackTables(track).map((lv) => {
+        {tables.map((lv) => {
           const done = lv.challenges.filter((c) => c.solved).length;
+          const collapsible = !lv.level && !searching;
+          const open = !collapsible || (toggled[lv.key] ?? lv.key === start);
+          const bodyId = `${track.slug}-${lv.key}`;
+          const head = (
+            <>
+              <span className={`min-w-0 text-sm font-bold ${lv.level ? DIFF_TEXT[lv.level] : 'text-white'}`}>{lv.label} <span className="font-normal text-stone-500">· {lv.challenges.length} {lv.challenges.length === 1 ? 'question' : 'questions'}</span></span>
+              <span className="flex shrink-0 items-center gap-2 text-xs text-stone-400">
+                {signedIn && <span>{done} / {lv.challenges.length} solved</span>}
+                {collapsible && <ChevronDown aria-hidden className={`h-4 w-4 transition-transform ${open ? 'rotate-180' : ''}`} />}
+              </span>
+            </>
+          );
+          const headCls = `flex w-full items-center justify-between gap-3 px-4 text-left ${open ? 'border-b border-white/10' : ''}`;
           return (
             <div key={lv.key} role="group" aria-label={`${track.title}: ${lv.label}`} data-testid={lv.key} className="overflow-hidden rounded-2xl border border-white/10 bg-stone-950/80">
-              <div className="flex items-center justify-between border-b border-white/10 px-4 py-2.5">
-                <span className={`text-sm font-bold ${lv.level ? DIFF_TEXT[lv.level] : 'text-white'}`}>{lv.label} <span className="font-normal text-stone-500">· {lv.challenges.length} {lv.challenges.length === 1 ? 'question' : 'questions'}</span></span>
-                {signedIn && <span className="text-xs text-stone-400">{done} / {lv.challenges.length} solved</span>}
-              </div>
+              {collapsible
+                ? <h3><button type="button" aria-expanded={open} aria-controls={bodyId} onClick={() => setToggled((s) => ({ ...s, [lv.key]: !open }))} className={`${headCls} py-3.5 hover:bg-white/5`}>{head}</button></h3>
+                : <div className={`${headCls} py-2.5`}>{head}</div>}
+              <div id={bodyId} hidden={!open}>
               <div aria-hidden className={`${COLS} border-b border-white/10 py-3 text-[11px] font-bold uppercase tracking-wider text-stone-500`}>
                 <span>Status</span><span>Challenge</span><span>Difficulty</span><span className="hidden text-right sm:block">Points</span>
               </div>
@@ -274,6 +291,7 @@ function TrackTable({ track, signedIn }: { track: CatalogTrack; signedIn: boolea
                   );
                 })}
               </ol>
+              </div>
             </div>
           );
         })}
