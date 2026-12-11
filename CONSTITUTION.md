@@ -207,3 +207,4 @@ Append one line per significant change to architecture, schema, or integrations:
 - 2026-12-10 — Labs Python grader ignores `input()` prompt text in the judged output — owner request; no SQL, no new package
 - 2026-12-10 — `/labs` shows day tables for tracks titled by day (`docs/architecture/labs-level-tables.md` section 6) — owner request; no SQL, no new package
 - 2026-12-11 — `/labs` day tables collapse (first unsolved day open) and show topic names instead of "Day NN" (`lib/labs/dayTopics.ts`, `docs/architecture/labs-level-tables.md` section 7) — owner request; no SQL, no new package
+- 2026-12-11 — Lab titles shown to learners drop the "Day NN.MM:" prefix; the catalog sends `day` for grouping (`lib/labs/dayTitle.ts`, `docs/architecture/labs-level-tables.md` section 8) — owner request; no SQL, no new package
