@@ -57,8 +57,8 @@ test.describe('Labs learner preview @regression', () => {
     await page.locator('.monaco-editor .view-lines').first().click();
     await page.keyboard.type("print('preview run')");
     await expect(page.locator('.monaco-editor .view-lines').first()).toContainText('preview run');
-    await page.getByRole('button', { name: 'Run', exact: true }).click();
-    await expect(page.getByRole('region', { name: 'Run (sample tests)' }).getByText(/\d+ of \d+ tests pass/)).toBeVisible({ timeout: 120_000 });
+    await page.getByRole('button', { name: 'Test samples', exact: true }).click();
+    await expect(page.getByRole('region', { name: 'Test samples' }).getByText(/\d+ of \d+ tests pass/)).toBeVisible({ timeout: 120_000 });
     await page.keyboard.press('Control+Shift+Enter');                                     // the submit shortcut does nothing in the preview
     await page.waitForTimeout(1000);
     await page.screenshot({ path: `${SHOTS}/2-preview-challenge.png`, fullPage: true });

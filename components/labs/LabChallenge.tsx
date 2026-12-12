@@ -62,8 +62,10 @@ export default function LabChallenge({ preview = false }: { preview?: boolean })
   const codeRef = useRef('');
   const codeShown = useRef(false);
   codeRef.current = code;
-  const [busy, setBusy] = useState<'run' | 'submit' | null>(null);
+  const [busy, setBusy] = useState<'run' | 'test' | 'submit' | null>(null);
   const [run, setRun] = useState<ResultRow[] | null>(null);
+  // Python "Run": what the program printed, how it ended, and a note when it was stopped (docs/architecture/labs-run-with-input.md).
+  const [program, setProgram] = useState<{ output: string; error: string | null; note: string | null } | null>(null);
   const [submit, setSubmit] = useState<SubmitData | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [hints, setHints] = useState<string[]>([]);
@@ -132,9 +134,10 @@ export default function LabChallenge({ preview = false }: { preview?: boolean })
 
   const onCode = (v: string | undefined) => { const t = v ?? ''; setCode(t); try { window.localStorage.setItem(codeKey(slug, preview), t); } catch { /* storage blocked */ } };
 
-  const doRun = useCallback(async () => {
+  // Test samples (Python) and Run (git and linux): the sample tests, graded in the browser.
+  const doCheck = useCallback(async () => {
     if (!ch || busy) return;
-    setBusy('run'); setMessage(null); setTab('results'); setConsoleOpen(true);
+    setBusy('test'); setMessage(null); setProgram(null); setTab('results'); setConsoleOpen(true);
     if (isCommandKind(ch.kind)) {
       const graded = gradeCommandLab(ch.kind, ch.starter, ch.samples, cmds);
       setRun(ch.samples.map((c, i) => ({ id: c.id, name: c.name, visibility: 'sample', pass: graded[i].pass, actual: graded[i].actual })));
@@ -149,6 +152,18 @@ export default function LabChallenge({ preview = false }: { preview?: boolean })
       else setRun((ch.samples as PythonCheck[]).map((c, i) => ({ id: c.id, name: c.name, visibility: 'sample', pass: r.results[i].pass, ...(c.kind === 'code' ? { note: r.results[i].actual || undefined } : { expected: c.expected, actual: r.results[i].actual }) })));
     } finally { setBusy(null); }
   }, [ch, busy, code, cmds]);
+
+  // Run (Python): the program on its own; a pop-up asks for each input() with its prompt text, as in the course lab.
+  const doProgram = useCallback(async () => {
+    if (!ch || busy || isCommandKind(ch.kind)) return;
+    setBusy('run'); setMessage(null); setRun(null); setProgram({ output: '', error: null, note: null }); setTab('results'); setConsoleOpen(true);
+    try {
+      const [{ runProgram }, { interactiveRun }] = await Promise.all([import('@/lib/labs/browserRun'), import('@/lib/labs/interactiveRun')]);
+      const r = await interactiveRun((answers) => runProgram(code, answers), (prompt) => window.prompt(prompt || 'Input:'), (output) => setProgram({ output, error: null, note: null }));
+      setProgram(r);
+    } finally { setBusy(null); }
+  }, [ch, busy, code]);
+  const doRun = isCommandKind(ch?.kind ?? 'python') ? doCheck : doProgram;
 
   const doSubmit = useCallback(async () => {
     if (!ch || busy || preview) return;                 // the preview never sends anything
@@ -245,7 +260,8 @@ export default function LabChallenge({ preview = false }: { preview?: boolean })
   );
   const runButtons = (
     <>
-      <button type="button" onClick={doRun} disabled={!!busy} className="rounded-lg border border-white/15 bg-white/5 px-4 py-1.5 text-sm font-bold text-white hover:bg-white/10 disabled:opacity-50">{busy === 'run' ? 'Running…' : 'Run'}</button>
+      <button type="button" onClick={doRun} disabled={!!busy} className="rounded-lg border border-white/15 bg-white/5 px-4 py-1.5 text-sm font-bold text-white hover:bg-white/10 disabled:opacity-50">{busy === 'run' || (isCmd && busy === 'test') ? 'Running…' : 'Run'}</button>
+      {!isCmd && <button type="button" onClick={doCheck} disabled={!!busy} className="rounded-lg border border-white/15 bg-white/5 px-4 py-1.5 text-sm font-bold text-white hover:bg-white/10 disabled:opacity-50">{busy === 'test' ? 'Testing…' : 'Test samples'}</button>}
       <button type="button" onClick={doSubmit} disabled={preview || !!busy || (isCmd ? cmds.length === 0 : !code.trim())} title={preview ? 'Submit is off in the preview' : undefined} className="rounded-lg bg-emerald-600 px-4 py-1.5 text-sm font-bold text-white hover:bg-emerald-500 disabled:opacity-50">{busy === 'submit' ? 'Submitting…' : 'Submit'}</button>
     </>
   );
@@ -435,7 +451,15 @@ export default function LabChallenge({ preview = false }: { preview?: boolean })
 
           <section id="lab-console" aria-label="Console" className={`${tab === 'results' ? 'flex' : 'hidden'} min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4 ${consoleOpen ? 'lg:flex lg:h-[40%] lg:flex-none lg:border-t lg:border-white/10' : 'lg:hidden'}`}>
             {message && <p role="alert" className="text-sm text-red-400">{message}</p>}
-            {!run && !submit && !message && <p className="text-sm text-stone-500">{isCmd ? 'Run the commands in the terminal, then press Run to check the sample tests. Submit checks every test.' : 'Run your code to check it against the sample tests. Submit checks every test.'}</p>}
+            {!run && !submit && !message && !program && <p className="text-sm text-stone-500">{isCmd ? 'Run the commands in the terminal, then press Run to check the sample tests. Submit checks every test.' : 'Run your code to see what it prints. Test samples checks the sample tests and Submit checks every test.'}</p>}
+            {program && (
+              <section aria-label="Output" data-testid="lab-output" className="space-y-2">
+                <h3 className="text-sm font-bold text-white">Output</h3>
+                <pre className="whitespace-pre-wrap break-words rounded-lg bg-black/60 p-3 font-mono text-sm text-stone-200">{program.output || (busy ? '' : '(no output)')}</pre>
+                {program.error && <pre role="alert" className="whitespace-pre-wrap break-words rounded-lg bg-red-950/40 p-3 font-mono text-xs text-red-300">{program.error}</pre>}
+                {program.note && <p role="status" className="text-sm text-amber-300">{program.note}</p>}
+              </section>
+            )}
             {submit && (
               <div className="space-y-3" data-testid="lab-submit-result">
                 <p className={`text-lg font-bold ${submit.allPassed ? 'text-emerald-400' : 'text-amber-400'}`}>{submit.allPassed ? 'All tests pass!' : 'Not yet'} · {submit.score} of {ch.points} points</p>
@@ -445,7 +469,7 @@ export default function LabChallenge({ preview = false }: { preview?: boolean })
                 <button type="button" onClick={onNext} className="rounded-lg bg-white px-5 py-2 text-sm font-bold text-black hover:bg-stone-200">{next ? 'Next question' : 'Back to Labs'}</button>
               </div>
             )}
-            {run && <ResultsList rows={run} title="Run (sample tests)" />}
+            {run && <ResultsList rows={run} title={isCmd ? 'Run (sample tests)' : 'Test samples'} />}
           </section>
 
           <div className="hidden h-12 shrink-0 items-center gap-2 border-t border-white/10 px-3 lg:flex">

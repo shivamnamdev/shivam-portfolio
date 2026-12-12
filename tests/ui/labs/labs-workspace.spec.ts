@@ -68,9 +68,9 @@ test.describe('Labs challenge workspace @regression', () => {
     await page.evaluate(() => (window as any).monaco.editor.getEditors()[0].setValue(''));
     await page.locator('.monaco-editor .view-lines').first().click();
     await page.keyboard.type('a = int(input())\nb = int(input())\nprint(a + b)');
-    await page.getByRole('button', { name: 'Run', exact: true }).click();
+    await page.getByRole('button', { name: 'Test samples', exact: true }).click();
     const consoleBox = page.getByRole('region', { name: 'Console' });
-    await expect(consoleBox.getByRole('region', { name: 'Run (sample tests)' }).getByText('1 of 1 tests pass')).toBeVisible({ timeout: 120_000 });
+    await expect(consoleBox.getByRole('region', { name: 'Test samples' }).getByText('1 of 1 tests pass')).toBeVisible({ timeout: 120_000 });
     const toggle = page.getByRole('button', { name: 'Console' });
     await expect(toggle).toHaveAttribute('aria-expanded', 'true');
     await page.screenshot({ path: `${SHOTS}/2-console-open.png` });

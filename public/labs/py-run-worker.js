@@ -1,18 +1,62 @@
 // public/labs/py-run-worker.js
-// Open Labs "Run" in the learner's browser (lib/labs/browserRun.ts starts it). Runs the learner's code against the SAMPLE tests only,
-// with the same grader script the server uses (lib/labs/pythonGrader.ts). A Web Worker, so an endless loop never freezes the page:
+// Open Labs in the learner's browser (lib/labs/browserRun.ts starts it). Two jobs, both in a Web Worker so an endless loop never freezes the page:
 // the page ends the worker after its time limit and starts a new one. Nothing here is trusted: Submit is graded again on the server.
+//  - grade (default): the learner's code against the SAMPLE tests, with the same grader script the server uses (lib/labs/pythonGrader.ts).
+//  - run: the learner's program on its own, for "Run" (lib/labs/interactiveRun.ts, docs/architecture/labs-run-with-input.md). input() is answered from
+//    `answers` in order; the first input() without an answer stops the program and is reported as `need` (the page asks and sends the program again).
 /* global importScripts, loadPyodide */
 const PYODIDE = "https://cdn.jsdelivr.net/pyodide/v0.25.0/full/";
 importScripts(PYODIDE + "pyodide.js");
 let ready = null;
 
+const RUN_PROGRAM = `
+import sys, io, builtins, traceback, json
+class _NeedInput(BaseException):
+    pass
+_out = io.StringIO()
+_answers = json.loads(_run_answers)
+_state = {"used": 0, "need": None}
+def _input(prompt=""):
+    prompt = str(prompt)
+    _out.write(prompt)
+    if _state["used"] < len(_answers):
+        value = str(_answers[_state["used"]])
+        _state["used"] += 1
+        _out.write(value + "\\n")
+        return value
+    _state["need"] = prompt
+    raise _NeedInput()
+builtins.input = _input
+sys.stdout = _out
+sys.stderr = _out
+_failure = None
+try:
+    exec(compile(_run_code, "main.py", "exec"), {"__name__": "__main__"})
+except _NeedInput:
+    pass
+except SystemExit:
+    pass
+except BaseException as e:
+    _failure = "".join(traceback.format_exception(type(e), e, e.__traceback__.tb_next if e.__traceback__ else None)).rstrip()
+`;
+
 self.onmessage = async (e) => {
-  const { id, code, grader } = e.data || {};
+  const { id, mode, code, grader, answers } = e.data || {};
   try {
     ready = ready || loadPyodide({ indexURL: PYODIDE });
     const py = await ready;
     py.globals.set("_exam_code", code);
+    if (mode === "run") {
+      py.globals.set("_run_code", code);
+      py.globals.set("_run_answers", JSON.stringify(Array.isArray(answers) ? answers.map(String) : []));
+      await py.runPythonAsync(RUN_PROGRAM);
+      // a program that swallowed the stop (a bare "except:") still counts as waiting for its input
+      const need = py.runPython("_state['need']");
+      const failure = py.runPython("_failure");
+      const output = String(py.runPython("_out.getvalue()")).slice(0, 20000);
+      self.postMessage({ id, output, need: need === undefined || need === null ? null : String(need), programError: need === undefined || need === null ? (failure === undefined || failure === null ? null : String(failure).slice(0, 4000)) : null });
+      return;
+    }
     await py.runPythonAsync("import sys, io\nsys.stdout = io.StringIO()\nsys.stderr = io.StringIO()");
     let crashed = null;
     try { await py.runPythonAsync(grader); } catch (err) { crashed = String(err && err.message || err).slice(0, 2000); }
