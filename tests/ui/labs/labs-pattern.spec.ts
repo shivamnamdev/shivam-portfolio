@@ -34,7 +34,7 @@ test('[LABCODE-UI-001] a code rule is shown before Submit, and Run says what the
   await page.goto('/labs/python-basics/about-me');
   await expect(page.getByText('Use a loop')).toBeVisible({ timeout: 30_000 });
   await expect(page.locator('.monaco-editor').first()).toBeVisible({ timeout: 30_000 });
-  await page.getByRole('button', { name: 'Run' }).first().click();
+  await page.getByRole('button', { name: 'Test samples' }).click();
   await expect(page.getByText('Your code does not use a loop')).toBeVisible({ timeout: 90_000 });
   await page.screenshot({ path: '.tmp/labs-pattern/2-code-rule.png' });
 });

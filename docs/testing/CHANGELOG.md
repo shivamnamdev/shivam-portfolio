@@ -414,3 +414,4 @@ Append only. One line per significant change to a testing PRD, plan, spec or the
 ## 2026-12-11 (SITE_URL)
 
 - Added `tests/unit/site-url.spec.ts` (SITEURL-UNIT-001..006) — the site address is now defined in `lib/siteUrl.ts`, ahead of the move to academy.shivamnamdev.com.
+- 2026-12-12 SCP-150: Python lab Run starts the learner's program with a pop-up for each input(); the sample tests move to a Test samples button. New LABRUN-UNIT-001..007, LABRUN-UI-001..005; labs specs that graded samples with Run now click Test samples. No SQL, no new package.

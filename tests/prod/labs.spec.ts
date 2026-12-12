@@ -146,9 +146,9 @@ test.describe('PROD Open Labs, signed out (SCP-142)', () => {
     await expect(page.locator('.monaco-editor .view-lines').first()).toContainText('prod labs check');
     await page.screenshot({ path: 'test-results/prod-labs-python-code.png' });
 
-    await page.getByRole('button', { name: 'Run', exact: true }).tap();               // Pyodide in a Web Worker, sample tests only
+    await page.getByRole('button', { name: 'Test samples', exact: true }).tap();       // Pyodide in a Web Worker, sample tests only
     await expect(page.getByRole('tab', { name: 'Console' })).toHaveAttribute('aria-selected', 'true');
-    await expect(page.getByRole('region', { name: 'Run (sample tests)' }).getByText(/\d+ of \d+ tests pass/)).toBeVisible({ timeout: 120_000 });
+    await expect(page.getByRole('region', { name: 'Test samples' }).getByText(/\d+ of \d+ tests pass/)).toBeVisible({ timeout: 120_000 });
     await noSidewaysScroll(page);
     await page.screenshot({ path: 'test-results/prod-labs-python-run.png' });
     expect(writes).toEqual([]);

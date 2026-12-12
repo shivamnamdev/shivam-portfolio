@@ -109,12 +109,12 @@ test.describe('Open Labs learner pages (L3) @regression', () => {
     await expect(page.getByText('Submit also runs 1 hidden test.')).toBeVisible();
 
     await typeCode(page, 'print(5)');
-    await page.getByRole('button', { name: 'Run', exact: true }).click();         // real Pyodide in a Web Worker
-    const runBox = page.getByRole('region', { name: 'Run (sample tests)' });
+    await page.getByRole('button', { name: 'Test samples', exact: true }).click();         // real Pyodide in a Web Worker
+    const runBox = page.getByRole('region', { name: 'Test samples' });
     await expect(runBox.getByText('1 of 1 tests pass')).toBeVisible({ timeout: 120_000 });
 
     await typeCode(page, 'a = int(input())\nb = int(input())\nprint(a - b)');
-    await page.getByRole('button', { name: 'Run', exact: true }).click();
+    await page.getByRole('button', { name: 'Test samples', exact: true }).click();
     await expect(runBox.getByText('0 of 1 tests pass')).toBeVisible({ timeout: 30_000 });
     await expect(runBox.getByText('Your output')).toBeVisible();
     await expect(runBox.getByText('-1', { exact: true })).toBeVisible();            // what the program printed, so the learner sees why
