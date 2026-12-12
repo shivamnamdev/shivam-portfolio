@@ -521,3 +521,7 @@ Branch `feat/SCP-142-labs-expected-patterns`. Blueprint: `docs/architecture/labs
 - [x] Slice 3a: "Fill expected output from my solution" button
 - [x] Slice 3b: lessons published on production as 81 labs, one per question; the 10 old lessons archived
 - [x] Day tables on `/labs`
+
+## 2026-12-11 — One SITE_URL for the move to academy.shivamnamdev.com — Blueprint APPROVED 2026-12-11
+
+Branch `feat/site-url-config`. Blueprint: `docs/architecture/site-url.md`. Built; not committed. The portfolio is a separate repo. Cutover steps: Blueprint section 8, not before the soak ends.

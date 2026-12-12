@@ -10,6 +10,7 @@ import { escapeHtml } from "@/lib/escapeHtml";
 import { formatPrice, toCurrencyCode } from "@/lib/pricing";
 import { getSellable, settleCoupon } from "@/lib/catalog/commerce";
 import { getLinks } from "@/lib/catalog/learning";
+import { SITE_HOST, SITE_URL } from "@/lib/siteUrl";
 
 function isValidSignature(orderId: string, paymentId: string, signature: string, secret: string): boolean {
   const expected = crypto.createHmac("sha256", secret).update(`${orderId}|${paymentId}`).digest("hex");
@@ -119,7 +120,7 @@ export async function POST(req: NextRequest) {
                     👉 <a href="${escapeHtml(whatsappLink)}" style="color: #d97706; font-weight: bold; text-decoration: underline;">Click here to join the WhatsApp Group</a>
                   </li>
                   <li>
-                    <strong>Access Your Dashboard:</strong> Go to <a href="https://shivamnamdev.com/learning" style="color: #d97706; font-weight: bold;">shivamnamdev.com/learning</a> to start!
+                    <strong>Access Your Dashboard:</strong> Go to <a href="${SITE_URL}/learning" style="color: #d97706; font-weight: bold;">${SITE_HOST}/learning</a> to start!
                   </li>
                 </ol>
 

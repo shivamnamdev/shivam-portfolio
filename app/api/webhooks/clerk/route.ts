@@ -7,6 +7,7 @@ import { savedMail } from '@/lib/catalog/engagement';
 import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
 import { escapeHtml } from '@/lib/escapeHtml';
+import { SITE_URL } from "@/lib/siteUrl";
 
 export async function POST(req: Request) {
   const WEBHOOK_SECRET = process.env.CLERK_WEBHOOK_SECRET;
@@ -93,7 +94,7 @@ export async function POST(req: Request) {
                 <p style="font-size: 16px; line-height: 1.6; margin-bottom: 30px;">
                   You can browse the available courses, and whenever you enroll, your Learning Dashboard will instantly unlock with your videos, interactive practice labs, and the AI code tutor.
                 </p>
-                <a href="https://shivamnamdev.com/courses" style="display: inline-block; padding: 14px 28px; background-color: #d97706; color: #ffffff; text-decoration: none; font-weight: bold; border-radius: 8px; margin-bottom: 30px;">Browse Courses</a>
+                <a href="${SITE_URL}/courses" style="display: inline-block; padding: 14px 28px; background-color: #d97706; color: #ffffff; text-decoration: none; font-weight: bold; border-radius: 8px; margin-bottom: 30px;">Browse Courses</a>
                 <p style="font-size: 16px; color: #44403c;">Let's write some code!</p>
                 <p style="font-size: 16px; color: #44403c; margin-top: 30px;">Best regards,<br/><strong style="color: #1c1917; font-size: 18px;">Shivam Namdev</strong></p>
               </div>

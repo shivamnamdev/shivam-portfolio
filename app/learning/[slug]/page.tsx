@@ -1,4 +1,5 @@
 'use client';
+import { SITE_URL } from "@/lib/siteUrl";
 import { useState, useEffect, useRef, use } from 'react';
 import { useUser, UserButton } from '@clerk/nextjs';
 import Navbar from '@/components/Navbar';
@@ -58,7 +59,7 @@ export default function CoursePlayerPage(props: { params: Promise<{ slug: string
   const [previewFlag, setPreviewFlag] = useState<string | null | undefined>(undefined);   // undefined until the address has been read
   useEffect(() => { setPreviewFlag(new URLSearchParams(window.location.search).get('preview')); }, []);
   const preview = isDraftPreview(isAdmin, previewFlag);
-  const siteOrigin = typeof window !== 'undefined' ? window.location.origin : 'https://shivamnamdev.com';
+  const siteOrigin = typeof window !== 'undefined' ? window.location.origin : SITE_URL;
   const [hasAccess, setHasAccess] = useState(false);
   const [isVerifying, setIsVerifying] = useState(true);
   

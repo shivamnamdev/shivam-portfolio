@@ -3,6 +3,7 @@ import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import { ShieldAlert } from 'lucide-react';
 import dynamic from 'next/dynamic';
+import { SITE_URL } from "@/lib/siteUrl";
 
 // 🚨 Dynamically import Swagger to prevent SSR issues
 const SwaggerUI = dynamic(() => import('swagger-ui-react'), { ssr: false });
@@ -17,7 +18,7 @@ const swaggerSpec = {
   servers:[
     // 🚨 Placing '/' at the top forces Swagger to use the current website domain automatically!
     { url: '/', description: 'Current Environment (Auto-detect)' },
-    { url: 'https://shivamnamdev.com', description: 'Production Server' },
+    { url: SITE_URL, description: 'Production Server' },
     { url: 'http://localhost:3000', description: 'Local Development Server' }
   ],
   paths: {

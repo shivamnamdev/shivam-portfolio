@@ -4,6 +4,7 @@ import { ClerkProvider } from '@clerk/nextjs';
 import "./globals.css";
 import ScrollProgress from "@/components/ScrollProgress";
 import TimeTracker from "@/components/TimeTracker";
+import { SITE_URL } from "@/lib/siteUrl";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
 const space = Space_Grotesk({ subsets: ["latin"], variable: "--font-space" });
@@ -12,11 +13,11 @@ const mono = JetBrains_Mono({ subsets:["latin"], variable: "--font-mono" });
 export const metadata: Metadata = {
   title: "Shivam Academy | Empowering Tech Mastery",
   description: "Helping IT and Non-IT professionals achieve Tech Mastery. Master Python, DevOps, Linux, Cloud, and Automation through real-world engineering.",
-  metadataBase: new URL('https://shivamnamdev.com'), 
+  metadataBase: new URL(SITE_URL), 
   openGraph: {
     title: "Shivam Academy | Tech Mastery for IT & Non-IT Professionals",
     description: "From beginner to expert. Master Python, DevOps, and Cloud architecture through interactive live cohorts and real-world projects.",
-    url: "https://shivamnamdev.com",
+    url: SITE_URL,
     siteName: "Shivam Namdev",
     images: [{ url: "/og-image.jpg", width: 1200, height: 630, alt: "Tech Mastery by Shivam Namdev" }],
     locale: "en_IN",

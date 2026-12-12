@@ -6,6 +6,8 @@
 import { badRequest } from "./envelope";
 import { escapeHtml } from "../escapeHtml";
 
+import { SITE_URL } from "../siteUrl";
+
 export type TemplateKey = "welcome" | "payment-receipt" | "free-enrolment";
 type Definition = { placeholders: string[]; sample: Record<string, string>; subject: string; body: string };
 
@@ -13,7 +15,7 @@ export const TEMPLATES: Record<TemplateKey, Definition> = {
   welcome: {
     placeholders: ["name", "course"], sample: { name: "Asha", course: "Python for Beginners" },
     subject: "Welcome to {{course}}",
-    body: "Hi {{name}},\n\nWelcome to **{{course}}**. Your seat is confirmed.\n\nOpen your dashboard to start learning: [Go to my courses](https://shivamnamdev.com/dashboard)",
+    body: "Hi {{name}},\n\nWelcome to **{{course}}**. Your seat is confirmed.\n\nOpen your dashboard to start learning: [Go to my courses](" + SITE_URL + "/dashboard)",
   },
   "payment-receipt": {
     placeholders: ["name", "course", "amount", "orderId"], sample: { name: "Asha", course: "Python for Beginners", amount: "₹1,999", orderId: "order_QA123456" },
@@ -23,7 +25,7 @@ export const TEMPLATES: Record<TemplateKey, Definition> = {
   "free-enrolment": {
     placeholders: ["name", "course"], sample: { name: "Asha", course: "Git for Beginners" },
     subject: "You are enrolled in {{course}}",
-    body: "Hi {{name}},\n\nYou are enrolled in **{{course}}**, free of charge.\n\nOpen your dashboard to begin: [Go to my courses](https://shivamnamdev.com/dashboard)",
+    body: "Hi {{name}},\n\nYou are enrolled in **{{course}}**, free of charge.\n\nOpen your dashboard to begin: [Go to my courses](" + SITE_URL + "/dashboard)",
   },
 };
 export const TEMPLATE_KEYS = Object.keys(TEMPLATES) as TemplateKey[];

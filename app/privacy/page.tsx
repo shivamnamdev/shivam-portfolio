@@ -1,5 +1,6 @@
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
+import { SITE_HOST } from "@/lib/siteUrl";
 
 export default function PrivacyPage() {
   return (
@@ -9,7 +10,7 @@ export default function PrivacyPage() {
         <h1 className="text-4xl font-display font-black text-white mb-8">Privacy Policy</h1>
         <div className="prose prose-invert max-w-none text-stone-400 space-y-6">
           <p><strong>Last Updated: {new Date().getFullYear()}</strong></p>
-          <p>This Privacy Policy describes how your personal information is collected, used, and shared when you visit or make a purchase from shivamnamdev.com.</p>
+          <p>This Privacy Policy describes how your personal information is collected, used, and shared when you visit or make a purchase from {SITE_HOST}.</p>
           <h3 className="text-xl font-bold text-white">Personal Information We Collect</h3>
           <p>When you make a purchase or attempt to make a purchase through the Site, we collect certain information from you, including your name, billing address, payment information, email address, and phone number.</p>
           <h3 className="text-xl font-bold text-white">How Do We Use Your Personal Information?</h3>
