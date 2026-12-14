@@ -5,6 +5,7 @@ import {
   gitRuleFormToJson, gitRuleToForm, nextCheckId, type CheckRow,
 } from '@/lib/adminUi/labs';
 import { CODE_CONSTRUCTS, type LabKind } from '@/lib/labs/types';
+import FilesEditor from '@/components/admin/labs/FilesEditor';
 
 // The tests of a challenge, one card per test. Sample tests are shown to learners (input and expected); hidden tests only by name.
 // Git and file rules are a rule picker plus only the fields that rule needs; the row keeps the rule as JSON.
@@ -43,6 +44,23 @@ export default function ChecksTable({ kind, rows, onChange }: { kind: LabKind; r
                   <option value="trim">Ignore spaces at line ends and blank lines at the end</option><option value="exact">Exactly the same</option><option value="ignore-case">Also ignore upper and lower case</option><option value="pattern">Pattern: accept any value in {'{ }'}</option></select></label>
               {r.compare === 'pattern' && <p className="text-xs text-stone-400 sm:col-span-2">Write {'{name}'}, {'{age:int}'}, {'{price:number}'} or {'{any}'} where the learner chooses the value. A name used twice must have the same value. Use {'{{'} and {'}}'} for a real brace.</p>}
             </div>
+          )}
+          {r.kind === 'file' && (
+            <div className="mt-3 grid gap-3 sm:grid-cols-2">
+              <label className={label}>File the program writes<input value={r.path} placeholder="report.txt" onChange={(e) => set(i, { path: e.target.value })} className={`${inputClass} mt-1 font-mono font-normal`} /></label>
+              <label className={label}>Input (what the program reads, one line per input())<textarea rows={2} value={r.stdin} onChange={(e) => set(i, { stdin: e.target.value })} className={`${inputClass} mt-1 font-mono font-normal`} /></label>
+              <label className={label}>Expected text of the file<textarea rows={3} value={r.expected} onChange={(e) => set(i, { expected: e.target.value })} className={`${inputClass} mt-1 font-mono font-normal`} /></label>
+              <label className={label}>How to compare
+                <select value={r.compare} onChange={(e) => set(i, { compare: e.target.value as CheckRow['compare'] })} className={`${inputClass} mt-1 font-normal`}>
+                  <option value="trim">Ignore spaces at line ends and blank lines at the end</option><option value="exact">Exactly the same</option><option value="ignore-case">Also ignore upper and lower case</option><option value="pattern">Pattern: accept any value in {'{ }'}</option></select></label>
+              <p className="text-xs text-stone-400 sm:col-span-2">The program runs once, then the file it left in its working folder is compared. Learners see the expected text of a sample test.</p>
+            </div>
+          )}
+          {kind === 'python' && (r.kind === 'stdout' || r.kind === 'call' || r.kind === 'file') && (
+            <details className="mt-3" open={r.files.length > 0}>
+              <summary className="cursor-pointer text-xs font-semibold text-stone-400">Files for this test only ({r.files.length}): a file with the same name replaces the lab's file</summary>
+              <div className="mt-2"><FilesEditor label={`Files for test ${i + 1}`} rows={r.files} onChange={(files) => set(i, { files })} /></div>
+            </details>
           )}
           {r.kind === 'call' && (
             <div className="mt-3 grid gap-3 sm:grid-cols-3">

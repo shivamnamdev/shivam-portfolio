@@ -8,7 +8,8 @@ import LearnerPreview from '@/components/admin/labs/LearnerPreview';
 import RepoBuilder from '@/components/admin/labs/RepoBuilder';
 import TreeBuilder from '@/components/admin/labs/TreeBuilder';
 import { ConfirmDialog, ErrorNote, PageHeader, Spinner, StatusBadge, buttonClass, ghostButtonClass, inputClass } from '@/components/admin/ui';
-import { DIFFICULTY_LABEL, EMPTY_FOLDER_REPO, KIND_LABEL, NEW_LINUX_START, NEW_PROJECT_REPO, parseLinuxStart, parseRepoJson, challengeChanges, challengeProblems, challengeToForm, challengeTrackNote, formToBody, publishCheckText, fillExpected, fillRunChecks, fillSummary, type ChallengeForm, type ChallengeView, type TrackView, type VerifyView } from '@/lib/adminUi/labs';
+import FilesEditor from '@/components/admin/labs/FilesEditor';
+import { rowsToFiles, DIFFICULTY_LABEL, EMPTY_FOLDER_REPO, KIND_LABEL, NEW_LINUX_START, NEW_PROJECT_REPO, parseLinuxStart, parseRepoJson, challengeChanges, challengeProblems, challengeToForm, challengeTrackNote, formToBody, publishCheckText, fillExpected, fillRunChecks, fillSummary, type ChallengeForm, type ChallengeView, type TrackView, type VerifyView } from '@/lib/adminUi/labs';
 import { ifMatchHeader, type Failure } from '@/lib/adminUi/client';
 import { runSamples } from '@/lib/labs/browserRun';
 import type { Difficulty } from '@/lib/labs/types';
@@ -88,7 +89,7 @@ export default function ChallengeEditorPage() {
     if (!form.solutionCode.trim()) { setFillNote('Write the solution code first.'); return; }
     setFilling(true); setFillNote(null); setNote(null);
     const checks = fillRunChecks(form.checks);
-    const r = checks.length ? await runSamples(form.solutionCode, checks) : { status: 'ok' as const, results: [] };
+    const r = checks.length ? await runSamples(form.solutionCode, checks, rowsToFiles(form.starterFiles)) : { status: 'ok' as const, results: [] };
     setFilling(false);
     if (r.status !== 'ok') { setFillNote(r.status === 'timeout' ? 'Your solution took too long, so nothing was changed.' : `${r.message}. Nothing was changed.`); return; }
     const done = fillExpected(form.checks, r.results);
@@ -143,6 +144,11 @@ export default function ChallengeEditorPage() {
             {c.kind === 'python' ? (<>
               <label className={label}>Starter code<textarea rows={6} value={form.starterCode} onChange={(e) => set({ starterCode: e.target.value })} className={`${inputClass} mt-1 font-mono font-normal`} spellCheck={false} /></label>
               <label className={label}>Example input for the Run box (optional)<textarea rows={2} value={form.stdinSample} onChange={(e) => set({ stdinSample: e.target.value })} className={`${inputClass} mt-1 font-mono font-normal`} /></label>
+              <div>
+                <h3 className="text-xs font-semibold text-stone-400">Starting files (optional)</h3>
+                <p className="mb-2 text-xs text-stone-500">Shown to learners beside main.py, read only. Every Run and every test begins with them in the working folder, so the program can open("data.txt"). Do not put the answer in a file.</p>
+                <FilesEditor label="Starting files" rows={form.starterFiles} onChange={(starterFiles) => set({ starterFiles })} />
+              </div>
             </>) : (<>
               {c.kind === 'git' ? (<>
                 {/* keyed on the saved JSON, so a new starting repository restarts the solution recorder below from it */}

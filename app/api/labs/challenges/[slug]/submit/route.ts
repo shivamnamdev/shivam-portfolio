@@ -12,6 +12,7 @@ import { parseSubmit, submitLimits, submittedText } from "@/lib/labs/learner";
 import { gradeCommandLab } from "@/lib/labs/gradeCommands";
 import { learnerResult } from "@/lib/labs/learnerView";
 import { runPythonChecks } from "@/lib/labs/runPython";
+import { starterFiles } from "@/lib/labs/files";
 import { scoreChecks } from "@/lib/labs/evaluate";
 import { loadLiveChallenge, loadSolutionAccess, saveLabAttempt } from "@/lib/labs/learnerStore";
 import type { CheckResult, PythonCheck } from "@/lib/labs/types";
@@ -50,7 +51,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ slug: s
         // the learner's commands are replayed on the starting state in the same simulator the browser used; the browser's state is never trusted
         graded = gradeCommandLab(live.kind, live.body.starter, live.body.checks, answer.commands as string[]);
       } else {
-        const run = await runPythonChecks(answer.code as string, live.body.checks as PythonCheck[]);
+        const run = await runPythonChecks(answer.code as string, live.body.checks as PythonCheck[], starterFiles(live.body.starter));
         if (run.status === "timeout") return fail(408, "Your program ran for too long (the limit is 20 seconds)");
         if (run.status === "error") return fail(422, "Your program could not be graded. Check that it is valid Python");
         graded = run.results;

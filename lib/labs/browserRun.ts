@@ -4,7 +4,7 @@
 // own, one pass at a time, for ./interactiveRun.ts. The worker is ended after the time limit.
 import { buildPythonGrader, parsePythonReport } from "./pythonGrader";
 import type { ProgramRun } from "./interactiveRun";
-import type { CheckResult, PythonCheck } from "./types";
+import type { CheckResult, FileMap, PythonCheck } from "./types";
 
 export const RUN_TIME_LIMIT_MS = 20_000;
 const FIRST_LOAD_EXTRA_MS = 40_000;   // the first Run also downloads Python (about 10 MB)
@@ -40,9 +40,9 @@ function job<R>(payload: Record<string, unknown>, read: (m: Record<string, unkno
   });
 }
 
-export function runSamples(code: string, samples: PythonCheck[]): Promise<BrowserRun> {
+export function runSamples(code: string, samples: PythonCheck[], files?: FileMap): Promise<BrowserRun> {
   const nonce = crypto.randomUUID();
-  const grader = buildPythonGrader(samples, nonce);
+  const grader = buildPythonGrader(samples, nonce, files);
   return job<BrowserRun>({ code, grader }, (m) => {
     const results = parsePythonReport(String(m.report ?? ""), nonce);
     if (!results) return { status: "error", message: "Your program stopped the test run. Check it for errors" };
@@ -51,8 +51,8 @@ export function runSamples(code: string, samples: PythonCheck[]): Promise<Browse
 }
 
 // One pass of the program with the answers so far (the worker answers input() from them, in order, and says when one more is needed).
-export function runProgram(code: string, answers: string[]): Promise<ProgramRun> {
-  return job<ProgramRun>({ mode: "run", code, answers }, (m) => ({
+export function runProgram(code: string, answers: string[], files?: FileMap): Promise<ProgramRun> {
+  return job<ProgramRun>({ mode: "run", code, answers, files: files ?? {} }, (m) => ({
     status: "ok", output: String(m.output ?? ""), need: typeof m.need === "string" ? m.need : null, error: typeof m.programError === "string" ? m.programError : null,
   })) as Promise<ProgramRun>;
 }

@@ -8,6 +8,7 @@ import {
   CODE_CONSTRUCTS, DIFFICULTIES, LAB_KINDS, LIMITS, type ChallengeBody, type Check as LabCheck, type FsNode, type GitRepoState, type LabKind, type LinuxStarter, type Track,
 } from "./types";
 import { lookup } from "./evaluate";
+import { fileNameProblem, filesProblem } from "./files";
 
 const ok = <T,>(value: T) => ({ ok: true as const, value });
 const no = (message: string) => ({ ok: false as const, message });
@@ -39,6 +40,8 @@ const tagged = (key: string, variants: Record<string, Shape>): Check<unknown> =>
 // ---- paths and rules ----
 const pathText: Check<string> = str({ max: 300, pattern: /^[^\u0000-\u001f\u007f]+$/ });
 const fileText = text(LIMITS.fileText);
+const fileMap: Check<Record<string, string>> = (v) => { const p = filesProblem(v); return p ? no(p) : ok(v as Record<string, string>); };
+const fileName: Check<string> = (v) => { if (typeof v !== "string") return no("must be text"); const p = fileNameProblem(v); return p ? no(p) : ok(v); };
 const modeText: Check<string> = str({ max: 4, pattern: /^[0-7]{3,4}$/ });
 const branchName: Check<string> = str({ max: 100, pattern: /^[A-Za-z0-9][A-Za-z0-9._/-]*$/ });
 const minMax = { min: optional(int({ min: 0, max: 1000 })), max: optional(int({ min: 0, max: 1000 })) };
@@ -136,10 +139,11 @@ export const codeRule: Check<unknown> = tagged("type", {
 
 // ---- checks ----
 const checkBase = { id, name: oneLine(80), visibility: oneOf("sample", "hidden") };
-const CHECK_KINDS: Record<LabKind, string[]> = { python: ["stdout", "call", "code"], git: ["git-state", "used-command"], linux: ["fs-state", "used-command"] };
+const CHECK_KINDS: Record<LabKind, string[]> = { python: ["stdout", "call", "file", "code"], git: ["git-state", "used-command"], linux: ["fs-state", "used-command"] };
 const labCheck: Check<LabCheck> = tagged("kind", {
-  stdout: { ...checkBase, stdin: optional(text(LIMITS.stdin)), expected: text(LIMITS.expected), compare: oneOf("exact", "trim", "ignore-case", "pattern") },
-  call: { ...checkBase, setup: optional(text(LIMITS.code)), call: text(LIMITS.call, 1), expected: text(LIMITS.expected) },
+  stdout: { ...checkBase, stdin: optional(text(LIMITS.stdin)), expected: text(LIMITS.expected), compare: oneOf("exact", "trim", "ignore-case", "pattern"), files: optional(fileMap) },
+  file: { ...checkBase, stdin: optional(text(LIMITS.stdin)), path: fileName, expected: text(LIMITS.expected), compare: oneOf("exact", "trim", "ignore-case", "pattern"), files: optional(fileMap) },
+  call: { ...checkBase, setup: optional(text(LIMITS.code)), call: text(LIMITS.call, 1), expected: text(LIMITS.expected), files: optional(fileMap) },
   code: { ...checkBase, rule: codeRule },
   "git-state": { ...checkBase, rule: gitRule },
   "fs-state": { ...checkBase, rule: fsRule },
@@ -150,7 +154,7 @@ const commands = arrayOf(oneLine(LIMITS.command), { min: 1, max: LIMITS.commands
 
 // The field checks for one kind. `partial` makes every field optional (for updates).
 export function challengeShape(kind: LabKind, partial = false): Shape {
-  const starter: Shape = kind === "python" ? { code: text(LIMITS.code), stdinSample: optional(text(LIMITS.stdin)) }
+  const starter: Shape = kind === "python" ? { code: text(LIMITS.code), stdinSample: optional(text(LIMITS.stdin)), files: optional(fileMap) }
     : kind === "git" ? { repo: gitRepo } : { tree: fsNode(), cwd: pathText };
   const solution: Shape = kind === "python" ? { code: text(LIMITS.code, 1), explanationMd: optional(text(LIMITS.explanation)) }
     : { commands, explanationMd: optional(text(LIMITS.explanation)) };
@@ -179,7 +183,7 @@ export function challengeProblems(kind: LabKind, b: Partial<ChallengeBody>): Fie
       if (!CHECK_KINDS[kind].includes(c.kind)) { f.checks = `a ${kind} challenge cannot use a "${c.kind}" check (allowed: ${CHECK_KINDS[kind].join(", ")})`; break; }
     }
     for (const c of b.checks) {
-      if (f.checks || c.kind !== "stdout" || c.compare !== "pattern") continue;
+      if (f.checks || (c.kind !== "stdout" && c.kind !== "file") || c.compare !== "pattern") continue;
       const p = parsePattern(c.expected);
       if (!p.ok) f.checks = `test "${c.name}": ${p.message}`;
     }

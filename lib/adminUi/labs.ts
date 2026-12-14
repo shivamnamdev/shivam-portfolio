@@ -3,7 +3,8 @@
 // challenge. The server decides every rule (lib/labs/schema.ts); unit tests run the same inputs through the server validators (drift guards).
 // The server modules import next/server, so the rules are mirrored here, not imported. lib/labs/types and learnerView are pure and shared.
 import { isSlug, sameJson } from "./forms";
-import type { CheckResult, PythonCheck, CompareMode, ChallengeBody, Check, CodeRule, Difficulty, FsNode, FsRule, GitRepoState, GitRule, LabKind, LinuxStarter } from "../labs/types";
+import { fileNameProblem, filesProblem } from "../labs/files";
+import type { CheckResult, FileMap, PythonCheck, CompareMode, ChallengeBody, Check, CodeRule, Difficulty, FsNode, FsRule, GitRepoState, GitRule, LabKind, LinuxStarter } from "../labs/types";
 import { lookup } from "../labs/evaluate";
 import { MAX_ACTUAL } from "../labs/pythonGrader";
 import type { PublishCheck } from "../adminApi/labs";
@@ -11,9 +12,9 @@ import type { PublishCheck } from "../adminApi/labs";
 export const KIND_LABEL: Record<LabKind, string> = { python: "Python", git: "Git", linux: "Linux" };
 export const DIFFICULTY_LABEL: Record<Difficulty, string> = { easy: "Easy", medium: "Medium", hard: "Hard" };
 export const CHECK_KIND_LABEL: Record<Check["kind"], string> = {
-  stdout: "Output matches", call: "Function returns", code: "Rule about the code", "git-state": "Repository state", "fs-state": "File state", "used-command": "Command used",
+  stdout: "Output matches", call: "Function returns", file: "File written", code: "Rule about the code", "git-state": "Repository state", "fs-state": "File state", "used-command": "Command used",
 };
-export const CHECK_KINDS_FOR: Record<LabKind, Check["kind"][]> = { python: ["stdout", "call", "code"], git: ["git-state", "used-command"], linux: ["fs-state", "used-command"] };
+export const CHECK_KINDS_FOR: Record<LabKind, Check["kind"][]> = { python: ["stdout", "call", "file", "code"], git: ["git-state", "used-command"], linux: ["fs-state", "used-command"] };
 
 // ---- views the API returns ----
 export type TrackView = { slug: string; status: string; version: number; title: string; kind: LabKind; courseSlug?: string; description?: string; order?: number; updatedAt: string };
@@ -52,13 +53,16 @@ export type CheckRow = {
   id: string; name: string; visibility: "sample" | "hidden"; kind: Check["kind"];
   stdin: string; expected: string; compare: CompareMode;   // stdout
   setup: string; call: string;                                                 // call (+ expected)
+  path: string;                                                                // file: the file the program writes (+ stdin, expected, compare)
+  files: FileRow[];                                                            // stdout, call, file: files for this test only (replace the lab's of the same name)
   ruleJson: string;                                                            // git-state, fs-state
   command: string; mustUse: boolean;                                           // used-command
 };
+export type FileRow = { name: string; text: string };
 export type ChallengeForm = {
   title: string; difficulty: Difficulty; tags: string; points: string; order: string; open: boolean;
   statementMd: string; constraintsMd: string; timeLimitMs: string;
-  starterCode: string; stdinSample: string;                                     // python
+  starterCode: string; stdinSample: string; starterFiles: FileRow[];            // python
   starterJson: string; cwd: string;                                             // git (repo JSON), linux (tree JSON + cwd)
   solutionCode: string; solutionCommands: string; explanationMd: string;       // python code, or one command per line
   hints: string[]; checks: CheckRow[];
@@ -66,7 +70,7 @@ export type ChallengeForm = {
 
 export const emptyCheckRow = (kind: Check["kind"], id: string, visibility: "sample" | "hidden" = "sample"): CheckRow => ({
   id, name: visibility === "sample" ? `Sample ${id.replace(/\D/g, "") || 1}` : `Test ${id.replace(/\D/g, "") || 1}`, visibility, kind,
-  stdin: "", expected: "", compare: "trim", setup: "", call: "", ruleJson: "", command: "", mustUse: true,
+  stdin: "", expected: "", compare: "trim", setup: "", call: "", path: "", files: [], ruleJson: "", command: "", mustUse: true,
 });
 // The next free id, t1, t2, ... (ids must be unique inside a challenge).
 export function nextCheckId(rows: Pick<CheckRow, "id">[]): string {
@@ -74,11 +78,29 @@ export function nextCheckId(rows: Pick<CheckRow, "id">[]): string {
   for (let i = 1; ; i++) if (!used.has(`t${i}`)) return `t${i}`;
 }
 
+export const filesToRows = (f: FileMap | undefined): FileRow[] => Object.entries(f ?? {}).map(([name, text]) => ({ name, text }));
+// Rows to the stored map. A row with no name and no text is an empty line of the editor and is left out.
+export function rowsToFiles(rows: FileRow[]): FileMap {
+  const out: FileMap = {};
+  for (const r of rows) if (r.name.trim() || r.text) out[r.name.trim()] = r.text;
+  return out;
+}
+const withFiles = (rows: FileRow[]) => { const f = rowsToFiles(rows); return Object.keys(f).length ? { files: f } : {}; };
+// Problems with a list of file rows; an empty list means they look fine.
+export function fileRowProblems(rows: FileRow[], where: string): string[] {
+  const used = rows.filter((r) => r.name.trim() || r.text);
+  const names = used.map((r) => r.name.trim());
+  if (new Set(names).size !== names.length) return [`${where}: two files have the same name`];
+  const p = filesProblem(rowsToFiles(rows));
+  return p ? [`${where}: ${p}`] : [];
+}
+
 function checkToRow(c: Check): CheckRow {
   const row = emptyCheckRow(c.kind, c.id, c.visibility);
   row.name = c.name;
-  if (c.kind === "stdout") Object.assign(row, { stdin: c.stdin ?? "", expected: c.expected, compare: c.compare });
-  if (c.kind === "call") Object.assign(row, { setup: c.setup ?? "", call: c.call, expected: c.expected });
+  if (c.kind === "stdout") Object.assign(row, { stdin: c.stdin ?? "", expected: c.expected, compare: c.compare, files: filesToRows(c.files) });
+  if (c.kind === "call") Object.assign(row, { setup: c.setup ?? "", call: c.call, expected: c.expected, files: filesToRows(c.files) });
+  if (c.kind === "file") Object.assign(row, { stdin: c.stdin ?? "", path: c.path, expected: c.expected, compare: c.compare, files: filesToRows(c.files) });
   if (c.kind === "code" || c.kind === "git-state" || c.kind === "fs-state") row.ruleJson = JSON.stringify(c.rule, null, 2);
   if (c.kind === "used-command") Object.assign(row, { command: c.command, mustUse: c.mustUse });
   return row;
@@ -90,7 +112,7 @@ export function challengeToForm(b: ChallengeBody, kind: LabKind): ChallengeForm 
   return {
     title: b.title, difficulty: b.difficulty, tags: b.tags.join(", "), points: String(b.points), order: String(b.order), open: b.open,
     statementMd: b.statementMd, constraintsMd: b.constraintsMd ?? "", timeLimitMs: b.timeLimitMs ? String(b.timeLimitMs) : "",
-    starterCode: kind === "python" ? String(s.code ?? "") : "", stdinSample: kind === "python" ? String(s.stdinSample ?? "") : "",
+    starterCode: kind === "python" ? String(s.code ?? "") : "", stdinSample: kind === "python" ? String(s.stdinSample ?? "") : "", starterFiles: kind === "python" ? filesToRows(s.files as FileMap | undefined) : [],
     starterJson: kind === "git" ? JSON.stringify(s.repo, null, 2) : kind === "linux" ? JSON.stringify(s.tree, null, 2) : "", cwd: kind === "linux" ? String(s.cwd ?? "/") : "",
     solutionCode: kind === "python" ? String(sol.code ?? "") : "", solutionCommands: kind === "python" ? "" : ((sol.commands as string[]) ?? []).join("\n"),
     explanationMd: String(sol.explanationMd ?? ""), hints: [...b.hints], checks: b.checks.map(checkToRow),
@@ -104,8 +126,9 @@ const parseJson = (text: string, what: string): { ok: true; value: unknown } | {
 function rowToCheck(r: CheckRow): { ok: true; value: Check } | { ok: false; message: string } {
   const base = { id: r.id.trim(), name: r.name.trim(), visibility: r.visibility };
   switch (r.kind) {
-    case "stdout": return { ok: true, value: { ...base, kind: "stdout", ...(r.stdin ? { stdin: r.stdin } : {}), expected: r.expected, compare: r.compare } };
-    case "call": return { ok: true, value: { ...base, kind: "call", ...(r.setup.trim() ? { setup: r.setup } : {}), call: r.call.trim(), expected: r.expected } };
+    case "stdout": return { ok: true, value: { ...base, kind: "stdout", ...(r.stdin ? { stdin: r.stdin } : {}), expected: r.expected, compare: r.compare, ...withFiles(r.files) } };
+    case "file": return { ok: true, value: { ...base, kind: "file", ...(r.stdin ? { stdin: r.stdin } : {}), path: r.path.trim(), expected: r.expected, compare: r.compare, ...withFiles(r.files) } };
+    case "call": return { ok: true, value: { ...base, kind: "call", ...(r.setup.trim() ? { setup: r.setup } : {}), call: r.call.trim(), expected: r.expected, ...withFiles(r.files) } };
     case "code": case "git-state": case "fs-state": {
       // a new test shows the default rule of its kind
       const text = r.ruleJson.trim() ? r.ruleJson : r.kind === "code" ? codeRuleFormToJson(codeRuleToForm("")) : r.kind === "git-state" ? gitRuleFormToJson(gitRuleToForm("")) : fsRuleFormToJson(fsRuleToForm(""));
@@ -121,7 +144,7 @@ export function formToBody(f: ChallengeForm, kind: LabKind): { ok: true; body: C
   const checks: Check[] = [];
   for (const r of f.checks) { const c = rowToCheck(r); if (!c.ok) return c; checks.push(c.value); }
   let starter: ChallengeBody["starter"];
-  if (kind === "python") starter = { code: f.starterCode, ...(f.stdinSample ? { stdinSample: f.stdinSample } : {}) };
+  if (kind === "python") starter = { code: f.starterCode, ...(f.stdinSample ? { stdinSample: f.stdinSample } : {}), ...withFiles(f.starterFiles) };
   else {
     const j = parseJson(f.starterJson, kind === "git" ? "The starting repository" : "The starting file tree");
     if (!j.ok) return j;
@@ -164,6 +187,11 @@ export function challengeProblems(f: ChallengeForm, kind: LabKind): string[] {
   if (new Set(ids).size !== ids.length) out.push("Two tests have the same id");
   if (f.checks.some((c) => !c.name.trim())) out.push("Every test needs a name");
   if (f.checks.some((c) => !CHECK_KINDS_FOR[kind].includes(c.kind))) out.push(`A ${KIND_LABEL[kind]} challenge can only use: ${CHECK_KINDS_FOR[kind].map((k) => CHECK_KIND_LABEL[k]).join(", ")}`);
+  if (kind === "python") {
+    out.push(...fileRowProblems(f.starterFiles, "Files"));
+    for (const c of f.checks) out.push(...fileRowProblems(c.files, `Test "${c.name || c.id}" files`));
+    if (f.checks.some((c) => c.kind === "file" && fileNameProblem(c.path.trim()))) out.push("A \"File written\" test needs the name of the file the program writes, for example report.txt");
+  }
   if (f.checks.some((c) => c.kind === "call" && !c.call.trim())) out.push("A \"Function returns\" test needs the call, for example add(2, 3)");
   if (f.checks.some((c) => c.kind === "used-command" && !/^[A-Za-z0-9._-]{1,40}$/.test(c.command.trim()))) out.push("A \"Command used\" test needs one command word, for example grep");
   return out;
@@ -463,7 +491,7 @@ export function codeRuleFormToJson(f: CodeRuleForm): string {
 // Runs only the tests that have an expected value to copy. A pattern is written by hand, so it is never run or replaced.
 export function fillRunChecks(rows: CheckRow[]): PythonCheck[] {
   return rows.flatMap((r) => {
-    if (!(r.kind === "call" || (r.kind === "stdout" && r.compare !== "pattern"))) return [];
+    if (!(r.kind === "call" || ((r.kind === "stdout" || r.kind === "file") && r.compare !== "pattern"))) return [];
     const c = rowToCheck(r);
     return c.ok ? [c.value as PythonCheck] : [];
   });
@@ -473,15 +501,16 @@ export type FillResult = { rows: CheckRow[]; changed: string[]; same: string[]; 
 export function fillExpected(rows: CheckRow[], results: CheckResult[]): FillResult {
   const out: FillResult = { rows: [], changed: [], same: [], skipped: [] };
   out.rows = rows.map((r, i) => {
-    if (r.kind !== "call" && r.kind !== "stdout") return r;
+    if (r.kind !== "call" && r.kind !== "stdout" && r.kind !== "file") return r;
     const name = r.name.trim() || `Test ${i + 1}`;
     const skip = (reason: string) => { out.skipped.push({ name, reason }); return r; };
-    if (r.kind === "stdout" && r.compare === "pattern") return skip("it uses a pattern, which you write by hand");
+    if ((r.kind === "stdout" || r.kind === "file") && r.compare === "pattern") return skip("it uses a pattern, which you write by hand");
     const got = results.find((x) => x.id === r.id.trim());
     if (!got || got.actual === undefined) return skip("it did not run");
+    if (got.error && r.kind === "file") return skip(`your solution did not write ${r.path.trim() || "the file"}, or stopped with an error`);
     if (got.error) return skip(`your solution stopped with ${got.actual.slice(got.actual.lastIndexOf("[") + 1).replace(/\]$/, "")}`);
     if (got.actual.length >= MAX_ACTUAL) return skip("the output is too long to copy");
-    const expected = r.kind === "stdout" && r.compare !== "exact" ? got.actual.replace(/\s+$/, "") : got.actual;
+    const expected = r.kind !== "call" && r.compare !== "exact" ? got.actual.replace(/\s+$/, "") : got.actual;
     if (expected === r.expected) { out.same.push(name); return r; }
     out.changed.push(name);
     return { ...r, expected };
