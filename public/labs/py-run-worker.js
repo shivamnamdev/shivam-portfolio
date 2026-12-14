@@ -26,6 +26,16 @@ def _input(prompt=""):
         return value
     _state["need"] = prompt
     raise _NeedInput()
+def _clean():
+    # every pass and every test starts with an empty working folder, so files of an earlier pass are not seen again
+    import os, shutil
+    if not os.getcwd().startswith("/home"): return
+    for n in os.listdir("."):
+        try:
+            if os.path.isdir(n) and not os.path.islink(n): shutil.rmtree(n)
+            else: os.remove(n)
+        except OSError: pass
+_clean()
 builtins.input = _input
 sys.stdout = _out
 sys.stderr = _out
