@@ -81,7 +81,7 @@ type Challenge = {
   status: Status; version: number; updatedAt: string; updatedBy: string;
 };
 
-type PythonStarter = { code: string; stdinSample?: string };
+type PythonStarter = { code: string; stdinSample?: string; files?: Record<string, string> };   // files: SCP-152, docs/architecture/labs-multi-file.md
 type GitStarter    = { repo: GitRepoState };            // commits, branches, files, HEAD
 type LinuxStarter  = { tree: FsNode; cwd: string; user?: string };
 

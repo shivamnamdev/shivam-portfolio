@@ -3,6 +3,7 @@
 import { NextRequest } from "next/server";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { runPythonChecks } from "@/lib/labs/runPython";
+import { starterFiles } from "@/lib/labs/files";
 import { assertChallenge } from "@/lib/labs/schema";
 import { scoreResults } from "@/lib/labs/evaluate";
 import type { ChallengeBody, CommandSolution, PythonCheck, PythonSolution } from "@/lib/labs/types";
@@ -50,7 +51,7 @@ export async function verifyDoc(doc: ChallengeDoc): Promise<VerifyResult> {
     return { results, passed: s.passed, total: s.total, allPassed: s.allPassed };
   }
   if (doc.kind !== "python") throw unprocessable(`Verifying ${doc.kind} challenges needs the ${doc.kind} simulator, which is not built yet`);
-  const run = await runPythonChecks((doc.draft.solution as PythonSolution).code, doc.draft.checks as PythonCheck[]);
+  const run = await runPythonChecks((doc.draft.solution as PythonSolution).code, doc.draft.checks as PythonCheck[], starterFiles(doc.draft.starter));
   if (run.status === "timeout") throw unprocessable("The solution took too long to run (the limit is 20 seconds)");
   if (run.status === "error") throw unprocessable("The solution could not be run. Check that it is valid Python");
   const results = doc.draft.checks.map((c) => {

@@ -27,6 +27,7 @@ import type { LearnerChallenge } from '@/lib/labs/learnerView';
 import { accessMessage, type SolutionAccess } from '@/lib/labs/solutionPoints';
 import { repoState } from '@/lib/labs/gitSim';
 import { gradeCommandLab } from '@/lib/labs/gradeCommands';
+import { starterFiles } from '@/lib/labs/files';
 import { PLACEHOLDER, isCommandKind, promptFor, replayCommands, runCommand, startCommandLab, type CommandState } from '@/lib/labs/commandLab';
 import { describeCheck } from '@/lib/labs/describe';
 import type { Check, PythonCheck, PythonStarter } from '@/lib/labs/types';
@@ -61,6 +62,7 @@ export default function LabChallenge({ preview = false }: { preview?: boolean })
   const editorRef = useRef<{ getValue(): string; setValue(v: string): void } | null>(null);
   const codeRef = useRef('');
   const codeShown = useRef(false);
+  const [openFile, setOpenFile] = useState<string | null>(null);        // a starting file shown in place of the editor; null is main.py
   codeRef.current = code;
   const [busy, setBusy] = useState<'run' | 'test' | 'submit' | null>(null);
   const [run, setRun] = useState<ResultRow[] | null>(null);
@@ -146,7 +148,7 @@ export default function LabChallenge({ preview = false }: { preview?: boolean })
     }
     try {
       const { runSamples } = await import('@/lib/labs/browserRun');
-      const r = await runSamples(code, ch.samples as PythonCheck[]);
+      const r = await runSamples(code, ch.samples as PythonCheck[], starterFiles(ch.starter));
       if (r.status === 'timeout') setMessage('Your program ran for too long (20 seconds). Check for an endless loop.');
       else if (r.status === 'error') setMessage(r.message);
       else setRun((ch.samples as PythonCheck[]).map((c, i) => ({ id: c.id, name: c.name, visibility: 'sample', pass: r.results[i].pass, ...(c.kind === 'code' ? { note: r.results[i].actual || undefined } : { expected: c.expected, actual: r.results[i].actual }) })));
@@ -159,7 +161,7 @@ export default function LabChallenge({ preview = false }: { preview?: boolean })
     setBusy('run'); setMessage(null); setRun(null); setProgram({ output: '', error: null, note: null }); setTab('results'); setConsoleOpen(true);
     try {
       const [{ runProgram }, { interactiveRun }] = await Promise.all([import('@/lib/labs/browserRun'), import('@/lib/labs/interactiveRun')]);
-      const r = await interactiveRun((answers) => runProgram(code, answers), (prompt) => window.prompt(prompt || 'Input:'), (output) => setProgram({ output, error: null, note: null }));
+      const r = await interactiveRun((answers) => runProgram(code, answers, starterFiles(ch.starter)), (prompt) => window.prompt(prompt || 'Input:'), (output) => setProgram({ output, error: null, note: null }));
       setProgram(r);
     } finally { setBusy(null); }
   }, [ch, busy, code]);
@@ -247,6 +249,7 @@ export default function LabChallenge({ preview = false }: { preview?: boolean })
   const samples = ch.samples;
   const ruleFailed = !!submit && submit.results.some((r) => !r.pass && samples.some((s) => s.id === r.id && s.kind === 'code'));
   const isCmd = isCommandKind(ch.kind);
+  const extraFiles = !isCmd ? starterFiles(ch.starter) : undefined;     // the lab's starting files, shown read only beside main.py
   const hidden = ch.tests.length - samples.length;
   const phoneTab = (t: Tab, label: string) => (
     <button type="button" role="tab" aria-selected={tab === t} onClick={() => setTab(t)}
@@ -441,10 +444,27 @@ export default function LabChallenge({ preview = false }: { preview?: boolean })
                 )}
               </div>
             ) : (
-              <div className="min-h-[240px] flex-1">
+              <div className="flex min-h-[240px] flex-1 flex-col">
+                {extraFiles && (
+                  <div role="tablist" aria-label="Files" className="flex shrink-0 gap-1 overflow-x-auto border-b border-white/10 p-2 text-xs">
+                    {['main.py', ...Object.keys(extraFiles)].map((n) => {
+                      const on = (n === 'main.py' && !openFile) || n === openFile;
+                      return <button key={n} type="button" role="tab" aria-selected={on} onClick={() => setOpenFile(n === 'main.py' ? null : n)}
+                        className={`shrink-0 rounded px-3 py-1 font-mono font-bold ${on ? 'bg-white/15 text-white' : 'text-stone-400 hover:text-white'}`}>{n}</button>;
+                    })}
+                  </div>
+                )}
+                {extraFiles && openFile && (
+                  <div className="min-h-0 flex-1 overflow-auto p-3">
+                    <p className="mb-2 text-xs text-stone-400">Read only. Your program finds {openFile} in its working folder, so open("{openFile}") works.</p>
+                    <pre aria-label={`File ${openFile}`} className="whitespace-pre-wrap break-words rounded-lg bg-black/60 p-3 font-mono text-sm text-stone-200">{extraFiles[openFile]}</pre>
+                  </div>
+                )}
+                <div className={`min-h-[200px] flex-1 ${extraFiles && openFile ? 'hidden' : ''}`}>
                 <Editor height="100%" defaultLanguage="python" theme="vs-dark" defaultValue={code} onChange={onCode}
                   onMount={(ed) => { editorRef.current = ed; if (ed.getValue() !== codeRef.current) ed.setValue(codeRef.current); }}
                   options={{ minimap: { enabled: false }, fontSize: 14, scrollBeyondLastLine: false, automaticLayout: true, tabSize: 4 }} />
+                </div>
               </div>
             )}
           </section>

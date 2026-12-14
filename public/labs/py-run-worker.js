@@ -26,9 +26,10 @@ def _input(prompt=""):
         return value
     _state["need"] = prompt
     raise _NeedInput()
+import os
 def _clean():
     # every pass and every test starts with an empty working folder, so files of an earlier pass are not seen again
-    import os, shutil
+    import shutil
     if not os.getcwd().startswith("/home"): return
     for n in os.listdir("."):
         try:
@@ -36,6 +37,9 @@ def _clean():
             else: os.remove(n)
         except OSError: pass
 _clean()
+if os.getcwd().startswith("/home"):
+    for _n, _t in json.loads(_run_files).items():
+        with open(_n, "w", encoding="utf-8", newline="") as _f: _f.write(_t)
 builtins.input = _input
 sys.stdout = _out
 sys.stderr = _out
@@ -51,7 +55,7 @@ except BaseException as e:
 `;
 
 self.onmessage = async (e) => {
-  const { id, mode, code, grader, answers } = e.data || {};
+  const { id, mode, code, grader, answers, files } = e.data || {};
   try {
     ready = ready || loadPyodide({ indexURL: PYODIDE });
     const py = await ready;
@@ -59,6 +63,7 @@ self.onmessage = async (e) => {
     if (mode === "run") {
       py.globals.set("_run_code", code);
       py.globals.set("_run_answers", JSON.stringify(Array.isArray(answers) ? answers.map(String) : []));
+      py.globals.set("_run_files", JSON.stringify(files && typeof files === "object" ? files : {}));
       await py.runPythonAsync(RUN_PROGRAM);
       // a program that swallowed the stop (a bare "except:") still counts as waiting for its input
       const need = py.runPython("_state['need']");

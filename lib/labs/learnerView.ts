@@ -29,7 +29,7 @@ export function learnerResult(check: Check, r: { pass: boolean; actual?: string 
   if (check.visibility === "hidden") return { id: check.id, name: check.name, visibility: "hidden" as const, pass: r.pass };
   // a code rule has no output to compare: its message says what is missing
   if (check.kind === "code") return { id: check.id, name: check.name, visibility: "sample" as const, pass: r.pass, ...(r.actual ? { note: r.actual } : {}) };
-  const expected = check.kind === "stdout" || check.kind === "call" ? check.expected : undefined;
+  const expected = check.kind === "stdout" || check.kind === "call" || check.kind === "file" ? check.expected : undefined;
   return { id: check.id, name: check.name, visibility: "sample" as const, pass: r.pass, ...(expected !== undefined ? { expected } : {}), ...(r.actual !== undefined ? { actual: r.actual } : {}) };
 }
 

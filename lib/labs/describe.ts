@@ -72,6 +72,7 @@ export function describeCheck(c: Check): string {
     }
     case "stdout": return `Prints the expected output`;
     case "call": return `${c.call} returns ${c.expected}`;
+    case "file": return `File ${c.path} holds the expected text`;
     case "code": return describeCodeRule(c.rule);
   }
 }

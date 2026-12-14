@@ -1,6 +1,6 @@
-# Labs: files for Python labs (Blueprint, DRAFT)
+# Labs: files for Python labs (Blueprint, APPROVED)
 
-Status: **proposed, awaiting owner approval**. No code is written. Raised 2026-12-14 by the owner's question "does this lab have a mechanism to handle multiple files for file handling?" (answer today: no). Jira: to be created when approved (Story under SCP-2).
+Status: **approved 2026-12-14 by the owner**: slices F1 and F2, starting files visible to learners, per-check files included. F3 stays deferred. Raised the same day by the owner's question "does this lab have a mechanism to handle multiple files for file handling?" (answer then: no). Jira: SCP-152. Decision 4 (which labs get files first) is still open: no production content is changed by this work.
 
 ## 1. Today (read from the code, 2026-12-14)
 - A Python lab is one file: `PythonStarter = { code, stdinSample? }` (`lib/labs/types.ts`). The editor shows `main.py` only; Run, Test samples and Submit execute that one string.
@@ -69,13 +69,23 @@ export type PythonCheck = StdoutCheck | CallCheck | CodeCheck | FileCheck;
 - Learner-editable extra files and `import` of them (slice F3, needs its own Blueprint section on the submission format: `submitted` would hold several files, `lab_attempts` limit 65,536 characters stays, and "my submissions" would show tabs).
 - Git and Linux labs: they already have their own file trees (`GitRepoState.files`, `LinuxStarter.tree`).
 
-## 9. Decisions for the owner
+## 9. Decisions (owner, 2026-12-14)
+Answered 1 to 3 as recommended: F1 and F2 now, F3 later; seeded files visible; per-check `files` in F1. Decision 4 (the first labs to use it) is open and needs the owner's OK for any production change.
+
+Original questions:
 1. **Slices:** F1 and F2 now, F3 later? (recommended) Or F1 only first?
 2. **Seeded files visible to the learner?** Recommended yes (they must know the file exists and what it holds). A "hidden file" option can be added later for hidden tests only; per-check `files` already covers hidden data.
 3. **Per-check `files`** (different data in hidden tests): include in F1 (recommended) or later?
 4. **First labs to use it:** which of the 18 file-handling labs (or new ones) should get seeded files, so the feature is proven on real content before being offered more widely? Content changes on production only with your explicit OK.
 
-## 10. Slices of work once approved
+## 10. As built (SCP-152)
+- `lib/labs/files.ts` (names, limits, `starterFiles`, `filesForCheck`), `FileMap` and `FileCheck` in `lib/labs/types.ts`, validators in `lib/labs/schema.ts`.
+- `_seed(files)` after `_clean()` in the grader (`lib/labs/pythonGrader.ts`, `buildPythonGrader(checks, nonce, files)`) and in the Run worker (`public/labs/py-run-worker.js`, message field `files`). Callers pass the lab's starter files: submit route, admin verify, browser Test samples and Run, admin "fill expected".
+- A `file` check whose file is missing fails and is flagged as an error (`actual` says `[name was not created]`), so "fill expected from my solution" does not copy that text. Open file handles of the program are flushed before the file is read.
+- Learner: a Files strip above the editor (`aria-label="Files"`), the file shown read only in place of the editor. Admin: `components/admin/labs/FilesEditor.tsx`, a "Files for this test only" box on output, function and file tests, and a "File written" test form.
+- Tests: LABFILES-UNIT-010..018, LABFILES-UI-001..004, ADMUI-LAB-FILES-001..002. The solutions of all 258 published labs still pass every check, and give the same results as before SCP-151.
+
+## 11. Slices of work (original plan)
 1. Types, schema, limits, `_seed` in worker and grader, unit tests (F1 engine).
 2. Learner Files strip and admin Files section, UI tests, screenshots for your review.
 3. `file` check kind in grader, admin test form, learner result display, tests.

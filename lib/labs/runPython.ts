@@ -3,13 +3,13 @@
 import { randomUUID } from "node:crypto";
 import { runExam } from "../runExam";
 import { buildPythonGrader, parsePythonReport } from "./pythonGrader";
-import type { CheckResult, PythonCheck } from "./types";
+import type { CheckResult, FileMap, PythonCheck } from "./types";
 
 export type PythonRun = { status: "ok"; results: CheckResult[] } | { status: "timeout" } | { status: "error" };
 
-export async function runPythonChecks(code: string, checks: PythonCheck[]): Promise<PythonRun> {
+export async function runPythonChecks(code: string, checks: PythonCheck[], files?: FileMap): Promise<PythonRun> {
   const nonce = randomUUID();
-  const run = await runExam({ code, inputs: [], grader: buildPythonGrader(checks, nonce) });
+  const run = await runExam({ code, inputs: [], grader: buildPythonGrader(checks, nonce, files) });
   if (run.status !== "ok") return { status: run.status };
   const results = parsePythonReport(run.report, nonce);
   if (!results) return { status: "error" };

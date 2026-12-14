@@ -4,7 +4,8 @@
 // The check data is passed as base64 JSON, never pasted into the script, so an author's text cannot become code in the grader.
 // Open practice is self-graded and gives no certificate: learner code shares Python's module objects with the grader, so a determined learner
 // can tamper with their own result. That is accepted (docs/architecture/open-labs.md section 12); hidden tests never leave the server.
-import type { CheckResult, PythonCheck } from "./types";
+import { filesForCheck } from "./files";
+import type { CheckResult, FileMap, PythonCheck } from "./types";
 import { fromBase64, toBase64 } from "./b64";
 import { codeRuleFailure } from "./describe";
 import { MAX_PATTERN_LINE, parsePattern } from "./outputPattern";
@@ -12,20 +13,23 @@ import { MAX_PATTERN_LINE, parsePattern } from "./outputPattern";
 export const MARKER = "@@LAB:";
 export const MAX_ACTUAL = 2000;   // longer output is cut in the report
 
-export function buildPythonGrader(checks: PythonCheck[], nonce: string): string {
+// `files`: the lab's starting files; a check's own files replace those of the same name (docs/architecture/labs-multi-file.md).
+export function buildPythonGrader(checks: PythonCheck[], nonce: string, files?: FileMap): string {
   // a pattern test carries its regular expression, built here so the grader and lib/labs/outputPattern.ts cannot disagree
   const prepared = checks.map((c) => {
     if (c.kind === "code") return { ...c, message: codeRuleFailure(c.rule) };
-    if (c.kind !== "stdout" || c.compare !== "pattern") return c;
+    if ((c.kind !== "stdout" && c.kind !== "file") || c.compare !== "pattern") return c;
     const p = parsePattern(c.expected);
     return { ...c, regex: p.ok ? p.source : null };
   });
-  const payload = toBase64(JSON.stringify(prepared));
+  const payload = toBase64(JSON.stringify(prepared.map((c) => ("files" in c && c.files ? { ...c, files: filesForCheck(files, c.files) } : c))));
+  const starterPayload = toBase64(JSON.stringify(files ?? {}));
   if (!/^[A-Za-z0-9-]{8,64}$/.test(nonce)) throw new Error("nonce must be 8 to 64 letters, digits or dashes");
   return `
 import base64, json, io, builtins, contextlib, sys, re, ast
 _NONCE = "${nonce}"
 _checks = json.loads(base64.b64decode("${payload}").decode("utf-8"))
+_starter_files = json.loads(base64.b64decode("${starterPayload}").decode("utf-8"))
 
 def _same(actual, expected, mode):
     def lf(s): return s.replace("\\r\\n", "\\n").replace("\\r", "\\n")
@@ -91,8 +95,15 @@ def _clean():
             else: os.remove(n)
         except OSError: pass
 
-def _run(stdin_text):
+def _seed(files):
+    import os
+    if not os.getcwd().startswith("/home"): return
+    for n, t in files.items():
+        with open(n, "w", encoding="utf-8", newline="") as f: f.write(t)
+
+def _run(stdin_text, files):
     _clean()
+    _seed(files)
     lines = iter(stdin_text.split("\\n") if stdin_text else [])
     # the prompt of input() is left out of the output: only what the program prints is judged
     def fake_input(prompt=""):
@@ -122,12 +133,31 @@ for c in _checks:
             passed = _rule_holds(c["rule"])
             actual = "" if passed else c["message"]
         elif c["kind"] == "stdout":
-            out, ns, err = _run(c.get("stdin", ""))
+            out, ns, err = _run(c.get("stdin", ""), c.get("files", _starter_files))
             failed = err is not None
             actual = out if err is None else out + "\\n[" + err + "]"
             passed = err is None and (_matches(out, c.get("regex")) if c.get("compare") == "pattern" else _same(out, c["expected"], c.get("compare", "trim")))
+        elif c["kind"] == "file":
+            out, ns, err = _run(c.get("stdin", ""), c.get("files", _starter_files))
+            if err is not None:
+                failed = True
+                actual = "[" + err + "]"
+            else:
+                for v in list(ns.values()):
+                    try:
+                        if hasattr(v, "flush") and hasattr(v, "closed") and not v.closed: v.flush()
+                    except BaseException: pass
+                try:
+                    with open(c["path"], "r", encoding="utf-8", newline="") as fh: got = fh.read()
+                except FileNotFoundError:
+                    got = None
+                    failed = True
+                    actual = "[" + c["path"] + " was not created]"
+                if got is not None:
+                    actual = got
+                    passed = _matches(got, c.get("regex")) if c.get("compare") == "pattern" else _same(got, c["expected"], c.get("compare", "trim"))
         else:
-            out, ns, err = _run("")
+            out, ns, err = _run("", c.get("files", _starter_files))
             if err is not None:
                 failed = True
                 actual = "[" + err + "]"
