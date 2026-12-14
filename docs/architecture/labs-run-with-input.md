@@ -12,7 +12,7 @@ Owner request, 2026-12-12: in a Python lab, `input()` must ask in a pop-up, as i
 
 ## 2. How (no new package, no SQL)
 - The worker (`public/labs/py-run-worker.js`, Pyodide) cannot stop inside `input()` to wait for a person. So a pass of the program is run with the answers given so far, `input()` returning them in order. The first `input()` without an answer raises a stop (a `BaseException`) and the worker answers `{ output, need: <prompt> }`. The page asks, then runs the program again from the start with one more answer, until it finishes, is cancelled or fails (`lib/labs/interactiveRun.ts`, tested in `tests/unit/labs-interactive-run.spec.ts`).
-- Programs have no outside effects, so the output is the same on every pass. The time limit (20 s) counts per pass, so time spent at a pop-up is not counted.
+- The output is the same on every pass because the working folder is emptied before each pass (SCP-151): a file written before an `input()` is written once, not once per pass, and a second Run starts with no files. The graded runs (Test samples, Submit) also empty it before each check, so one test never sees another test's files. The time limit (20 s) counts per pass, so time spent at a pop-up is not counted.
 - A bare `except:` that swallows the stop does not hide it: the worker still reports `need`.
 - Limits: 100 inputs a run; the output is cut at 20,000 characters.
 - Worker message: `{ id, mode: "run", code, answers: string[] }` -> `{ id, output, need: string | null, programError: string | null }`. The grading message is unchanged.

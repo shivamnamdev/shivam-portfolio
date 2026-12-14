@@ -81,7 +81,18 @@ def _rule_holds(rule):
         return any(isinstance(m, ast.Name) and m.id in variables for n in calls if _callee(n.func) == "print" for a in n.args for m in ast.walk(a))
     return False
 
+def _clean():
+    # every pass and every test starts with an empty working folder, so files of an earlier pass are not seen again
+    import os, shutil
+    if not os.getcwd().startswith("/home"): return
+    for n in os.listdir("."):
+        try:
+            if os.path.isdir(n) and not os.path.islink(n): shutil.rmtree(n)
+            else: os.remove(n)
+        except OSError: pass
+
 def _run(stdin_text):
+    _clean()
     lines = iter(stdin_text.split("\\n") if stdin_text else [])
     # the prompt of input() is left out of the output: only what the program prints is judged
     def fake_input(prompt=""):

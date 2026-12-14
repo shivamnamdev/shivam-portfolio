@@ -96,6 +96,17 @@ test.describe('Lab Run with input @regression', () => {
     await expect(page.getByRole('region', { name: 'Output' })).toHaveCount(0);
   });
 
+  test('[LABRUN-UI-006] a file written before an input() is written once, and a second Run starts with no file left (SCP-151)', async ({ page }) => {
+    test.setTimeout(150_000);
+    await open(page);
+    answerDialogs(page, ['Ann', 'Bo']);
+    await typeCode(page, 'f = open("log.txt", "a")\nf.write("x\\n")\nf.close()\nname = input("Name: ")\nprint(repr(open("log.txt").read()))');
+    await page.getByRole('button', { name: 'Run', exact: true }).click();
+    await expect(output(page).locator('pre')).toHaveText("Name: Ann\n'x\\n'\n", { timeout: 120_000 });
+    await page.getByRole('button', { name: 'Run', exact: true }).click();
+    await expect(output(page).locator('pre')).toHaveText("Name: Bo\n'x\\n'\n", { timeout: 60_000 });
+  });
+
   test('[LABRUN-UI-005] on a phone Run, Test samples and Submit fit, and Run with a pop-up shows its output in the Console tab', async ({ browser }) => {
     test.setTimeout(150_000);
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
