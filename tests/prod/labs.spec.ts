@@ -20,6 +20,10 @@ async function catalog(page: Page): Promise<Track[]> {
   expect(res.status(), 'GET /api/labs/tracks').toBe(200);
   return (await res.json()).data;
 }
+/** Runs fn over items, `size` at a time: the catalog holds hundreds of challenges and one request after another outlasts the test time limit. */
+async function inBatches<T>(items: T[], size: number, fn: (item: T) => Promise<void>) {
+  for (let i = 0; i < items.length; i += size) await Promise.all(items.slice(i, i + size).map(fn));
+}
 async function noSidewaysScroll(page: Page) {
   const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(over, 'the page must not scroll sideways').toBeLessThanOrEqual(1);
@@ -69,12 +73,16 @@ test.describe('PROD Open Labs, signed out (SCP-142)', () => {
       await expect(tab).toHaveAttribute('aria-selected', 'true');
       const box = page.locator(`section#${t.slug}`);
       await expect(box.getByRole('heading', { name: t.title })).toBeVisible({ timeout: 30_000 });
+      // the day tables start collapsed (labs-level-tables.md section 7): open every group so each row can be seen
+      const closed = box.locator('button[aria-expanded="false"]');
+      for (let n = await closed.count(); n > 0; n = await closed.count()) await closed.first().tap();   // each tap removes one from the match
       for (const c of t.challenges) {
-        const row = box.getByRole('link', { name: re(c.title) }).first();
+        // by address, not by title: two labs can share a title
+        const row = box.locator(`a[href="/labs/${t.slug}/${c.slug}"]`);
         await expect(row, `${t.slug}/${c.slug}`).toBeVisible();
-        await expect(row).toHaveAttribute('href', `/labs/${t.slug}/${c.slug}`);
+        await expect(row).toContainText(re(c.title));
       }
-      await expect(box.getByRole('button'), `${t.slug}: no row is a locked button`).toHaveCount(0);
+      await expect(box.locator('button:not([aria-expanded])'), `${t.slug}: no row is a locked button (the day headers are buttons that expand)`).toHaveCount(0);
     }
     await noSidewaysScroll(page);
     await page.screenshot({ path: 'test-results/prod-labs-list-guest.png', fullPage: true });
@@ -85,9 +93,10 @@ test.describe('PROD Open Labs, signed out (SCP-142)', () => {
   });
 
   test('[PRD-LAB-002] the labs API opens every question to a guest but never sends hidden tests, hint text or the solution', async ({ page }) => {
+    test.setTimeout(300_000);
     const tracks = await catalog(page);
     test.skip(tracks.length === 0, 'no labs are published on this site yet');
-    for (const t of tracks) for (const c of t.challenges) {
+    await inBatches(tracks.flatMap((t) => t.challenges), 10, async (c) => {
       const res = await page.request.get(`/api/labs/challenges/${c.slug}`);
       const body = await res.json();
       expect(res.status(), `${c.slug} is open to a guest`).toBe(200);
@@ -101,7 +110,7 @@ test.describe('PROD Open Labs, signed out (SCP-142)', () => {
       for (const h of d.tests.filter((x: any) => x.visibility === 'hidden')) expect(Object.keys(h).sort(), `${c.slug}: a hidden test is a name only`).toEqual(['id', 'name', 'visibility']);
       const sol = await page.request.get(`/api/labs/solution/${c.slug}`);
       expect(sol.status(), `${c.slug}: the solution stays closed for a guest`).toBe(401);
-    }
+    });
   });
 
   test('[PRD-LAB-003] an unknown or unpublished challenge address says so, and the API answers not found', async ({ page }) => {
@@ -265,12 +274,15 @@ test.describe('PROD Open Labs, signed in with the saved session (SCP-142)', () =
   });
 
   test('[PRD-LAB-010] signed in: every challenge says what its Solution tab may do, and the tab shows it without spending anything', async ({ page }) => {
+    test.setTimeout(300_000);
     const writes = watchWrites(page);
     await freshSession(page);
     const tracks = await catalog(page);
     test.skip(tracks.length === 0, 'no labs are published on this site yet');
     const states: string[] = [];
-    for (const t of tracks) for (const c of t.challenges) {
+    const all = tracks.flatMap((t) => t.challenges);
+    const stateOf: Record<string, string> = {};
+    await inBatches(all, 10, async (c) => {
       const res = await page.request.get(`/api/labs/challenges/${c.slug}`);
       expect(res.status(), c.slug).toBe(200);
       const a = (await res.json()).data.solutionAccess;
@@ -278,8 +290,9 @@ test.describe('PROD Open Labs, signed in with the saved session (SCP-142)', () =
       expect(a.state, `${c.slug}: signed in`).not.toBe('signed-out');
       if (a.state === 'buy' || a.state === 'short') expect(a.price, c.slug).toBe(30);
       if (a.state === 'free') expect(a.freeLeft, c.slug).toBeGreaterThanOrEqual(1);
-      states.push(a.state);
-    }
+      stateOf[c.slug] = a.state;
+    });
+    for (const c of all) states.push(stateOf[c.slug]);
     const t = tracks.find((x) => x.challenges.length > 0)!;
     await page.goto(`/labs/${t.slug}/${t.challenges[0].slug}`);
     await expect(page.getByRole('heading', { name: t.challenges[0].title, level: 1 })).toBeVisible({ timeout: 30_000 });
