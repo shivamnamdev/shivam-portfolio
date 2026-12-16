@@ -121,6 +121,7 @@ test.describe('PRD03 Coupons, pricing and CTA state @regression', () => {
   test('[CDP-COUP-009][CDP-PERF-003] coupon feedback renders within 100 ms', async ({ page }) => {
     await ui.couponInput(page).fill('BIRTHDAY20');
     await clickToPaintMs(page, 'Apply');                       // warm-up
+    await expect(page.getByText('Coupon applied successfully!')).toBeVisible();   // its answer may come from the server: let it land first
     await ui.couponInput(page).fill('NOT-A-CODE');
     const ms = await clickToPaintMs(page, 'Apply');
     await expect(page.getByText('Invalid coupon code.')).toBeVisible();

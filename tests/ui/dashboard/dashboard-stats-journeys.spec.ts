@@ -238,6 +238,7 @@ test.describe('PRD06 stats, lobby link, expiry and learner journeys', () => {
     });
 
     test('[DSH-E2E-006] a visitor who opens /learning, signs in and returns lands on the dashboard with the right list', async ({ page }) => {
+      test.setTimeout(90_000);   // a visitor redirect and a full sign-in in one case
       await expectDeniedForVisitor(page, '/learning');
       await openDashboard(page, EMAIL.mavish);
       await expect(page.getByRole('heading', { name: 'Python Live Session (Batch 2)' })).toBeVisible();
