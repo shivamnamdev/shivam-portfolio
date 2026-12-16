@@ -4,6 +4,8 @@ import Razorpay from "razorpay";
 import { auth } from "@clerk/nextjs/server";
 import { applyCoupon, getBasePrice, MIN_CHARGE, toCurrencyCode, toMinorUnits } from "@/lib/pricing";
 import { checkCoupon, getSellable, holdCoupon, settleCoupon } from "@/lib/catalog/commerce";
+import { isEnrolled } from "@/lib/enrollments";
+import { refuseIfEnrolled } from "@/lib/orderGuard";
 
 // Playwright API tests authenticate with x-api-key instead of a Clerk session.
 // The bypass is disabled in production so it can never be used against live payments.
@@ -43,6 +45,9 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ success: false, error: couponResult.error }, { status: couponResult.status });
     }
     if (!base.ok) return NextResponse.json({ success: false, error: base.error }, { status: 400 });
+    // SCP-160: never sell a course twice to the same learner. Checked before the coupon is held, so a refusal holds nothing.
+    const owned = await refuseIfEnrolled(() => isEnrolled(userId, course.slug));
+    if (owned) return NextResponse.json({ success: false, error: owned.error }, { status: owned.status });
     const hold = await holdCoupon(couponResult, userId);   // a one-time code is held for this buyer while they pay
     if (!hold.ok) return NextResponse.json({ success: false, error: hold.error }, { status: hold.status });
     const basePrice = base.amount;
