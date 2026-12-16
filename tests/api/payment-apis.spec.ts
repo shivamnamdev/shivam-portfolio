@@ -3,7 +3,7 @@ import Razorpay from 'razorpay';
 import { QA_FIXTURE_SLUG, activeCourses } from '../../data/courses';
 import { EMAIL } from '../support/personas';
 import { clerkUserId } from '../support/clerk';
-import { adminDb, revokeTestEnrolment } from '../support/db';
+import { adminDb, grantTestEnrolment, revokeTestEnrolment } from '../support/db';
 import { requireFixture, requireSeed } from '../support/guards';
 import { API_UA, hasRazorpayTestKeys, paymentIdFor, razorpaySignature, sessionFor, type Session } from '../support/api';
 
@@ -113,6 +113,15 @@ test.describe('PRD09 create-order and verify-payment @regression', () => {
     test('[PAYA-VAL-009] an amount or price sent by the client is ignored', async () => {
       const { order } = await (await create(s.request, { courseId: SLUG, currency: 'INR', amount: 1, price: 1, finalAmount: 1 })).json();
       expect(order.amount).toBe(1000);
+    });
+  });
+
+  test.describe('create-order: already enrolled', () => {
+    test('[PAYA-VAL-010] a learner who already owns the course gets 409 and no order (SCP-160)', async () => {
+      await grantTestEnrolment(BUYER, SLUG);   // removed by the afterEach of this file
+      const res = await create(s.request, { courseId: SLUG, currency: 'INR' });
+      expect(res.status()).toBe(409);
+      expect(await res.json()).toEqual({ success: false, error: 'You are already enrolled in this course.' });
     });
   });
 

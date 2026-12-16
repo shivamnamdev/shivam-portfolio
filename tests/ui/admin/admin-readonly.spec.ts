@@ -62,6 +62,5 @@ test.describe('PRD08 admin portal: access @regression', () => {
   });
 
   test.fixme('[ADM-GATE-011] a mixed-case admin email opens the portal (needs an admin account with a mixed-case email; the check is case-sensitive, R-AD-6, SCP-59)', async () => {});
-  // The public key can still read the progress tables (known gap R-AD-1, SCP-39); not a page behaviour, so it stays open here.
-  test.fixme('[ADM-RSL-007] a learner cannot read user_enrollments, assignment_progress and user_stats with the public key (known gap R-AD-1, SCP-39)', async () => {});
+  // ADM-RSL-007 (public key cannot read user_enrollments, assignment_progress, user_stats) is not a page behaviour: DBI-ACC-003, 004 and 005 in tests/db/db-integrity.spec.ts cover it.
 });

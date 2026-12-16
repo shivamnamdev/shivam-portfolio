@@ -4,7 +4,6 @@ import { useUser, useClerk } from '@clerk/nextjs';
 import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
 import { CheckCircle2, Loader2, Tag, Lock, PartyPopper, ExternalLink } from 'lucide-react';
-import { supabase } from '@/lib/supabaseClient';
 import { checkCouponOnServer } from '@/lib/couponClient';
 import { applyCoupon, formatPrice, parsePrice, type Coupon, type PricingPlan } from '@/lib/pricing';
 import { CTA_BUY } from './ctaStyles';
@@ -35,8 +34,11 @@ export default function CoursePricing({ course }: { course: any }) {
 
   useEffect(() => {
     if (!isSignedIn || !user?.id || !course?.slug) return;
-    supabase.from('user_enrollments').select('id').eq('user_id', user.id).eq('course_slug', course.slug)
-      .then(({ data, error }) => { if (!error && data && data.length > 0) setIsAlreadyEnrolled(true); });
+    // The browser cannot read user_enrollments (SCP-75), so the server answers for the signed-in learner (SCP-160).
+    fetch('/api/learning/enrollments')
+      .then((res) => res.json())
+      .then((data) => { if (data.success && data.slugs.includes(course.slug)) setIsAlreadyEnrolled(true); })
+      .catch(() => {});   // create-order refuses an enrolled learner anyway
   }, [isSignedIn, user?.id, course?.slug]);
 
   const plans: PricingPlan[] = course?.pricingPlans || [];
