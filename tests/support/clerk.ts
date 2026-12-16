@@ -57,7 +57,8 @@ export async function signInAs(page: Page, email: string): Promise<void> {
   const token = await mintSignInToken(email);
   await page.goto('/');
   // Dev instances reload the page once or twice on first load (dev-browser handshake): let that settle first.
-  await page.waitForLoadState('networkidle');
+  // Capped: a page that keeps one request open never reaches networkidle, and the Clerk wait below is the real condition.
+  await page.waitForLoadState('networkidle', { timeout: 10_000 }).catch(() => {});
   await page.waitForFunction(() => (window as any).Clerk?.loaded, undefined, { timeout: 30000 });
   // setActive() triggers a navigation, which destroys this evaluate context: start it without awaiting it,
   // then wait for the session cookie instead.
