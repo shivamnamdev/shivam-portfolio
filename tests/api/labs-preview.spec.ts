@@ -3,6 +3,7 @@ import { EMAIL } from '../support/personas';
 import { requireSeed } from '../support/guards';
 import { sessionFor, type Session } from '../support/api';
 import { adminDb } from '../support/db';
+import { splitDayTitle } from '../../lib/labs/dayTitle';
 
 // The admin's Labs learner preview (docs/architecture/labs-import-and-preview.md section 4): GET /api/labs/challenges/{slug}?draft=1 gives the
 // admin the DRAFT of any challenge, shaped like the learner answer, and nobody else. Reads the QA database; writes nothing.
@@ -37,7 +38,7 @@ test.describe('Labs preview API @regression', () => {
     expect(res.status()).toBe(200);
     const body = await res.json();
     const d = body.data;
-    expect(d).toMatchObject({ slug: draft!.key, trackSlug: draft!.doc.trackSlug, title: draft!.doc.draft.title, history: [], preview: { status: 'draft', live: false } });
+    expect(d).toMatchObject({ slug: draft!.key, trackSlug: draft!.doc.trackSlug, title: splitDayTitle(draft!.doc.draft.title).title, history: [], preview: { status: 'draft', live: false } });
     expect(d.preview.note).toContain('A draft');
     for (const k of ['solution', 'hints', 'checks']) expect(d[k], k).toBeUndefined();
     const text = JSON.stringify(body);
