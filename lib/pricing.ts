@@ -77,5 +77,7 @@ export function applyCoupon(basePrice: number, coupon: Coupon | null, currency: 
     const fixed = coupon.discountValue as Record<string, number>;
     price = basePrice - (fixed[currency.toLowerCase()] || 0);
   }
-  return Math.max(roundForCurrency(price, currency), 0);
+  // SCP-137: a remainder above 0 is a paid order of at least MIN_CHARGE. Decided before rounding, which would turn 0.40 rupees into a free enrolment.
+  if (price > 1e-9) return Math.max(roundForCurrency(price, currency), MIN_CHARGE);
+  return 0;
 }

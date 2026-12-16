@@ -110,7 +110,7 @@ test.describe('ci jenkinsfiles @unit', () => {
     const filesOnly = /test\.(skip|fail)\(process\.env\.PORTAL_[A-Z]+ === 'database'/;
     // a spec that is itself gated on database mode (portal-catalog, CAT-UI-004 needs a mix no job sets) never ran in files mode
     const needing = specs.filter(p => filesOnly.test(read(p)) && !/test\.skip\(process\.env\.PORTAL_[A-Z]+ !== 'database'/.test(read(p)));
-    expect(needing.length).toBeGreaterThanOrEqual(3);
+    expect(needing.length).toBeGreaterThanOrEqual(1);   // was 3 until SCP-137 removed the two coupon expected failures
     for (const p of needing) expect(read(p), `${p} tags @files-mode`).toContain("tag: '@files-mode'");
     expect(read('jenkins/Jenkinsfile.files')).not.toContain('PORTAL_CATALOG=database');
   });
