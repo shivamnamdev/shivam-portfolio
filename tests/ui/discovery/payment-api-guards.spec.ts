@@ -3,6 +3,7 @@ import { QA_FIXTURE_SLUG } from '../../../data/courses';
 import { requireFixture, requireSignIn } from '../../support/guards';
 import { EMAIL } from '../../support/personas';
 import { signInAs } from '../../support/clerk';
+import { withRestrictedCoupon } from '../../support/coupons';
 
 // PRD 04 / PRD 05 server-side rules, called with a real signed-in session. Every call here is refused BEFORE an order or an
 // enrolment is created, so nothing is written. The signed-in account is bazar (Course B only).
@@ -38,12 +39,14 @@ test.describe('PRD04/05 payment and free-enrolment API guards @regression', () =
 
   test('[CHK-AMT-011][CHK-AMT-012][FRE-REQ-011][FRE-CTA-011][FRE-CTA-010] a restricted coupon is refused with 403 for an account not on its list', async ({ page }) => {
     await signInAs(page, EMAIL.bazar);
-    for (const path of ['/api/create-order', '/api/enroll-free']) {
-      const res = await post(page, path, { courseId: SLUG, currency: 'INR', couponCode: 'QA100' });
-      expect(res.status(), `${path} QA100`).toBe(403);
-      const res2 = await post(page, path, { courseId: SLUG, currency: 'INR', couponCode: 'SHIVAMSPECIAL' });
-      expect(res2.status(), `${path} SHIVAMSPECIAL`).toBe(403);
-    }
+    await withRestrictedCoupon(async (restricted) => {
+      for (const path of ['/api/create-order', '/api/enroll-free']) {
+        const res = await post(page, path, { courseId: SLUG, currency: 'INR', couponCode: 'QA100' });
+        expect(res.status(), `${path} QA100`).toBe(403);
+        const res2 = await post(page, path, { courseId: SLUG, currency: 'INR', couponCode: restricted });
+        expect(res2.status(), `${path} restricted`).toBe(403);
+      }
+    });
   });
 
   test('[CHK-AMT-013][FRE-REQ-012] an invalid coupon code is refused with 400', async ({ page }) => {
