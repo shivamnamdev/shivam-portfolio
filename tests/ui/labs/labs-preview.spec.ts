@@ -3,6 +3,7 @@ import { EMAIL } from '../../support/personas';
 import { requireSeed } from '../../support/guards';
 import { signInAs } from '../../support/clerk';
 import { adminDb } from '../../support/db';
+import { splitDayTitle } from '../../../lib/labs/dayTitle';
 
 // The admin's Labs learner preview (docs/architecture/labs-import-and-preview.md section 4), on the real QA database and pages: /preview/labs lists
 // drafts with why learners do not see them, a draft challenge opens as learners would see it, Run works in the browser, and nothing is sent.
@@ -41,7 +42,7 @@ test.describe('Labs learner preview @regression', () => {
     const writes = watchWrites(page);
     await signInAs(page, EMAIL.admin);
     await page.goto(`/preview/labs/${draft!.doc.trackSlug}/${draft!.key}`);
-    await expect(page.getByRole('heading', { name: draft!.doc.draft.title, level: 1 })).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByRole('heading', { name: splitDayTitle(draft!.doc.draft.title).title, level: 1 })).toBeVisible({ timeout: 30_000 });
     const banner = page.getByTestId('lab-preview-banner');
     await expect(banner).toContainText('Learner preview of the draft');
     await expect(banner).toContainText('A draft: learners do not see it until it is published.');
