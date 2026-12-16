@@ -2,7 +2,7 @@
 // Pure coupon rules for PORTAL_COUPONS=database (slice 5d): one coupon row from the admin portal's `coupons` table, one buyer and one price in,
 // either the coupon in the shape checkout already uses (`Coupon` of lib/pricing.ts) or the refusal. No database, no network, no clock but `now`.
 // Messages and statuses keep the contract of the file-based rules (400 "Invalid coupon code", 403 "This coupon is not valid for your account.").
-import { amountIsAllowed, discountedAmount, type Discount, type PayCurrency } from "@/lib/adminApi/payMinimum";
+import { discountedAmount, type Discount, type PayCurrency } from "@/lib/adminApi/payMinimum";
 import type { Coupon } from "@/lib/pricing";
 
 export type CouponRow = {
@@ -22,7 +22,6 @@ export const MESSAGES = {
   fullyUsed: "This coupon has been fully used.",
   alreadyUsed: "This coupon has already been used.",
   busy: "This coupon is being used right now. Try again in a few minutes.",
-  priceTooLow: "This coupon cannot be applied to this price.",
 } as const;
 
 const refuse = (status: 400 | 403, error: string): CouponVerdict => ({ ok: false, status, error });
@@ -47,7 +46,7 @@ export function evaluateCoupon(row: CouponRow | null | undefined, ctx: CouponCon
   if (scope?.planIds?.length && (!ctx.planId || !scope.planIds.includes(ctx.planId))) return refuse(400, MESSAGES.wrongPlan);
   if (row.kind !== "single-use" && row.max_redemptions !== null && row.redemptions >= row.max_redemptions) return refuse(400, MESSAGES.fullyUsed);
   if (row.kind === "single-use" && row.reserved_by && row.reserved_by !== ctx.userId && row.reserved_until && Date.parse(row.reserved_until) > now) return refuse(400, MESSAGES.busy);
-  // Saved discounts are checked against the prices when the admin saves them; prices can change later, so the floor is re-checked here.
-  if (!amountIsAllowed(discountedAmount(ctx.basePrice, row.discount, ctx.currency), ctx.currency)) return refuse(400, MESSAGES.priceTooLow);
+  // A discount that leaves less than the payment minimum is not refused: applyCoupon charges the minimum (SCP-137). A broken discount value is.
+  if (!Number.isFinite(discountedAmount(ctx.basePrice, row.discount, ctx.currency))) return refuse(400, MESSAGES.invalid);
   return { ok: true, coupon: toCheckoutCoupon(row), kind: row.kind };
 }
