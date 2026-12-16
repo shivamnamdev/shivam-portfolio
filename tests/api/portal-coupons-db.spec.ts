@@ -83,16 +83,19 @@ test.describe('Prices and coupons from the portal, PORTAL_COUPONS=database @regr
   });
 
   test('[PCP-DB-003] the check route: an open code, an unknown code, an old file code (no longer valid), a switched-off code, a visitor', async ({ request }) => {
-    // Expected failure until SCP-137 is decided: BIRTHDAY20 was created in the QA coupons table on 2026-12-03, so the "old file code" check below gets 200.
-    // When it passes, Playwright reports "expected to fail, but passed": then remove the next line.
-    test.fail(true, 'SCP-137: BIRTHDAY20 exists in the QA coupons table, against the "old file codes are not imported" decision');
     await mk('QAPCP-OPEN', {});
     const ok = await check(edu, SINGLE, 'qapcp-open');   // codes are case-insensitive
     expect(ok.status(), await ok.text()).toBe(200);
     expect((await ok.json()).coupon).toMatchObject({ code: 'QAPCP-OPEN', discountType: 'percentage', discountValue: 20 });
     const unknown = await check(edu, SINGLE, 'NOPE-NOPE');
     expect([unknown.status(), (await unknown.json()).error]).toEqual([400, 'Invalid coupon code']);
-    expect((await check(edu, SINGLE, 'BIRTHDAY20')).status()).toBe(400);   // the old file codes are not imported (owner decision)
+    // The old file codes are not imported (owner decision). QA may hold some as rows made for other specs, so take one that has no row.
+    const fileCodes = ['BIRTHDAY20', 'EXISTINGSTUDENT_BATCH03', 'BATCH002', 'SHIVAMSPECIAL'];
+    const { data: rowsForFileCodes, error } = await adminDb().from('coupons').select('code').in('code', fileCodes);
+    expect(error).toBeNull();
+    const fileOnly = fileCodes.find((c) => !rowsForFileCodes!.some((r) => r.code === c));
+    expect(fileOnly, 'at least one old file code must have no row in the coupons table').toBeTruthy();
+    expect((await check(edu, SINGLE, fileOnly!)).status()).toBe(400);
     expect((await admin.request.patch(`${BASE}/coupons/QAPCP-OPEN`, { data: { active: false } })).status()).toBe(200);
     const off = await check(edu, SINGLE, 'QAPCP-OPEN');
     expect([off.status(), (await off.json()).error]).toEqual([400, 'Invalid coupon code']);
