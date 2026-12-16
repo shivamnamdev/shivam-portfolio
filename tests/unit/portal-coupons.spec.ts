@@ -64,10 +64,21 @@ test.describe('portal coupons: rules @smoke', () => {
     expect(evaluateCoupon(one({ redeemed_at: '2026-11-09T00:00:00Z', active: false }), ctx())).toEqual({ ok: false, status: 400, error: MESSAGES.alreadyUsed });   // used wins over switched off
   });
 
-  test('PCP-UNIT-008 a discount that would leave a price between 0 and the payment minimum is refused', () => {
-    const r = row({ discount: { type: 'fixed', inr: 1999.5 } });
-    expect(evaluateCoupon(r, ctx({ basePrice: 2000 }))).toEqual({ ok: false, status: 400, error: MESSAGES.priceTooLow });
-    expect(evaluateCoupon(row({ discount: { type: 'percentage', percent: 100 } }), ctx()).ok).toBe(true);   // free goes through free enrolment
+  test('PCP-UNIT-008 a discount that would leave a price between 0 and the payment minimum is accepted and charges the minimum (SCP-137)', () => {
+    const cases = [
+      { discount: { type: 'fixed', inr: 1999.5 }, basePrice: 2000, currency: 'INR' },
+      { discount: { type: 'percentage', percent: 99.99 }, basePrice: 2000, currency: 'INR' },   // 0.20 would round to 0, which is a free enrolment
+      { discount: { type: 'percentage', percent: 20 }, basePrice: 1, currency: 'USD' },
+      { discount: { type: 'fixed', usd: 24.999 }, basePrice: 25, currency: 'USD' },             // 0.001 would round to 0
+    ] as const;
+    for (const c of cases) {
+      const v = evaluateCoupon(row({ discount: c.discount }), ctx({ basePrice: c.basePrice, currency: c.currency }));
+      expect(v.ok, JSON.stringify(c)).toBe(true);
+      if (v.ok) expect(applyCoupon(c.basePrice, v.coupon, c.currency), JSON.stringify(c)).toBe(1);
+    }
+    const free = evaluateCoupon(row({ discount: { type: 'percentage', percent: 100 } }), ctx());   // only a true zero goes through free enrolment
+    expect(free.ok).toBe(true);
+    if (free.ok) expect(applyCoupon(2000, free.coupon, 'INR')).toBe(0);
   });
 });
 

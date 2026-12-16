@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { EMAIL } from '../../support/personas';
 import { requireFixture, requireSignIn } from '../../support/guards';
+import { withRestrictedCoupon } from '../../support/coupons';
 import { applyCode, clickToPaintMs, fixtureCourse, mockGateway, openFixture, trackDialogs, trackPageErrors, ui } from '../../support/checkout';
 
 // PRD 03 sheets: INR/USD Currency Toggle, Coupon Input Validation, Dynamic Pricing Discount Calc, Dynamic CTA State
@@ -176,9 +177,11 @@ test.describe('PRD03 Coupons, pricing and CTA state @regression', () => {
   });
 
   test('[CDP-COUP-006][CHK-AMT-011] a coupon restricted to other accounts is refused for this user', async ({ page }) => {
-    await applyCode(page, 'SHIVAMSPECIAL');
-    await expect(page.getByText('This coupon is restricted to specific accounts.')).toBeVisible();
-    await expect(ui.finalPrice(page)).toHaveText('₹10');
+    await withRestrictedCoupon(async (code) => {
+      await applyCode(page, code);
+      await expect(page.getByText('This coupon is restricted to specific accounts.')).toBeVisible();
+      await expect(ui.finalPrice(page)).toHaveText('₹10');
+    });
   });
 
   test('[CDP-PRICE-007][CDP-CUR-015][CHK-AMT-014] coupon + currency: the discounted price follows the currency, both ways', async ({ page }) => {
