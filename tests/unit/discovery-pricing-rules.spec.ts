@@ -106,6 +106,19 @@ test.describe('PRD 03 minimum charge @unit', () => {
     expect(minimumCharge(0)).toBe(0);
   });
 
+  test('[CDP-MIN-004] applyCoupon itself raises a remainder above 0 to 1, before rounding can turn it into a free enrolment (SCP-137)', () => {
+    const off = (percent: number) => ({ ...full, discountValue: percent });
+    expect(applyCoupon(100, off(99.9), 'INR')).toBe(1);    // 0.10
+    expect(applyCoupon(1999, off(99.99), 'INR')).toBe(1);  // 0.20
+    expect(applyCoupon(1, off(99.9), 'USD')).toBe(1);      // 0.001
+    expect(applyCoupon(1, off(20), 'USD')).toBe(1);        // 0.80
+    expect(applyCoupon(100, off(100), 'INR')).toBe(0);
+    expect(applyCoupon(19.99, off(100), 'USD')).toBe(0);
+    expect(applyCoupon(100, off(99), 'INR')).toBe(1);      // exactly 1 stays 1
+    expect(applyCoupon(100, off(98), 'INR')).toBe(2);
+    expect(applyCoupon(0, null, 'INR')).toBe(0);
+  });
+
   test('[CDP-MIN-003] a 20% coupon on a 1 dollar course shows and charges 1 dollar; an ordinary price is unchanged', () => {
     expect(minimumCharge(applyCoupon(1, percent, 'USD'))).toBe(1);
     expect(minimumCharge(applyCoupon(usd, percent, 'USD'))).toBe(applyCoupon(usd, percent, 'USD'));
