@@ -11,7 +11,7 @@ import HomeTestimonials from '@/components/home/HomeTestimonials';
 import HomeInstructor from '@/components/home/HomeInstructor';
 import PlatformTour from '@/components/home/PlatformTour';
 import HomeFaq from '@/components/home/HomeFaq';
-import FinalCta from '@/components/home/FinalCta';
+import HomeIntro from '@/components/home/HomeIntro';
 import { getCatalog, getSupport } from '@/lib/catalog/catalog';
 import { toGridCourse } from '@/lib/catalogCard';
 import { pickHomeCohorts } from '@/lib/homeCohorts';
@@ -33,7 +33,8 @@ export default async function Home() {
 
       <Navbar />
 
-      <main className="flex-grow flex flex-col max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-28 pb-16 w-full relative z-10">
+      <main className="flex-grow flex flex-col max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16 w-full relative z-10">
+        <HomeIntro next={next} />
         <HomeHero next={next} />
         <Journey />
         <LearningPaths whatsappNumber={support.whatsappNumber} />
@@ -49,7 +50,6 @@ export default async function Home() {
         <HomeInstructor />
         <PlatformTour />
         <HomeFaq whatsappNumber={support.whatsappNumber} />
-        <FinalCta next={next} />
       </main>
 
       <Footer />

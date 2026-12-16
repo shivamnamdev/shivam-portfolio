@@ -3,26 +3,30 @@ import { useEffect, useState } from 'react';
 import { CTA_ENROLL } from './ctaStyles';
 
 // Mobile-only bottom bar that keeps the enroll action one tap away. Hidden while the hero
-// or the enrollment section itself is on screen, so it never duplicates a visible CTA.
+// (and, on the home page, the intro above it) or the enrollment section itself is on screen, so it never duplicates a visible CTA.
 export default function StickyEnrollBar({ targetId, priceLabel, ctaLabel = 'Enroll Now' }: { targetId: string; priceLabel?: string; ctaLabel?: string }) {
   const [heroVisible, setHeroVisible] = useState(true);
+  const [introVisible, setIntroVisible] = useState(false);
   const [targetVisible, setTargetVisible] = useState(false);
 
   useEffect(() => {
     const hero = document.getElementById('hero');
+    const intro = document.getElementById('intro');
     const target = document.getElementById(targetId);
     const observer = new IntersectionObserver((entries) => {
       for (const entry of entries) {
         if (entry.target === hero) setHeroVisible(entry.isIntersecting);
+        if (entry.target === intro) setIntroVisible(entry.isIntersecting);
         if (entry.target === target) setTargetVisible(entry.isIntersecting);
       }
     });
     if (hero) observer.observe(hero);
+    if (intro) observer.observe(intro);
     if (target) observer.observe(target);
     return () => observer.disconnect();
   }, [targetId]);
 
-  if (heroVisible || targetVisible) return null;
+  if (heroVisible || introVisible || targetVisible) return null;
 
   return (
     <div className="md:hidden fixed bottom-0 inset-x-0 z-40 border-t border-white/10 bg-[#0a0a0a]/95 backdrop-blur px-4 py-3 flex items-center justify-between gap-3">
