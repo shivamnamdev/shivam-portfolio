@@ -14,8 +14,8 @@ test.describe('PRD03 Course discovery cards @regression', () => {
   });
 
   test('[CDP-001][CDP-002][CDP-012] every course renders its own card with its own title', async ({ page }) => {
-    await expect(page.getByRole('heading', { name: 'Course Catalog' })).toBeVisible();
-    const titles = await page.locator('main h2').allInnerTexts();
+    await expect(page.getByRole('heading', { name: 'Start where you are.' })).toBeVisible();
+    const titles = await page.locator('#catalog-panel h2').allInnerTexts();
     expect(titles).toEqual(listed.map(c => c.title));
     expect(new Set(titles).size, 'titles must not repeat').toBe(titles.length);
   });
@@ -74,28 +74,24 @@ test.describe('PRD03 Course discovery cards @regression', () => {
     for (const c of listed) await expect(card(page, c.title).getByText('Taught by Shivam Namdev')).toBeVisible();
   });
 
-  test('[CDP-009][CDP-010] (SCP-63) the quick preview shows highlights and syllabus without leaving the catalog, and closes again', async ({ page }) => {
+  // SCP-162: the syllabus is no longer behind a "Quick preview" toggle; its modules are the step tiles of each course panel.
+  test('[CDP-009][CDP-010] (SCP-63, SCP-162) the syllabus is shown as step tiles without leaving the catalog', async ({ page }) => {
     const c = listed.find(x => (x as { modules?: unknown[] }).modules?.length) ?? listed[0];
     const el = card(page, c.title);
-    const toggle = el.getByRole('button', { name: /Quick preview/ });
-    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
-    await toggle.click();
-    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
-    await expect(el.getByText('Syllabus', { exact: true })).toBeVisible();
-    await expect(el.getByText((c as { modules: { title: string }[] }).modules[0].title, { exact: true })).toBeVisible();
+    await el.scrollIntoViewIfNeeded();
+    for (const m of (c as { modules: { title: string }[] }).modules.slice(0, 6)) await expect(el.getByText(m.title, { exact: true })).toBeVisible();
     await expect(page).toHaveURL(/\/courses$/);
-    await toggle.click();
-    await expect(el.getByText('Syllabus', { exact: true })).toBeHidden();
   });
 
-  test('[CDP-015] (SCP-63) the currency control and the quick preview work from the keyboard', async ({ page }) => {
+  test('[CDP-015] (SCP-63, SCP-162) the currency control and the tabs work from the keyboard', async ({ page }) => {
     await page.getByRole('button', { name: /USD/ }).focus();
     await page.keyboard.press('Enter');
     await expect(page.getByRole('button', { name: /USD/ })).toHaveAttribute('aria-pressed', 'true');
-    const toggle = card(page, listed[0].title).getByRole('button', { name: /Quick preview/ });
-    await toggle.focus();
-    await page.keyboard.press('Enter');
-    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    await page.getByRole('tab', { name: 'Courses' }).focus();
+    await page.keyboard.press('ArrowRight');
+    await expect(page.getByRole('tab', { name: 'Learning paths' })).toHaveAttribute('aria-selected', 'true');
+    await page.keyboard.press('ArrowRight');
+    await expect(page.getByRole('tab', { name: 'Live cohorts' })).toHaveAttribute('aria-selected', 'true');
   });
 
   test('[CDP-013] cards stay usable on a phone (no horizontal scroll, link tappable)', async ({ browser }) => {
@@ -113,12 +109,13 @@ test.describe('PRD03 Course discovery cards @regression', () => {
     await ctx.close();
   });
 
-  test('[CDP-014] (SCP-43, SCP-114) on a phone the layout stays the screen width with a quick preview open', async ({ browser }) => {
+  test('[CDP-014] (SCP-43, SCP-114, SCP-162) on a phone the layout stays the screen width on the learning paths tab', async ({ browser }) => {
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, baseURL: `http://localhost:${process.env.PORT ?? '3000'}` });
     const page = await ctx.newPage();
     await page.goto('/courses');
     await page.waitForLoadState('networkidle');
-    await card(page, listed[0].title).getByRole('button', { name: /Quick preview/ }).click();
+    await page.getByRole('tab', { name: 'Learning paths' }).click();
+    await expect(page.getByRole('group', { name: 'Choose a learning path' })).toBeVisible();
     expect(await page.evaluate(() => window.innerWidth)).toBe(390);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
     await ctx.close();

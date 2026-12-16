@@ -60,7 +60,7 @@ test.describe('PRD02 Public landing experience @regression', () => {
     await page.goto('/');
     await page.getByRole('link', { name: 'Explore Courses' }).click();
     await expectOnPath(page, '/courses');
-    await expect(page.getByRole('heading', { name: 'Course Catalog' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Start where you are.' })).toBeVisible();
     await expect(page.getByRole('link', { name: /View Details/i }).first()).toBeVisible();
   });
 
@@ -143,7 +143,7 @@ test.describe('PRD02 Legal and informational pages @regression', () => {
   test('[PUB-INFO-001][PUB-INFO-007][PUB-INFO-008] /privacy loads publicly, is readable and does not redirect to login', legalCase('/privacy', /privacy/i, 30));
   test('[PUB-INFO-002][PUB-INFO-007][PUB-INFO-008] /terms loads publicly, is readable and does not redirect to login', legalCase('/terms', /terms/i, 30));
   test('[PUB-INFO-003][PUB-INFO-007][PUB-INFO-008] /refund loads publicly, is readable and does not redirect to login', legalCase('/refund', /refund/i, 30));
-  test('[PUB-INFO-004][PUB-INFO-007][PUB-INFO-008] /contact loads publicly, is readable and does not redirect to login', legalCase('/contact', /connect|contact/i, 15));
+  test('[PUB-INFO-004][PUB-INFO-007][PUB-INFO-008] /contact loads publicly, is readable and does not redirect to login', legalCase('/contact', /ask me anything/i, 15));
   test('[PUB-INFO-005][PUB-INFO-007][PUB-INFO-008] /mentorship loads publicly, is readable and does not redirect to login', legalCase('/mentorship', /mentorship/i, 15));
 
   test('[PUB-INFO-006] legal pages can be found from the footer', async ({ page }) => {

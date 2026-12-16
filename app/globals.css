@@ -49,3 +49,9 @@ body {
   border-top: 1px solid rgba(255, 255, 255, 0.9); 
   box-shadow: 0 8px 32px 0 rgba(28, 25, 23, 0.04); 
 }
+/* The dot that travels between connected step tiles (components/catalog/FlowTiles.tsx). Still for visitors who ask for reduced motion. */
+.flow-dot { position: absolute; width: 7px; height: 7px; border-radius: 9999px; background: #f59e0b; box-shadow: 0 0 10px 2px rgba(245, 158, 11, 0.55); left: 50%; top: 0; transform: translate(-50%, -50%); animation: flow-dot-y 2.4s ease-in-out infinite; }
+@keyframes flow-dot-y { 0% { top: 0; opacity: 0; } 15% { opacity: 1; } 85% { opacity: 1; } 100% { top: 100%; opacity: 0; } }
+@keyframes flow-dot-x { 0% { left: 0; opacity: 0; } 15% { opacity: 1; } 85% { opacity: 1; } 100% { left: 100%; opacity: 0; } }
+@media (min-width: 1024px) { .flow-dot { left: 0; top: 50%; animation-name: flow-dot-x; } }
+@media (prefers-reduced-motion: reduce) { .flow-dot { display: none; } }

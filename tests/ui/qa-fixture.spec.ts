@@ -5,7 +5,7 @@ test.describe('QA fixture course visibility', () => {
 
   test('is never listed in the public catalog', async ({ page }) => {
     await page.goto('/courses');
-    await expect(page.getByRole('heading', { name: 'Course Catalog' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Start where you are.' })).toBeVisible();
     await expect(page.getByText('QA Checkout Sandbox')).toHaveCount(0);
   });
 

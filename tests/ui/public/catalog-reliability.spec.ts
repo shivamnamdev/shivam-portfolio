@@ -15,7 +15,7 @@ const FIXTURE = `/courses/${QA_FIXTURE_SLUG}`;
 test.describe('PRD02 Course catalog and discovery @regression', () => {
   test('[PUB-CAT-001][PUB-CAT-002] the catalog loads without login and lists every public course', async ({ page }) => {
     await page.goto('/courses');
-    await expect(page.getByRole('heading', { name: 'Course Catalog' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Start where you are.' })).toBeVisible();
     await expect(page.getByRole('link', { name: /View Details/i })).toHaveCount(realCourses.length);
     await expect(page.getByText('QA Checkout Sandbox')).toHaveCount(0);
   });
@@ -194,7 +194,7 @@ test.describe('PRD02 Performance-oriented UI checks @regression', () => {
     await page.request.get('/courses');
     const t0 = Date.now();
     await page.getByRole('link', { name: 'Explore Courses' }).click();
-    await expect(page.getByRole('heading', { name: 'Course Catalog' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Start where you are.' })).toBeVisible();
     expect(Date.now() - t0).toBeLessThan(BUDGET_MS);
   });
 
