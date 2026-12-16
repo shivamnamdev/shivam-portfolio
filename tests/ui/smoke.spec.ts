@@ -13,7 +13,7 @@ test.describe('Public pages @smoke', () => {
 
   for (const [path, heading] of [
     ['/about', /./],
-    ['/contact', "Let's Connect"],
+    ['/contact', 'There are no silly questions'],
     ['/mentorship', '1-on-1 Mentorship'],
     ['/privacy', 'Privacy Policy'],
     ['/terms', 'Terms of Service'],

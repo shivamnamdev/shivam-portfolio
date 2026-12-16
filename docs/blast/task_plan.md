@@ -525,3 +525,18 @@ Branch `feat/SCP-142-labs-expected-patterns`. Blueprint: `docs/architecture/labs
 ## 2026-12-11 — One SITE_URL for the move to academy.shivamnamdev.com — Blueprint APPROVED 2026-12-11
 
 Branch `feat/site-url-config`. Blueprint: `docs/architecture/site-url.md`. Built; not committed. The portfolio is a separate repo. Cutover steps: Blueprint section 8, not before the soak ends.
+
+## 2026-12-16 Redesign About, Courses and Contact (SCP-162, branch feat/SCP-162-pages-redesign) — wireframe APPROVED 2026-12-16
+
+North Star: each public page finishes the home page's promise and ends in a next step. Wireframe: https://claude.ai/artifact/3fj3U9dLkGnkEc7BvJ2bX3. Owner additions at approval: the Courses page has Courses / Learning paths / Live cohorts tabs, tiles in the style of https://shashankdubey.in/#research (connected tiles with a travelling dot), and the pages move while scrolling.
+
+Sources: courses from `getCatalog()` (unchanged), prices from `cardPrice` (unchanged), WhatsApp number from `getSupport()`, copy in `data/pagesCopy.ts`, mail through `POST /api/send-email` (unchanged; it already accepts `subject`). No SQL, no new package.
+
+Data shapes:
+- `catalogTabs(courses) -> { all, live }` (open first, catalog order kept; a missing format counts as live); `tabFromHash(hash) -> 'courses' | 'paths' | 'live'` (`lib/coursesPage.ts`)
+- `pathSteps: Record<HomePath['id'], string[]>`; steps of a path without a course are its planned topics
+- `contactSubject(topicId) -> string` over a fixed list of topics; unknown id falls back to the old subject (`lib/contactForm.ts`)
+
+- [x] Step 1 logic with unit tests (CPAGE-UNIT-001..005, CONTACT-UNIT-001..004)
+- [x] Step 2 the three pages (`components/catalog/CoursesShowcase.tsx`, `FlowTiles.tsx`, `components/about/`, `components/contact/`, `data/pagesCopy.ts`). `CourseGrid` is unchanged: the home page and the admin preview still use it
+- [x] Step 3 UI specs updated (catalog cards, headings, smoke, PUB-INFO-004), PAGES-UI-001..009 added; public + catalog specs 124 passed, 63 skipped in Chromium, unit 626 passed. Screenshots in `.tmp/pages-new/`, awaiting owner review
