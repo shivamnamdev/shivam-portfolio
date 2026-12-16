@@ -167,12 +167,16 @@ test.describe('AAPI exam switch @regression', () => {
   });
 
   test('[AAPI-EXM-009] learners are graded with the published choice only: before publishing the course has no exam, after publishing it is graded with the shared exam, removing the exam and publishing again ends it', async () => {
-    // Expected failure until SCP-128 is decided: QA holds a leftover exam_progress row of the admin for Python Batch 1, so the "not Python Batch 1" check finds 1 row.
-    // When it passes, Playwright reports "expected to fail, but passed": then remove the next line.
-    test.fail(true, 'SCP-128: a leftover exam_progress row of the admin for Python Batch 1 in QA');
     const db = adminDb();
     const adminId = await clerkUserId(EMAIL.admin);
     const reset = () => db.from('exam_progress').delete().eq('user_id', adminId).eq('course_slug', NO_GRADER);
+    // the admin may already have a Python Batch 1 result on QA (SCP-128): what matters is that grading this course leaves it exactly as it was
+    const batch1 = async () => {
+      const { data, error } = await db.from('exam_progress').select('*').eq('user_id', adminId).eq('course_slug', SLUG);
+      expect(error).toBeNull();
+      return data;
+    };
+    const batch1Before = await batch1();
     await reset();
     try {
       expect((await gradeAs()).status()).toBe(404);                                 // chosen in the working copy, not published
@@ -185,7 +189,7 @@ test.describe('AAPI exam switch @regression', () => {
       expect(graded).toMatchObject({ success: true, is_passed: true });
       expect(graded.score).toBeGreaterThanOrEqual(80);                              // the same grader and pass mark as Python Batch 1
       expect((await db.from('exam_progress').select('is_passed').eq('user_id', adminId).eq('course_slug', NO_GRADER)).data).toEqual([{ is_passed: true }]);   // the result belongs to THIS course
-      expect((await db.from('exam_progress').select('is_passed').eq('user_id', adminId).eq('course_slug', SLUG)).data?.length ?? 0).toBe(0);   // and not to Python Batch 1
+      expect(await batch1()).toEqual(batch1Before);                                 // and Python Batch 1 is untouched
       await reset();                                                                // nobody has passed: the exam may be removed
       d = await read(NO_GRADER);
       expect((await put(d.version, { lessonId: null }, NO_GRADER)).status()).toBe(200);
