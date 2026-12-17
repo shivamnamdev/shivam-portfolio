@@ -3,7 +3,7 @@ import { useRef } from 'react';
 import { motion, useScroll, useSpring, useTransform, type MotionValue } from 'framer-motion';
 import { ArrowRight, ChevronDown } from 'lucide-react';
 import { CTA_ENROLL } from '@/components/ctaStyles';
-import { homeHero } from '@/data/homePage';
+import { homeCta } from '@/data/homePage';
 import type { NextCohort } from '@/lib/homeCohorts';
 import { TYPE_FROM, TYPE_TO } from '@/lib/typingSound';
 import TypingSound from './TypingSound';
@@ -43,7 +43,7 @@ export default function HomeIntro({ next }: { next: NextCohort | null }) {
           <motion.div aria-hidden style={{ opacity: glow }} className={`absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(245,158,11,0.25),transparent_65%)] pointer-events-none ${still}`} />
           {/* eslint-disable-next-line @next/next/no-img-element -- static asset, sized by CSS */}
           <motion.img src="/shivam.png" alt="" aria-hidden style={{ scale: photoScale }} className={`relative w-20 h-20 rounded-full object-cover object-[50%_22%] border-2 border-amber-500 mb-8 ${still}`} />
-          <h2 id="intro-heading" className="relative font-display text-4xl md:text-6xl font-bold tracking-tight text-white mb-5 max-w-3xl leading-[1.02] [text-wrap:balance]">
+          <h2 id="intro-heading" className="relative font-display text-[28px] md:text-[40px] font-bold tracking-tight text-white mb-5 max-w-3xl leading-[1.12] [text-wrap:balance]">
             {WORDS.map((w, i) => <Word key={i} word={w} index={i} progress={progress} />)}
           </h2>
           <motion.p style={{ opacity: lineOpacity, y: lineY }} className={`relative text-lg text-stone-300 mb-10 max-w-xl ${still}`}>
@@ -51,7 +51,7 @@ export default function HomeIntro({ next }: { next: NextCohort | null }) {
           </motion.p>
           <motion.div style={{ opacity: ctaOpacity, scale: ctaScale }} className={`relative ${still}`}>
             <a href="#courses" className={`inline-flex items-center gap-2 px-9 py-4 rounded-full text-lg font-black ${CTA_ENROLL}`}>
-              {homeHero.primaryCta} <ArrowRight size={20} />
+              {homeCta} <ArrowRight size={20} />
             </a>
           </motion.div>
         </motion.div>

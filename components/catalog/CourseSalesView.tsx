@@ -3,7 +3,6 @@ import { formatPrice, parsePrice } from '@/lib/pricing';
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import HeroVSL from "@/components/HeroVSL";
-import InstructorStory from "@/components/InstructorStory";
 import PainPoints from "@/components/PainPoints";
 import Differentiators from "@/components/Differentiators";
 import CourseCurriculum from "@/components/CourseCurriculum";
@@ -51,10 +50,9 @@ export default function CourseSalesView({ course, support, preview, practice }: 
             Practice this course: {practice.challenges} {practice.challenges === 1 ? 'challenge' : 'challenges'} in {practice.title} <span aria-hidden="true">→</span>
           </Link>
         )}
-        <InstructorStory />
+        <CourseCurriculum modules={course.modules} />
         <PainPoints painPoints={course.painPoints} />
         <Differentiators course={course} />
-        <CourseCurriculum modules={course.modules} />
         <CertificatePreview courseTitle={course.title} />
 
         {preview
@@ -67,7 +65,7 @@ export default function CourseSalesView({ course, support, preview, practice }: 
         {course.courseTestimonials && course.courseTestimonials.length > 0 && (
           <section className="w-full relative z-10 max-w-6xl mx-auto">
             <div className="text-center mb-12">
-              <h2 className="text-4xl md:text-5xl font-display font-black text-white mb-4">What Our Learners Say</h2>
+              <h2 className="text-2xl md:text-[32px] font-display font-black text-white mb-4">What Our Learners Say</h2>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -95,7 +93,7 @@ export default function CourseSalesView({ course, support, preview, practice }: 
         {/* a portal course may have no sales pitch yet, so the closing heading falls back to a plain one */}
         {/* CLOSING CTA — repeats the primary action at the last decision point */}
         <section className="w-full max-w-4xl mx-auto text-center rounded-3xl border border-amber-500/30 bg-gradient-to-b from-amber-500/10 to-transparent px-6 py-14">
-          <h2 className="text-3xl md:text-5xl font-display font-black text-white mb-4">
+          <h2 className="text-2xl md:text-[32px] font-display font-black text-white mb-4">
             Ready to {course.vsl?.headlineHighlight ? course.vsl.headlineHighlight.toLowerCase() : 'get started'}?
           </h2>
           <p className="text-stone-400 text-lg mb-8">

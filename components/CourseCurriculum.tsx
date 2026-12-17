@@ -12,7 +12,7 @@ export default function CourseCurriculum({ modules }: { modules?: Module[] }) {
   return (
     <section className="w-full max-w-4xl mx-auto scroll-mt-24" id="curriculum">
       <div className="text-center mb-12">
-        <h2 className="text-4xl font-display font-black text-white mb-4">Program Curriculum</h2>
+        <h2 className="text-2xl md:text-[32px] font-display font-black text-white mb-4">Program Curriculum</h2>
         <p className="text-stone-400">Everything you will master in this cohort.</p>
       </div>
       <div className="space-y-4">

@@ -25,7 +25,7 @@ export default function HeroVSL({ course }: HeroVSLProps) {
           <Star size={16} className="fill-amber-500 text-amber-500" /> {course.statusText}
         </motion.div>
 
-        <motion.h1 initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }} className="text-5xl md:text-6xl lg:text-7xl font-display font-black tracking-tighter text-white leading-tight mb-6">
+        <motion.h1 initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }} className="text-[28px] md:text-[40px] font-display font-black tracking-tighter text-white leading-tight mb-6">
           {course.vsl.headlinePart1} <br/>
           <span className="text-amber-500">{course.vsl.headlineHighlight}.</span>
         </motion.h1>

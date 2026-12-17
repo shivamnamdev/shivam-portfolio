@@ -540,3 +540,13 @@ Data shapes:
 - [x] Step 1 logic with unit tests (CPAGE-UNIT-001..005, CONTACT-UNIT-001..004)
 - [x] Step 2 the three pages (`components/catalog/CoursesShowcase.tsx`, `FlowTiles.tsx`, `components/about/`, `components/contact/`, `data/pagesCopy.ts`). `CourseGrid` is unchanged: the home page and the admin preview still use it
 - [x] Step 3 UI specs updated (catalog cards, headings, smoke, PUB-INFO-004), PAGES-UI-001..009 added; public + catalog specs 124 passed, 63 skipped in Chromium, unit 626 passed. Screenshots in `.tmp/pages-new/`, awaiting owner review
+
+## 2026-12-17 Product-first site and new certificate (SCP-167, SCP-168) — mockup APPROVED 2026-12-17
+
+North Star: a visitor understands what is for sale before anything about the instructor. Mockup: https://claude.ai/artifact/5bdy6DGmuJmQoee4KakZUA.
+Sources unchanged (catalog, prices, eligibility). No SQL, no new package. New shape: `CertificateData = { studentName, courseTitle, issued: Date, id }` (`lib/certificate.ts`).
+
+- [x] Home: intro, courses, labs, how it works, learners, questions
+- [x] Course pages: no instructor section, curriculum first; tiles without "Taught by"; headings 40px / 32px
+- [x] Certificate redesign with unit tests (CERT-UNIT-001..005)
+- [x] Owner review on the preview server (About keeps the original instructor design), then commit

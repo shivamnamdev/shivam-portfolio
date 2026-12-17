@@ -14,7 +14,7 @@ const NAV: [string, string][] = [['Home', '/'], ['Courses', '/courses'], ['About
 test.describe('PRD02 Public landing experience @regression', () => {
   test('[PUB-LAND-001][PUB-LAND-010][PUB-LAND-011] the homepage loads and browses without sign-in', async ({ page }) => {
     await page.goto('/');
-    await expect(page.getByRole('heading', { level: 1 })).toContainText('never the practice');
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('Learn tech from zero');
     await page.mouse.wheel(0, 2500);
     await expect(page.locator('.cl-modalContent')).toHaveCount(0);
     await expectOnPath(page, '/');
@@ -30,19 +30,19 @@ test.describe('PRD02 Public landing experience @regression', () => {
     await expect(main).toBeVisible();
     await main.click();
     await expect(page).toHaveURL(/#courses$/);
-    await expect(page.getByRole('heading', { name: 'Start where you are.' })).toBeInViewport();
+    await expect(page.getByRole('heading', { level: 1, name: 'Learn tech from zero, by actually doing it' })).toBeInViewport();
   });
 
   test('[PUB-LAND-004][PUB-LAND-012] benefits and the value proposition are stated', async ({ page }) => {
     await page.goto('/');
     await expect(page.getByText(/live doubt sessions/i).first()).toBeVisible();
     await expect(page.getByText(/Python/).first()).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Labs that run in your browser' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'You practise on day one' })).toBeVisible();
   });
 
   test('[PUB-LAND-005] a course overview is available from the homepage', async ({ page }) => {
     await page.goto('/');
-    await expect(page.getByRole('heading', { name: 'Start where you are.' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Learn tech from zero, by actually doing it' })).toBeVisible();
     // Open courses as catalog cards, or the "first recorded courses open soon" state when none is open: never an empty section.
     const courses = page.locator('#courses');
     await expect(courses.getByRole('link', { name: /View Details/i }).first().or(courses.getByTestId('home-no-open-course'))).toBeVisible();
@@ -52,7 +52,7 @@ test.describe('PRD02 Public landing experience @regression', () => {
   test('[PUB-LAND-006] (SCP-57) testimonials / social proof are shown on the homepage', async ({ page }) => {
     // Fixed by the SCP-136 home page: a learners section with the quotes from data/testimonials.ts (heading reworded in SCP-138).
     await page.goto('/');
-    await expect(page.getByRole('heading', { name: 'They started where you are.' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'What learners say' })).toBeVisible();
     await expect(page.locator('figure blockquote').first()).toBeVisible();
   });
 

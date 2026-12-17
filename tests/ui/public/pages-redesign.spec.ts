@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { homePaths } from '../../../data/homePage';
-import { aboutCopy, contactCopy, pathSteps } from '../../../data/pagesCopy';
+import { contactCopy, pathSteps } from '../../../data/pagesCopy';
 
 // About, Courses and Contact (SCP-162, wireframe approved 2026-12-16). Signed out; the mail request is intercepted, so nothing is sent.
 test.describe('Public pages redesign @regression', () => {
@@ -36,8 +36,8 @@ test.describe('Public pages redesign @regression', () => {
 
   test('[PAGES-UI-004] About tells the story and ends with a next step', async ({ page }) => {
     await page.goto('/about');
-    await expect(page.getByRole('heading', { level: 1 })).toContainText(aboutCopy.headlineLead);
-    for (const c of aboutCopy.chapters) await expect(page.getByRole('heading', { name: c.title })).toBeAttached();
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('Meet Your Instructor');
+    for (const chapter of ['The Dojo', 'The Symphony', 'The Code']) await expect(page.getByRole('heading', { name: new RegExp(chapter) })).toBeAttached();
     const browse = page.getByRole('link', { name: 'Browse courses' });
     await browse.scrollIntoViewIfNeeded();
     await expect(browse).toHaveAttribute('href', '/courses');

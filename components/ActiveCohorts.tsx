@@ -228,7 +228,7 @@ export default function ActiveCohorts({ course: propCourse, hideCurriculum = fal
       </AnimatePresence>
 
       <div className="text-center mb-12">
-        <h2 className="text-4xl font-display font-black text-white mb-4 drop-shadow-lg">Course Breakdown</h2>
+        <h2 className="text-2xl md:text-[32px] font-display font-black text-white mb-4 drop-shadow-lg">Course Breakdown</h2>
         <p className="text-stone-400">Everything included in this program.</p>
       </div>
 
