@@ -427,3 +427,5 @@ Append only. One line per significant change to a testing PRD, plan, spec or the
 - 2026-12-16 SCP-163: optional typing sound on the home intro. New TYPE-UNIT-001..004 and HOME-UI-009 (off by default, plays while scrolling once turned on, silent again when turned off; counts generated keystrokes, it cannot judge how they sound).
 
 - 2026-12-16 — SCP-128: AAPI-EXM-009 compares the admin's Python Batch 1 exam rows before and after grading instead of expecting none; its expected-failure mark is removed. No data changed.
+
+- 2026-12-17 — SCP-164: verify-payment retries the Razorpay order lookup on a 429 (400, 800, 1600 ms). New RZP-UNIT-001..006, using the real SDK against a local server.
