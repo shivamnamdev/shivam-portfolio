@@ -20,7 +20,7 @@ export default async function ContactPage() {
       <main className="flex-grow flex flex-col max-w-6xl mx-auto px-4 sm:px-6 pt-16 pb-8 w-full relative z-10">
         <Reveal className="mb-12">
           <p className="font-mono text-xs text-amber-500 tracking-[0.2em] uppercase mb-4">Contact</p>
-          <h1 className="font-display font-bold tracking-tight text-white text-5xl md:text-7xl leading-[1.02] max-w-4xl [text-wrap:balance]">
+          <h1 className="font-display font-bold tracking-tight text-white text-[28px] md:text-[40px] leading-[1.12] max-w-4xl [text-wrap:balance]">
             Ask me anything. <span className="text-amber-400">There are no silly questions.</span>
           </h1>
         </Reveal>

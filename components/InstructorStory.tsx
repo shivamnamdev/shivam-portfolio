@@ -5,9 +5,9 @@ export default function InstructorStory() {
   return (
     <section className="w-full max-w-4xl mx-auto py-24 relative z-10 text-center md:text-left">
       <div className="text-center mb-16">
-        <h2 className="text-4xl md:text-5xl font-display font-black text-white mb-6 uppercase tracking-wide">
+        <h1 className="text-4xl md:text-5xl font-display font-black text-white mb-6 uppercase tracking-wide">
           Meet Your Instructor
-        </h2>
+        </h1>
         <p className="text-2xl md:text-3xl font-bold text-stone-300 leading-snug max-w-3xl mx-auto">
           Discipline, Craft, and Code aren't three different skills.<br/>
           <span className="text-amber-500 border-b-4 border-amber-500 pb-1">They're one pattern — I just teach it now.</span>

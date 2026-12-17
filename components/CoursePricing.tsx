@@ -140,7 +140,7 @@ export default function CoursePricing({ course }: { course: any }) {
         <span className={`inline-block font-bold px-4 py-1 rounded-full text-xs uppercase tracking-widest mb-4 border ${isClosed ? 'bg-white/5 border-white/10 text-stone-400' : 'bg-amber-500/10 border-amber-500/20 text-amber-400'}`}>
           {isClosed ? (course.format === 'recorded' ? 'Enrollment Opens Soon' : 'Enrollment Closed') : 'Enrollment Open'}
         </span>
-        <h2 className="text-4xl md:text-5xl font-display font-black text-white mb-4">Flexible Pricing <span className="text-amber-500">Plans</span></h2>
+        <h2 className="text-2xl md:text-[32px] font-display font-black text-white mb-4">Flexible Pricing <span className="text-amber-500">Plans</span></h2>
         <p className="text-stone-400 text-lg">{isClosed ? (course.format === 'recorded' ? 'Enrollment has not opened yet — plans are shown for reference.' : 'This cohort is no longer accepting new students — plans are shown for reference.') : 'Choose the plan that suits you best.'}</p>
       </div>
 

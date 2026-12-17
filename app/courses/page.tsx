@@ -24,7 +24,7 @@ export default async function CoursesPage() {
 
         <Reveal className="w-full max-w-6xl mb-12">
           <p className="font-mono text-xs text-amber-500 tracking-[0.2em] uppercase mb-4">Courses</p>
-          <h1 className="text-5xl md:text-7xl font-display font-bold tracking-tight text-white leading-[1.02] mb-5">Start where you are.</h1>
+          <h1 className="text-[28px] md:text-[40px] font-display font-bold tracking-tight text-white leading-[1.12] mb-5">Start where you are.</h1>
           <p className="text-lg md:text-xl text-stone-400 max-w-2xl">Recorded courses you can learn at your own pace, with live doubt sessions, and live cohorts from time to time. Each one starts from the basics and tells you what you will be able to do.</p>
         </Reveal>
 
@@ -36,7 +36,7 @@ export default async function CoursesPage() {
           <section aria-labelledby="free-labs" className="relative overflow-hidden rounded-3xl border border-amber-500/30 bg-gradient-to-br from-amber-500/15 via-amber-500/[0.04] to-transparent p-8 md:p-12 grid grid-cols-1 md:grid-cols-[1.2fr_1fr] gap-10 items-center">
             <div>
               <p className="font-mono text-xs text-amber-400 tracking-[0.2em] uppercase mb-4">Free practice</p>
-              <h3 id="free-labs" className="font-display text-3xl md:text-4xl font-bold text-white mb-4 [text-wrap:balance]">Not sure you can do this? Try one.</h3>
+              <h3 id="free-labs" className="font-display text-2xl md:text-[32px] font-bold text-white mb-4 [text-wrap:balance]">Not sure you can do this? Try one.</h3>
               <p className="text-lg text-stone-300 mb-8 max-w-lg">Python, Git and Linux practice that runs in your browser. Nothing to install, nothing to pay.</p>
               <Link href="/labs" className="inline-flex items-center gap-2 rounded-full bg-amber-500 px-7 py-3.5 font-black text-black hover:bg-amber-400 transition-colors">Try a free lab <ArrowRight size={18} aria-hidden /></Link>
             </div>

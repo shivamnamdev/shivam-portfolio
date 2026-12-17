@@ -1,9 +1,9 @@
 "use client";
 import { useState } from "react";
 import Link from "next/link";
-import { ChevronRight, ChevronDown, Calendar, GraduationCap } from "lucide-react";
+import { ChevronRight, ChevronDown, Calendar } from "lucide-react";
 import SpotlightCard from "@/components/SpotlightCard";
-import { cardPrice, INSTRUCTOR, type GridCourse } from "@/lib/catalogCard";
+import { cardPrice, type GridCourse } from "@/lib/catalogCard";
 import type { CurrencyCode } from "@/lib/pricing";
 
 // The course cards of the catalog, shared by the public /courses page and the admin-only preview (SCP-43). Each card shows the instructor, its price in
@@ -54,7 +54,6 @@ export default function CourseGrid({ courses, hrefBase = "/courses" }: { courses
               <h2 className="text-2xl font-bold text-white mb-3 line-clamp-2 relative z-10">{course.title}</h2>
 
               <p className="flex items-center gap-2 text-stone-300 text-sm font-medium mb-2 relative z-10">
-                <GraduationCap size={16} className="text-amber-500" /> Taught by {INSTRUCTOR}
               </p>
               <div className="flex items-center gap-2 text-stone-400 text-sm font-medium mb-6 relative z-10">
                 <Calendar size={16} className="text-amber-500" />
