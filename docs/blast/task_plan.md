@@ -550,3 +550,26 @@ Sources unchanged (catalog, prices, eligibility). No SQL, no new package. New sh
 - [x] Course pages: no instructor section, curriculum first; tiles without "Taught by"; headings 40px / 32px
 - [x] Certificate redesign with unit tests (CERT-UNIT-001..005)
 - [x] Owner review on the preview server (About keeps the original instructor design), then commit
+
+## 2026-12-18 Razorpay webhook (SCP-169, branch feat/SCP-169-razorpay-webhook) — Blueprint PROPOSED, awaiting owner approval
+
+North Star: a learner who paid is enrolled even when their browser never reaches `/api/verify-payment` (tab closed, outage longer than the SCP-164 retry).
+Integrations: Razorpay (keys exist; needs a NEW `RAZORPAY_WEBHOOK_SECRET`, set in Vercel and in the Razorpay dashboard by the owner), Clerk (read the buyer's name and e-mail), Supabase (`user_enrollments` through `grantEnrollment`), Gmail (welcome mail). No SQL, no new package (`crypto` is built in).
+Source of truth: the Razorpay order's `notes` written by `/api/create-order` (userId, courseSlug, couponCode, planId); price is never taken from the event.
+Delivery: `POST /api/webhooks/razorpay` answers 200 to Razorpay; the learner sees the course on next load.
+
+Data shapes:
+- In: Razorpay event JSON, header `X-Razorpay-Signature` = hex HMAC-SHA256 of the RAW body with `RAZORPAY_WEBHOOK_SECRET`. Events handled: `order.paid` and `payment.captured` (both carry `order_id`); every other event is acknowledged and ignored.
+- `verifyWebhookSignature(rawBody, signature, secret) -> boolean` (`lib/razorpayWebhook.ts`, constant-time compare)
+- `orderIdFromEvent(event) -> string | null` (same file)
+- `settleOrder(orderId) -> { status: 'enrolled' | 'already' | 'ignored', reason? }` (`lib/settleOrder.ts`): fetches the order from Razorpay (with `withRateLimitRetry`), requires `status === 'paid'`, reads notes, looks up the buyer in Clerk, calls `grantEnrollment` (idempotent), settles the coupon and sends the welcome mail only when `created`. The enrol-and-mail steps are MOVED out of `verify-payment` into this function so both routes share one code path and cannot drift; `verify-payment` keeps its session check and returns the same replies.
+- Out: 200 `{ ok: true, status }` for handled or ignored events; 400 bad signature or unreadable body; 500 only when Razorpay or the database failed (Razorpay then retries the event, which is safe because enrolment is idempotent).
+
+Rules: missing `RAZORPAY_WEBHOOK_SECRET` fails closed (500, nothing enrolled); the path is added to `lib/routeAccess.ts` as public (signature, not session, is the check, like the Clerk webhook); no logging of the body or secret.
+
+Tests (unit, `tests/unit/`): signature valid, tampered body, wrong secret, missing or wrong-length header; event parsing for both events and for unknown events; `settleOrder` refuses an unpaid order, an order without notes and an unknown course, and enrols once when called twice (also when `verify-payment` ran first). API test for the route (bad signature 400, valid signature on an unknown order ignored). Docs: `docs/testing`, PRD §13 note, `docs/DATABASE.md` untouched.
+
+Decisions for the owner:
+1. Refactor `verify-payment` to share `settleOrder` (recommended: one path) or leave it untouched and duplicate the logic in the webhook (smaller diff, risk of drift).
+2. The welcome mail goes out from whichever path enrols first (recommended), so nobody is mailed twice.
+3. You create the webhook in the Razorpay dashboard (URL `/api/webhooks/razorpay`, events `order.paid` and `payment.captured`) and set `RAZORPAY_WEBHOOK_SECRET` in Vercel after merge.

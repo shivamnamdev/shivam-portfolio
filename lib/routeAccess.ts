@@ -17,6 +17,7 @@ const PUBLIC_EXACT = [
   '/api/send-email',
   '/api/banners', // visitors see banners too; the route reads the session itself when there is one
   '/api/webhooks/clerk', // verified by its Svix signature in the handler, never by a session
+  '/api/webhooks/razorpay', // verified by the X-Razorpay-Signature HMAC in the handler, never by a session (SCP-169)
 ] as const;
 
 const PUBLIC_PREFIXES = [
