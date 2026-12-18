@@ -185,6 +185,12 @@ test.describe('Open Labs learner pages (L3) @regression', () => {
     const held = new Promise<void>((done) => { release = done; });
     await page.route('**/api/labs/challenges/add-two', async (route) => { if (submitted) await held; await route.fallback(); });
     await page.goto('/labs/python-basics/add-two');
+    // SCP-165: this test needs the SAVED path (a signed-in submit refetches the challenge). On the nightly run the page once came up signed out,
+    // Submit was graded as a guest, no refetch followed and the wait below hung for the whole 120 s. Check the account button first; if the
+    // session did not reach the page, reload once, and otherwise fail here, fast, with the real cause.
+    const account = page.locator('.cl-userButtonTrigger').first();
+    if (!(await account.isVisible({ timeout: 15_000 }).catch(() => false))) await page.reload();
+    await expect(account, 'the learner is signed in on the challenge page (SCP-165)').toBeVisible({ timeout: 20_000 });
     await typeCode(page, SOLUTION);
     submitted = true;
     const reload = page.waitForRequest((r) => r.method() === 'GET' && r.url().endsWith('/api/labs/challenges/add-two'));
