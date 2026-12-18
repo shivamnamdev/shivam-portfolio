@@ -7,6 +7,7 @@ import { auth, currentUser } from "@clerk/nextjs/server";
 import { grantEnrollment } from "@/lib/enrollments";
 import { getDisplayName, getPrimaryEmail } from "@/lib/serverAuth";
 import { escapeHtml } from "@/lib/escapeHtml";
+import { withRateLimitRetry } from "@/lib/razorpayRetry";
 import { formatPrice, toCurrencyCode } from "@/lib/pricing";
 import { getSellable, settleCoupon } from "@/lib/catalog/commerce";
 import { getLinks } from "@/lib/catalog/learning";
@@ -40,7 +41,7 @@ export async function POST(req: NextRequest) {
     const razorpay = new Razorpay({ key_id: keyId, key_secret: secret });
     let order;
     try {
-      order = await razorpay.orders.fetch(razorpay_order_id);
+      order = await withRateLimitRetry(() => razorpay.orders.fetch(razorpay_order_id));   // SCP-164: the learner has paid, ride out a short rate limit
     } catch (fetchError) {
       // SCP-66: Razorpay answers 400/404 for an id it does not know. That is a bad request, not a server fault.
       const status = (fetchError as { statusCode?: number })?.statusCode;
