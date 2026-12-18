@@ -432,3 +432,4 @@ Append only. One line per significant change to a testing PRD, plan, spec or the
 - 2026-12-17 SCP-167: the instructor story from the course pages is now the About page, in its original design (owner's choice). PAGES-UI-004 checks its heading and three chapters.
 
 - 2026-12-17 — SCP-164: verify-payment retries the Razorpay order lookup on a 429 (400, 800, 1600 ms). New RZP-UNIT-001..006, using the real SDK against a local server.
+- 2026-12-18 — SCP-169: new Razorpay webhook `POST /api/webhooks/razorpay`; verify-payment and the webhook share `lib/settleOrder.ts`. New RZW-UNIT-001..009, SET-UNIT-001..011, PAYA-WHK-001..006; SITEURL-UNIT-006 now reads the mail from `lib/settleOrderDeps.ts`; route-access spec lists the new public path.

@@ -626,6 +626,7 @@ flowchart LR
 | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Client / Server | Supabase client |
 | `SUPABASE_SERVICE_ROLE_KEY` | Server | Required: every server route reads and writes the locked tables with it (missing key = logged error and failing routes, 2026-11-02 incident) |
 | `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `NEXT_PUBLIC_RAZORPAY_KEY_ID` | Server / Client | Payments |
+| `RAZORPAY_WEBHOOK_SECRET` | Server | Signs Razorpay's `order.paid` / `payment.captured` calls to `POST /api/webhooks/razorpay` (SCP-169); missing = the webhook answers 500 and enrols nobody. Set the same value in the Razorpay dashboard webhook |
 | `GMAIL_USER`, `GMAIL_APP_PASSWORD` | Server | Email |
 | `NEXT_PUBLIC_YOUTUBE_API_KEY` | Client | YouTube metadata |
 | `OPENAI_API_KEY` | Server | AI tutor (currently unused) |

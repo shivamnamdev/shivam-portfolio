@@ -101,3 +101,17 @@ All 41 cases automated or recorded as a `test.fixme` with a reason; known failur
 ## 14. References
 
 [PRD 04](04-ui-checkout-flow.md), [PRD 13 §13 known issues](../../PRD_TM_DIGITAL_LEARNING_PLATFORM.md), `lib/pricing.ts`, `lib/enrollments.ts`, `data/coupons.ts`.
+
+## Addendum (SCP-169): Razorpay webhook
+
+`POST /api/webhooks/razorpay` enrols a learner whose browser never reached `/api/verify-payment`. Public path; the check is the `X-Razorpay-Signature` HMAC-SHA256 of the raw body with `RAZORPAY_WEBHOOK_SECRET`. Events `order.paid` and `payment.captured` carry an order id; any other signed event is acknowledged and ignored. Course, buyer and coupon come from the order's notes (written by `create-order`), never from the event; the order must be `paid` at Razorpay. `verify-payment` and the webhook share `lib/settleOrder.ts`, so whichever arrives first enrols, spends the coupon and sends the one welcome mail, and the other answers `already`.
+
+| Reply | When |
+|---|---|
+| 200 `{ ok, status: 'enrolled' \| 'already' }` | paid order settled |
+| 200 `{ ok, status: 'ignored' }` | other event, unknown order, unpaid order, order without course details (a retry cannot improve these) |
+| 400 | missing or wrong signature, body that is not JSON |
+| 500 | no webhook secret set (fails closed), or Razorpay / database failed (Razorpay retries; safe because enrolment is idempotent) |
+
+Cases: unit `RZW-UNIT-001..009` (signature, event), `SET-UNIT-001..011` (settle rules); API `PAYA-WHK-001..006` (`tests/api/razorpay-webhook.spec.ts`; 004..006 need the same `RAZORPAY_WEBHOOK_SECRET` in the run and the server and skip otherwise). Not covered by an automated test: a real paid order from Razorpay (manual test-mode payment with the browser closed before the redirect).
+

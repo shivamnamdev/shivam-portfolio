@@ -551,7 +551,7 @@ Sources unchanged (catalog, prices, eligibility). No SQL, no new package. New sh
 - [x] Certificate redesign with unit tests (CERT-UNIT-001..005)
 - [x] Owner review on the preview server (About keeps the original instructor design), then commit
 
-## 2026-12-18 Razorpay webhook (SCP-169, branch feat/SCP-169-razorpay-webhook) — Blueprint PROPOSED, awaiting owner approval
+## 2026-12-18 Razorpay webhook (SCP-169, branch feat/SCP-169-razorpay-webhook) — Blueprint APPROVED 2026-12-18 (decisions 1 and 2 as recommended)
 
 North Star: a learner who paid is enrolled even when their browser never reaches `/api/verify-payment` (tab closed, outage longer than the SCP-164 retry).
 Integrations: Razorpay (keys exist; needs a NEW `RAZORPAY_WEBHOOK_SECRET`, set in Vercel and in the Razorpay dashboard by the owner), Clerk (read the buyer's name and e-mail), Supabase (`user_enrollments` through `grantEnrollment`), Gmail (welcome mail). No SQL, no new package (`crypto` is built in).
@@ -573,3 +573,7 @@ Decisions for the owner:
 1. Refactor `verify-payment` to share `settleOrder` (recommended: one path) or leave it untouched and duplicate the logic in the webhook (smaller diff, risk of drift).
 2. The welcome mail goes out from whichever path enrols first (recommended), so nobody is mailed twice.
 3. You create the webhook in the Razorpay dashboard (URL `/api/webhooks/razorpay`, events `order.paid` and `payment.captured`) and set `RAZORPAY_WEBHOOK_SECRET` in Vercel after merge.
+
+- [x] Step 1 logic with unit tests (RZW-UNIT-001..009, SET-UNIT-001..011); unit suite 663 passed, 3 skipped, tsc clean
+- [x] Step 2 route, `verify-payment` moved onto `settleOrder`, public path; payment + webhook API specs on QA 34 passed (2 failed only for the unset QA free-coupon users)
+- [ ] Owner: create the webhook in the Razorpay dashboard and set `RAZORPAY_WEBHOOK_SECRET` in Vercel (and for Jenkins api job to run PAYA-WHK-004..006); one manual test-mode payment with the tab closed
