@@ -222,3 +222,5 @@ Append one line per significant change to architecture, schema, or integrations:
 - 2026-12-16 — SCP-163 the home page opens on a scroll-driven intro (the former closing section, `components/home/HomeIntro.tsx`) with an optional typing sound, off by default and generated in the browser (`lib/typingSound.ts`) — owner request; no SQL, no new package
 - 2026-12-17 — SCP-167 home and course pages lead with the product: instructor sections removed (the story stays on `/about`), smaller headings (40px / 32px) — owner approved mockup; no SQL, no new package
 - 2026-12-17 — SCP-168 completion certificate redesigned, drawn by `lib/certificate.ts` in the browser; eligibility unchanged — owner request; no SQL, no new package
+- 2026-12-18 — SCP-169 Razorpay webhook `POST /api/webhooks/razorpay` (signed, idempotent, shares `lib/settleOrder.ts` with verify-payment); new env var `RAZORPAY_WEBHOOK_SECRET` — a paid learner is enrolled even if the browser never calls verify-payment; no SQL, no new package
+

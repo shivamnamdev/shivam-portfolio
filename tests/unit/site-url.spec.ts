@@ -33,7 +33,7 @@ test.describe('site address', () => {
   });
 
   test('SITEURL-UNIT-006 the app does not hard-code the address', () => {
-    const files = ['app/layout.tsx', 'app/api/verify-payment/route.ts', 'app/api/webhooks/clerk/route.ts', 'lib/adminApi/emailTemplates.ts',
+    const files = ['app/layout.tsx', 'lib/settleOrderDeps.ts', 'app/api/webhooks/clerk/route.ts', 'lib/adminApi/emailTemplates.ts',
       'lib/adminApi/notifications.ts', 'app/api-docs/ApiDocsClient.tsx', 'app/learning/[slug]/page.tsx', 'app/privacy/page.tsx'];
     for (const file of files) {
       const text = readFileSync(join(process.cwd(), file), 'utf8');
