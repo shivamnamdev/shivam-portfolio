@@ -1,10 +1,10 @@
 'use client';
 import { useEffect, useState, type KeyboardEvent } from 'react';
 import Link from 'next/link';
-import { Bell, Calendar, ChevronRight, GraduationCap } from 'lucide-react';
+import { Bell, Calendar, ChevronRight } from 'lucide-react';
 import { motion, useReducedMotion } from 'framer-motion';
 import FlowTiles from './FlowTiles';
-import { cardPrice, INSTRUCTOR, type GridCourse } from '@/lib/catalogCard';
+import { cardPrice, type GridCourse } from '@/lib/catalogCard';
 import { COURSES_TABS, catalogTabs, tabFromHash, type CoursesTab } from '@/lib/coursesPage';
 import { whatsappLink } from '@/lib/homeLinks';
 import { homePaths } from '@/data/homePage';
@@ -35,7 +35,6 @@ function CoursePanel({ course, currency, whatsappNumber }: { course: GridCourse;
       <FlowTiles steps={steps} more={course.modules.length > 0 ? course.moreModules : 0} />
       <div className="flex flex-col md:flex-row md:items-center gap-4 border-t border-white/10 pt-5">
         <div className="flex flex-col gap-1.5 text-sm min-w-0 md:flex-1">
-          <p className="flex items-center gap-2 text-stone-300 font-medium"><GraduationCap size={16} className="text-amber-500 shrink-0" aria-hidden /> Taught by {INSTRUCTOR}</p>
           <p className="flex items-center gap-2 text-stone-400 font-medium"><Calendar size={16} className="text-amber-500 shrink-0" aria-hidden /> <span>{course.duration}</span></p>
         </div>
         <div className="flex flex-col sm:flex-row gap-3">

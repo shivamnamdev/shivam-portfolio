@@ -3,7 +3,6 @@
 // Pure, so the rules are unit-tested (tests/unit/catalog-card.spec.ts). Prices are only ever read from the course's own price labels, never converted.
 import { formatPrice, parsePrice, type CurrencyCode } from "./pricing";
 
-export const INSTRUCTOR = "Shivam Namdev";
 export const PREVIEW_LIMIT = 6;
 
 export type CardCourse = {

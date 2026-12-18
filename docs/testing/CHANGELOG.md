@@ -427,5 +427,8 @@ Append only. One line per significant change to a testing PRD, plan, spec or the
 - 2026-12-16 SCP-163: optional typing sound on the home intro. New TYPE-UNIT-001..004 and HOME-UI-009 (off by default, plays while scrolling once turned on, silent again when turned off; counts generated keystrokes, it cannot judge how they sound).
 
 - 2026-12-16 — SCP-128: AAPI-EXM-009 compares the admin's Python Batch 1 exam rows before and after grading instead of expecting none; its expected-failure mark is removed. No data changed.
+- 2026-12-17 SCP-167: home and course pages are product first. HOME-UI-001/002/004/006/007 and PUB-LAND-001/003/004/005/006 follow the new sections (HOME-UI-004 now asserts there is no instructor section; learning paths stay covered by PAGES-UI-002). CDP-003 asserts no "Taught by" line; CDP-003b and CARD-UNIT-001 removed with the line.
+- 2026-12-17 SCP-168: completion certificate redesigned, drawing moved to `lib/certificate.ts`. New CERT-UNIT-001..005, including that a Git certificate says nothing about Python.
+- 2026-12-17 SCP-167: the instructor story from the course pages is now the About page, in its original design (owner's choice). PAGES-UI-004 checks its heading and three chapters.
 
 - 2026-12-17 — SCP-164: verify-payment retries the Razorpay order lookup on a 429 (400, 800, 1600 ms). New RZP-UNIT-001..006, using the real SDK against a local server.

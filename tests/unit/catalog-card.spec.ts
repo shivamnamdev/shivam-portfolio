@@ -1,14 +1,10 @@
 import { test, expect } from '@playwright/test';
-import { cardPreview, cardPrice, INSTRUCTOR, type CardCourse } from '../../lib/catalogCard';
+import { cardPreview, cardPrice, type CardCourse } from '../../lib/catalogCard';
 
 // Unit level: what a catalog card shows (SCP-43). No database, no network.
 const single: CardCourse = { enrollmentClosed: false, pricing: { inr: { currentPrice: '₹1,999' }, usd: { currentPrice: '$25' } } };
 
 test.describe('Catalog card rules @unit', () => {
-  test('[CARD-UNIT-001] the instructor is Shivam Namdev', () => {
-    expect(INSTRUCTOR).toBe('Shivam Namdev');
-  });
-
   test('[CARD-UNIT-002] cardPrice: a single-price course follows the currency, with no note', () => {
     expect(cardPrice(single, 'INR')).toEqual({ label: '₹1,999' });
     expect(cardPrice(single, 'USD')).toEqual({ label: '$25' });

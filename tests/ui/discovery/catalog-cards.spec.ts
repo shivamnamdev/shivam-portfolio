@@ -49,8 +49,9 @@ test.describe('PRD03 Course discovery cards @regression', () => {
     }
   });
 
-  test('[CDP-003] (SCP-61) each card shows the instructor', async ({ page }) => {
-    await expect(card(page, listed[0].title).getByText(/instructor|by shivam|taught by/i)).toBeVisible();
+  test('[CDP-003] (SCP-167) a card sells the course: no instructor line', async ({ page }) => {
+    await expect(card(page, listed[0].title)).toBeVisible();
+    await expect(page.getByText(/taught by/i)).toHaveCount(0);
   });
 
   // Decision 2026-11-18 (SCP-43): no rating is shown, because the platform holds no review data and none is invented.
@@ -70,9 +71,6 @@ test.describe('PRD03 Course discovery cards @regression', () => {
     await expect(inr).toHaveAttribute('aria-pressed', 'true');
   });
 
-  test('[CDP-003b] (SCP-61) the instructor line names Shivam Namdev on every card', async ({ page }) => {
-    for (const c of listed) await expect(card(page, c.title).getByText('Taught by Shivam Namdev')).toBeVisible();
-  });
 
   // SCP-162: the syllabus is no longer behind a "Quick preview" toggle; its modules are the step tiles of each course panel.
   test('[CDP-009][CDP-010] (SCP-63, SCP-162) the syllabus is shown as step tiles without leaving the catalog', async ({ page }) => {

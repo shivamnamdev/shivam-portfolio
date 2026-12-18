@@ -1402,47 +1402,16 @@ sys.settrace(_trace_calls)
 
   const handleGenerateCertificate = async () => {
     try {
-      const { jsPDF } = await import("jspdf");
+      const [{ jsPDF }, { drawCertificate, certificateFilename }] = await Promise.all([import("jspdf"), import("@/lib/certificate")]);
       const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
-      
-      doc.setFillColor(18, 18, 18); doc.rect(0, 0, 297, 210, 'F');
-      doc.setDrawColor(245, 158, 11); doc.setLineWidth(1.5); doc.rect(12, 12, 273, 186);
-      doc.setDrawColor(251, 191, 36); doc.setLineWidth(0.5); doc.rect(15, 15, 267, 180);
-
-      doc.setFont("helvetica", "bold"); doc.setFontSize(38); doc.setTextColor(255, 255, 255);
-      doc.text("CERTIFICATE OF COMPLETION", 148.5, 45, { align: "center" });
-
-      doc.setFont("helvetica", "italic"); doc.setFontSize(14); doc.setTextColor(168, 162, 158);
-      doc.text("This prestigious credential is proudly presented to", 148.5, 70, { align: "center" });
-
       const studentName = String(user?.fullName || user?.firstName || "Dedicated Student");
-      doc.setFont("helvetica", "bold"); doc.setFontSize(42); doc.setTextColor(245, 158, 11);
-      doc.text(studentName.toUpperCase(), 148.5, 95, { align: "center" });
-
-      doc.setFont("helvetica", "normal"); doc.setFontSize(14); doc.setTextColor(214, 211, 209);
-      doc.text(`for successfully completing the curriculum and passing all technical requirements in:`, 148.5, 120, { align: "center" });
-      
-      doc.setFont("helvetica", "bold");
-      // Certificates never show the batch number, e.g. "Python Live Session (Batch 1)" -> "Python Live Session"
-      const certificateTitle = String(courseDetails?.title || "Python Foundation & Logic Building").replace(/\s*\(Batch\s*\d+\)/i, '').trim();
-      doc.text(certificateTitle, 148.5, 135, { align: "center" });
-
-      doc.setFont("helvetica", "italic"); doc.setFontSize(12); doc.setTextColor(168, 162, 158);
-      doc.text("demonstrating the ability to read, understand, debug, and build Python programs independently.", 148.5, 150, { align: "center" });
-
-      const today = new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
-      const uniqueId = `SA-${Math.random().toString(36).substring(2, 10).toUpperCase()}`;
-      
-      doc.setFont("courier", "bold"); doc.setFontSize(11); doc.setTextColor(251, 191, 36);
-      doc.text(`ISSUED: ${today.toUpperCase()}`, 30, 175); doc.text(`VERIFICATION ID: ${uniqueId}`, 30, 182);
-
-      doc.setFont("helvetica", "bold"); doc.setFontSize(18); doc.setTextColor(255, 255, 255);
-      doc.text("Shivam Namdev", 250, 168, { align: "center" });
-      doc.setDrawColor(168, 162, 158); doc.setLineWidth(0.5); doc.line(210, 172, 290, 172);
-      doc.setFont("helvetica", "normal"); doc.setFontSize(10); doc.setTextColor(168, 162, 158);
-      doc.text("Python Mentor & Software Professional", 250, 182, { align: "center" });
-
-      doc.save(`${studentName.replace(/\s+/g, '_')}_Certificate.pdf`);
+      drawCertificate(doc, {
+        studentName,
+        courseTitle: String(courseDetails?.title || "Python Foundation & Logic Building"),
+        issued: new Date(),
+        id: `SA-${Math.random().toString(36).substring(2, 10).toUpperCase()}`,
+      });
+      doc.save(certificateFilename(studentName));
     } catch (error) {
       alert("Something went wrong while generating your certificate.");
     }

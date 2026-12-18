@@ -18,7 +18,7 @@ export default function FAQ({ items = faqs }: { items?: { q: string; a: string }
   return (
     <section className="w-full relative z-10 py-20 max-w-3xl mx-auto">
       <div className="text-center mb-12">
-        <h2 className="text-4xl md:text-5xl font-display font-black text-white mb-4 drop-shadow-md">Frequently Asked Questions</h2>
+        <h2 className="text-2xl md:text-[32px] font-display font-black text-white mb-4 drop-shadow-md">Frequently Asked Questions</h2>
         <p className="text-stone-400 text-lg">Everything you need to know before joining.</p>
       </div>
 

@@ -35,7 +35,7 @@ export default function Differentiators({ course }: DifferentiatorProps) {
         <div className="inline-flex items-center justify-center p-3 bg-amber-500/10 rounded-full border border-amber-500/20 mb-6 shadow-[0_0_30px_rgba(245,158,11,0.15)]">
           <Award className="text-amber-500" size={32} />
         </div>
-        <h2 className="text-3xl md:text-5xl font-display font-black text-white mb-4 uppercase tracking-wide">
+        <h2 className="text-2xl md:text-[32px] font-display font-black text-white mb-4 uppercase tracking-wide">
           What Makes This Cohort <span className="text-amber-500">Different?</span>
         </h2>
         {course.differentiatorsTagline && (

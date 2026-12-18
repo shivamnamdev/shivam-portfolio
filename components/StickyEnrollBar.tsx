@@ -21,6 +21,7 @@ export default function StickyEnrollBar({ targetId, priceLabel, ctaLabel = 'Enro
       }
     });
     if (hero) observer.observe(hero);
+    else setHeroVisible(false); // a page without a hero: only the intro and the target hide the bar
     if (intro) observer.observe(intro);
     if (target) observer.observe(target);
     return () => observer.disconnect();
