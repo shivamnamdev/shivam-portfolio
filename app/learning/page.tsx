@@ -80,7 +80,7 @@ export default function LearningDashboard() {
 
   if (!isLoaded || !isSignedIn || isFetchingData) {
     return (
-      <div className="min-h-screen flex flex-col bg-black">
+      <div className="min-h-screen flex flex-col">
         <Navbar />
         <div className="flex-grow flex flex-col items-center justify-center gap-4">
           <Loader2 className="animate-spin text-amber-500" size={48} />
@@ -94,7 +94,7 @@ export default function LearningDashboard() {
   const firstName = user.firstName || 'Student';
 
   return (
-    <div className="relative min-h-screen flex flex-col bg-black selection:bg-amber-500/30">
+    <div className="relative min-h-screen flex flex-col selection:bg-amber-500/30">
       <div className="absolute inset-0 bg-grid-pattern z-0 opacity-30 pointer-events-none" />
       <Navbar />
       
@@ -120,7 +120,7 @@ export default function LearningDashboard() {
             </h2>
 
             {enrolledCourses.length === 0 && coursesFailed ? (
-              <SpotlightCard className="p-10 text-center flex flex-col items-center bg-[#0a0a0a]">
+              <SpotlightCard className="p-10 text-center flex flex-col items-center bg-[#0b0d12]">
                 <h3 className="text-2xl font-bold text-white mb-2">We couldn't load your courses</h3>
                 <p className="text-stone-400 mb-8">This is a connection problem, not a problem with your enrolment. Please try again.</p>
                 <button onClick={() => setReloadKey(k => k + 1)} className="px-8 py-3.5 rounded-full bg-amber-500 text-black font-black hover:bg-amber-400 transition-colors">
@@ -128,20 +128,20 @@ export default function LearningDashboard() {
                 </button>
               </SpotlightCard>
             ) : enrolledCourses.length === 0 ? (
-              <SpotlightCard className="p-10 text-center flex flex-col items-center bg-[#0a0a0a]">
+              <SpotlightCard className="p-10 text-center flex flex-col items-center bg-[#0b0d12]">
                 <div className="w-16 h-16 bg-white/5 border border-white/10 rounded-full flex items-center justify-center mb-6">
                   <BookOpen size={32} className="text-stone-500" />
                 </div>
                 <h3 className="text-2xl font-bold text-white mb-2">No courses yet!</h3>
                 <p className="text-stone-400 mb-8">You haven't enrolled in any cohorts. Ready to level up?</p>
-                <button onClick={() => router.push('/courses')} className="px-8 py-3.5 rounded-full bg-amber-500 text-black font-black hover:bg-amber-400 transition-colors shadow-[0_0_20px_rgba(245,158,11,0.2)]">
+                <button onClick={() => router.push('/courses')} className="px-8 py-3.5 rounded-full bg-amber-500 text-black font-black hover:bg-amber-400 transition-colors shadow-[0_0_20px_rgba(245,200,15,0.2)]">
                   Browse Catalog
                 </button>
               </SpotlightCard>
             ) : (
               enrolledCourses.map((course) => (
                 // 🚨 THE FIX: Replaced muddy div with Pitch Black SpotlightCard!
-                <SpotlightCard key={course.id} className="p-8 group bg-gradient-to-br from-[#121212] to-[#0a0a0a]">
+                <SpotlightCard key={course.id} className="p-8 group bg-gradient-to-br from-[#171a21] to-[#0b0d12]">
                   <div className="absolute top-0 right-0 w-48 h-48 bg-amber-500/10 blur-[50px] pointer-events-none transition-opacity opacity-50 group-hover:opacity-100" />
                   
                   <div className="flex justify-between items-start mb-6 relative z-10">
@@ -160,7 +160,7 @@ export default function LearningDashboard() {
                     <button onClick={() => router.push(`/live/${course.slug}`)} className="flex-1 py-4 rounded-xl bg-stone-900 border border-stone-700 text-white font-bold flex items-center justify-center gap-2 hover:bg-stone-800 transition-colors shadow-md">
                       <PlayCircle size={18} /> Join Live Class
                     </button>)}
-                    <button onClick={() => router.push(`/learning/${course.slug}`)} className="flex-1 py-4 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 text-black font-black flex items-center justify-center gap-2 hover:from-amber-400 hover:to-amber-500 transition-all shadow-[0_0_20px_rgba(245,158,11,0.2)]">
+                    <button onClick={() => router.push(`/learning/${course.slug}`)} className="flex-1 py-4 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 text-black font-black flex items-center justify-center gap-2 hover:from-amber-400 hover:to-amber-500 transition-all shadow-[0_0_20px_rgba(245,200,15,0.2)]">
                       <Video size={18} /> View Recordings
                     </button>
                   </div>
@@ -173,7 +173,7 @@ export default function LearningDashboard() {
           <div className="space-y-6">
             
             {/* 🚨 THE FIX: Upgraded sidebar widgets to SpotlightCards too! */}
-            <SpotlightCard interactive className="p-6 flex flex-row items-center justify-between bg-[#0a0a0a]">
+            <SpotlightCard interactive className="p-6 flex flex-row items-center justify-between bg-[#0b0d12]">
               <div>
                 <h4 className="font-bold text-white mb-1">Current Streak</h4>
                 <p className="text-stone-400 text-sm">Log in daily to keep the fire alive!</p>
@@ -184,7 +184,7 @@ export default function LearningDashboard() {
               </div>
             </SpotlightCard>
 
-            <SpotlightCard interactive className="p-6 bg-[#0a0a0a]">
+            <SpotlightCard interactive className="p-6 bg-[#0b0d12]">
               <h4 className="font-bold text-white flex items-center gap-2 mb-4"><Trophy size={20} className="text-amber-500"/> Global Leaderboard</h4>
               <div className="space-y-3">
                 {leaderboard.map((leader, i) => (
@@ -204,7 +204,7 @@ export default function LearningDashboard() {
             <h2 className="text-2xl font-bold text-white flex items-center gap-2 mb-2 mt-8 drop-shadow-sm">
               <FileText size={24} className="text-amber-500" /> Resources
             </h2>
-            <SpotlightCard interactive className="p-6 bg-[#0a0a0a]">
+            <SpotlightCard interactive className="p-6 bg-[#0b0d12]">
               <div className="space-y-3">
                 {enrolledCourses.filter(c => c.resources?.syllabusPdf).length === 0 && (
                   <p className="text-sm text-stone-500">Course resources appear here once you enroll.</p>

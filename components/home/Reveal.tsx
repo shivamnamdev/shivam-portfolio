@@ -24,7 +24,7 @@ export default function Reveal({ children, delay = 0, className }: { children: R
 export function SectionHeading({ eyebrow, title, id, center = false, children }: { eyebrow: string; title: ReactNode; id: string; center?: boolean; children?: ReactNode }) {
   return (
     <Reveal className={`mb-9 ${center ? 'text-center flex flex-col items-center' : ''}`}>
-      <p className="font-mono text-xs text-amber-500 tracking-[0.2em] uppercase mb-4">{eyebrow}</p>
+      <p className="eyebrow mb-4">{eyebrow}</p>
       <h2 id={id} className="text-2xl md:text-[32px] font-display font-bold tracking-tight text-white max-w-4xl leading-[1.15] [text-wrap:balance]">{title}</h2>
       {children && <div className="mt-3 text-base text-stone-400 max-w-2xl">{children}</div>}
     </Reveal>

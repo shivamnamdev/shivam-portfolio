@@ -15,7 +15,7 @@ export default function InstructorStory() {
       </div>
 
       <div className="flex flex-col md:flex-row items-center gap-12 mb-20">
-        <div className="w-48 h-48 md:w-64 md:h-64 rounded-full overflow-hidden border-4 border-white/10 shadow-[0_0_40px_rgba(245,158,11,0.2)] shrink-0">
+        <div className="w-48 h-48 md:w-64 md:h-64 rounded-full overflow-hidden border-4 border-white/10 shadow-[0_0_40px_rgba(245,200,15,0.2)] shrink-0">
           <img src="/shivam.png" alt="Shivam Namdev" className="w-full h-full object-cover" />
         </div>
         <div>
@@ -24,15 +24,15 @@ export default function InstructorStory() {
             If you're new here, let me take you through three chapters of my life that taught me the exact same lesson, three completely different ways.
           </p>
           <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-            <div className="bg-[#121212] p-4 rounded-xl border border-white/5 text-center">
+            <div className="bg-[#171a21] p-4 rounded-xl border border-white/5 text-center">
               <h4 className="text-2xl font-black text-amber-500">50+</h4>
               <p className="text-xs text-stone-500 font-bold uppercase mt-1">Students Mentored</p>
             </div>
-            <div className="bg-[#121212] p-4 rounded-xl border border-white/5 text-center">
+            <div className="bg-[#171a21] p-4 rounded-xl border border-white/5 text-center">
               <h4 className="text-2xl font-black text-amber-500">3</h4>
               <p className="text-xs text-stone-500 font-bold uppercase mt-1">Industry Certifications</p>
             </div>
-            <div className="bg-[#121212] p-4 rounded-xl border border-white/5 text-center col-span-2 md:col-span-1">
+            <div className="bg-[#171a21] p-4 rounded-xl border border-white/5 text-center col-span-2 md:col-span-1">
               <h4 className="text-2xl font-black text-amber-500">1</h4>
               <p className="text-xs text-stone-500 font-bold uppercase mt-1">Core Pattern</p>
             </div>
@@ -42,19 +42,19 @@ export default function InstructorStory() {
 
       <div className="space-y-12 mb-20">
         {/* 🚨 THE FIX: Replaced 'glass-panel' with pure dark mode styling! */}
-        <div className="p-8 rounded-2xl bg-[#121212] border border-white/10 border-l-4 border-l-amber-500 relative shadow-xl">
+        <div className="p-8 rounded-2xl bg-[#171a21] border border-white/10 border-l-4 border-l-amber-500 relative shadow-xl">
           <h4 className="text-xl font-bold text-white mb-2">🥋 The Dojo — Building Discipline</h4>
           <span className="absolute top-8 right-8 text-xs font-black bg-white/10 text-stone-400 px-3 py-1 rounded-full uppercase tracking-widest">Age 17</span>
           <p className="text-stone-400 leading-relaxed mt-4">Selected to represent at the Asian and World Karate Championships. The sparring mats taught me resilience, immense discipline, and the sheer power of a bulletproof mindset. I learned early on that excellence requires showing up every single day.</p>
         </div>
 
-        <div className="p-8 rounded-2xl bg-[#121212] border border-white/10 border-l-4 border-l-blue-500 relative shadow-xl">
+        <div className="p-8 rounded-2xl bg-[#171a21] border border-white/10 border-l-4 border-l-blue-500 relative shadow-xl">
           <h4 className="text-xl font-bold text-white mb-2">🎹 The Symphony — Mastering the Craft</h4>
           <span className="absolute top-8 right-8 text-xs font-black bg-white/10 text-stone-400 px-3 py-1 rounded-full uppercase tracking-widest">Berklee & ABRSM</span>
           <p className="text-stone-400 leading-relaxed mt-4">I traded the mats for a piano keyboard. Studying the rigorous ABRSM syllabus and music production at Berklee taught me how to break down incredibly complex structures into simple, repeatable patterns — the exact skill required for programming.</p>
         </div>
 
-        <div className="p-8 rounded-2xl bg-[#121212] border border-white/10 border-l-4 border-l-green-500 relative shadow-xl">
+        <div className="p-8 rounded-2xl bg-[#171a21] border border-white/10 border-l-4 border-l-green-500 relative shadow-xl">
           <h4 className="text-xl font-bold text-white mb-2">💻 The Code — Architectural Leadership</h4>
           <span className="absolute top-8 right-8 text-xs font-black bg-white/10 text-stone-400 px-3 py-1 rounded-full uppercase tracking-widest">7+ Years Tech</span>
           <p className="text-stone-400 leading-relaxed mt-4">Bringing that same focus to technology, I now lead teams. I design scalable, bulletproof frameworks using my knowledge of Python, Pytest, and Agentic AI. My mission now is to teach others how to stop guessing and start engineering with confidence.</p>

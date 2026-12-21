@@ -11,7 +11,7 @@ import { homePaths } from '@/data/homePage';
 import { pathSteps } from '@/data/pagesCopy';
 import type { CurrencyCode } from '@/lib/pricing';
 
-const PANEL = 'rounded-3xl border border-white/10 bg-[#0a0a0d] bg-[radial-gradient(rgba(255,255,255,0.045)_1px,transparent_1px)] [background-size:22px_22px] p-5 sm:p-7 flex flex-col gap-6';
+const PANEL = 'rounded-3xl border border-white/10 bg-[#0b0d12] bg-[radial-gradient(rgba(255,255,255,0.045)_1px,transparent_1px)] [background-size:22px_22px] p-5 sm:p-7 flex flex-col gap-6';
 
 function CoursePanel({ course, currency, whatsappNumber }: { course: GridCourse; currency: CurrencyCode; whatsappNumber: string }) {
   const reduce = useReducedMotion();

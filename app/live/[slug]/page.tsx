@@ -76,7 +76,7 @@ export default function LiveClassLobby(props: { params: Promise<{ slug: string }
       {/* The Secure Gateway UI */}
       <div className="flex-grow flex flex-col items-center justify-center p-6 text-center">
         
-        <div className="w-24 h-24 bg-amber-100 rounded-full flex items-center justify-center mb-8 border border-amber-200 shadow-[0_0_50px_rgba(245,158,11,0.15)]">
+        <div className="w-24 h-24 bg-amber-100 rounded-full flex items-center justify-center mb-8 border border-amber-200 shadow-[0_0_50px_rgba(245,200,15,0.15)]">
           <Video size={40} className="text-amber-600" />
         </div>
 
@@ -92,7 +92,7 @@ export default function LiveClassLobby(props: { params: Promise<{ slug: string }
             href={courseDetails.liveLink} 
             target="_blank" 
             rel="noreferrer" 
-            className="px-10 py-5 rounded-full bg-gradient-to-r from-amber-500 to-amber-600 text-white font-black text-xl flex items-center gap-3 transition-all hover:scale-105 hover:shadow-[0_0_30px_rgba(245,158,11,0.4)] group"
+            className="px-10 py-5 rounded-full bg-gradient-to-r from-amber-500 to-amber-600 text-white font-black text-xl flex items-center gap-3 transition-all hover:scale-105 hover:shadow-[0_0_30px_rgba(245,200,15,0.4)] group"
           >
             Enter Google Meet <ExternalLink size={24} className="group-hover:translate-x-1 transition-transform" />
           </a>

@@ -192,7 +192,7 @@ export default function ActiveCohorts({ course: propCourse, hideCurriculum = fal
             <motion.div 
               initial={{ scale: 0.9, opacity: 0, y: 20 }} 
               animate={{ scale: 1, opacity: 1, y: 0 }} 
-              className="bg-[#121212] border border-white/10 rounded-3xl p-8 max-w-md w-full text-center shadow-2xl relative overflow-hidden"
+              className="bg-[#171a21] border border-white/10 rounded-3xl p-8 max-w-md w-full text-center shadow-2xl relative overflow-hidden"
             >
               <div className="absolute top-0 right-0 w-48 h-48 bg-green-500/10 blur-[60px] pointer-events-none" />
               
@@ -233,7 +233,7 @@ export default function ActiveCohorts({ course: propCourse, hideCurriculum = fal
       </div>
 
       <div className="flex flex-col gap-12 max-w-6xl mx-auto">
-        <SpotlightCard className="p-6 md:p-10 relative overflow-hidden bg-gradient-to-br from-[#0a0a0a] to-[#121212]">
+        <SpotlightCard className="p-6 md:p-10 relative overflow-hidden bg-gradient-to-br from-[#0b0d12] to-[#171a21]">
           
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 relative z-10 w-full">
             
@@ -255,7 +255,7 @@ export default function ActiveCohorts({ course: propCourse, hideCurriculum = fal
                 <span>{displayCourse.duration}</span>
               </div>
 
-              <div className="bg-[#121212] p-6 rounded-2xl border border-white/10 shadow-2xl mb-6 relative overflow-hidden">
+              <div className="bg-[#171a21] p-6 rounded-2xl border border-white/10 shadow-2xl mb-6 relative overflow-hidden">
                 <div className="absolute top-0 right-0 w-32 h-32 bg-amber-500/5 blur-[50px] pointer-events-none" />
 
                 {displayCourse.enrollmentClosed ? (
@@ -275,9 +275,9 @@ export default function ActiveCohorts({ course: propCourse, hideCurriculum = fal
                   </div>
                 ) : (
                   <div className="relative z-10">
-                    <div className="flex p-1 bg-[#0a0a0a] rounded-xl mb-6 border border-white/10">
-                      <button onClick={() => setRegion('inr')} className={`w-1/2 py-2 rounded-lg text-sm font-bold transition-all flex items-center justify-center gap-2 ${region === 'inr' ? 'bg-[#1a1a1a] text-amber-500 shadow-lg border border-white/10' : 'text-stone-500 hover:text-stone-300'}`}>🇮🇳 India</button>
-                      <button onClick={() => setRegion('usd')} className={`w-1/2 py-2 rounded-lg text-sm font-bold transition-all flex items-center justify-center gap-2 ${region === 'usd' ? 'bg-[#1a1a1a] text-amber-500 shadow-lg border border-white/10' : 'text-stone-500 hover:text-stone-300'}`}><Globe size={16} /> International</button>
+                    <div className="flex p-1 bg-[#0b0d12] rounded-xl mb-6 border border-white/10">
+                      <button onClick={() => setRegion('inr')} className={`w-1/2 py-2 rounded-lg text-sm font-bold transition-all flex items-center justify-center gap-2 ${region === 'inr' ? 'bg-[#1d2129] text-amber-500 shadow-lg border border-white/10' : 'text-stone-500 hover:text-stone-300'}`}>🇮🇳 India</button>
+                      <button onClick={() => setRegion('usd')} className={`w-1/2 py-2 rounded-lg text-sm font-bold transition-all flex items-center justify-center gap-2 ${region === 'usd' ? 'bg-[#1d2129] text-amber-500 shadow-lg border border-white/10' : 'text-stone-500 hover:text-stone-300'}`}><Globe size={16} /> International</button>
                     </div>
 
                     <div className="flex items-end gap-3 mb-2">
@@ -291,10 +291,10 @@ export default function ActiveCohorts({ course: propCourse, hideCurriculum = fal
                     </p>
                     
                     {!isAlreadyEnrolled && (
-                      <div className="mb-6 p-4 rounded-xl border border-white/10 bg-[#0a0a0a]">
+                      <div className="mb-6 p-4 rounded-xl border border-white/10 bg-[#0b0d12]">
                         <label className="text-xs font-bold text-stone-400 uppercase tracking-widest mb-2 block flex items-center gap-1"><Tag size={12}/> Have a Coupon Code?</label>
                         <div className="flex gap-2">
-                          <input type="text" value={couponInput} onChange={(e) => setCouponInput(e.target.value.toUpperCase())} placeholder="Enter code" className="flex-1 px-4 py-2 rounded-lg border border-white/10 bg-[#121212] text-white focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500 font-mono text-sm transition-all" />
+                          <input type="text" value={couponInput} onChange={(e) => setCouponInput(e.target.value.toUpperCase())} placeholder="Enter code" className="flex-1 px-4 py-2 rounded-lg border border-white/10 bg-[#171a21] text-white focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500 font-mono text-sm transition-all" />
                           <button onClick={handleApplyCoupon} className="px-4 py-2 bg-white text-black rounded-lg font-bold text-sm hover:bg-stone-200 transition-colors">Apply</button>
                         </div>
                         {couponMessage.text && <p className={`text-xs font-bold mt-2 ${couponMessage.type === 'error' ? 'text-red-400' : 'text-green-400'}`}>{couponMessage.text}</p>}
@@ -320,7 +320,7 @@ export default function ActiveCohorts({ course: propCourse, hideCurriculum = fal
                       <a
                       href={syllabusPdf}
                       download
-                      className="w-full py-4 rounded-xl border border-white/20 bg-[#0a0a0a] text-stone-300 font-bold text-lg flex items-center justify-center gap-2 hover:bg-white/10 hover:border-amber-500 hover:text-amber-400 transition-all">
+                      className="w-full py-4 rounded-xl border border-white/20 bg-[#0b0d12] text-stone-300 font-bold text-lg flex items-center justify-center gap-2 hover:bg-white/10 hover:border-amber-500 hover:text-amber-400 transition-all">
                       <Download size={20} /> {syllabusLabel}
                       </a> ) : null}
                       </div>
@@ -349,7 +349,7 @@ export default function ActiveCohorts({ course: propCourse, hideCurriculum = fal
             <div className="flex flex-col z-10">
               
               {displayCourse.cohortHighlights && (
-                <div className="mb-10 p-8 rounded-3xl bg-amber-500/5 border border-amber-500/20 shadow-[0_0_30px_rgba(245,158,11,0.1)] relative overflow-hidden">
+                <div className="mb-10 p-8 rounded-3xl bg-amber-500/5 border border-amber-500/20 shadow-[0_0_30px_rgba(245,200,15,0.1)] relative overflow-hidden">
                   <div className="absolute top-0 right-0 w-32 h-32 bg-amber-500/10 blur-[40px] pointer-events-none" />
                   <h4 className="font-display font-black text-2xl text-amber-500 mb-6 relative z-10 uppercase tracking-wide">
                     Cohort Highlights
@@ -371,7 +371,7 @@ export default function ActiveCohorts({ course: propCourse, hideCurriculum = fal
                 {displayCourse.modules?.map((mod: any, i: number) => {
                   const isActive = openModule === i;
                   return (
-                    <div key={i} className={`rounded-2xl overflow-hidden transition-all border bg-[#0a0a0a] ${isActive ? 'border-amber-500 shadow-[0_0_15px_rgba(245,158,11,0.15)]' : 'border-white/10 hover:border-amber-500/50'}`}>
+                    <div key={i} className={`rounded-2xl overflow-hidden transition-all border bg-[#0b0d12] ${isActive ? 'border-amber-500 shadow-[0_0_15px_rgba(245,200,15,0.15)]' : 'border-white/10 hover:border-amber-500/50'}`}>
                       <button onClick={() => setOpenModule(isActive ? null : i)} className="w-full p-4 md:p-5 flex items-center justify-between text-left">
                         <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4">
                           {mod.week && (
@@ -386,7 +386,7 @@ export default function ActiveCohorts({ course: propCourse, hideCurriculum = fal
                       <AnimatePresence>
                         {isActive && (
                           <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden">
-                            <ul className="p-4 md:p-5 pt-0 space-y-3 border-t border-white/10 mt-2 bg-[#121212]">
+                            <ul className="p-4 md:p-5 pt-0 space-y-3 border-t border-white/10 mt-2 bg-[#171a21]">
                               {mod.topics.map((topic: string, idx: number) => (
                                 <li key={idx} className="flex items-start gap-3 text-stone-400 text-sm">
                                   <Code2 size={16} className="text-amber-500/80 mt-0.5 flex-shrink-0" /> {topic}

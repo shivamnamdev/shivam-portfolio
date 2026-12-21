@@ -9,7 +9,7 @@ export default function HomeFaq({ whatsappNumber }: { whatsappNumber: string }) 
     <section className="w-full pt-24" aria-labelledby="faq">
       <div className="grid grid-cols-1 lg:grid-cols-[0.8fr_1.2fr] gap-12 lg:gap-20">
         <Reveal>
-          <p className="font-mono text-xs text-amber-500 tracking-[0.2em] uppercase mb-4">Before you enroll</p>
+          <p className="eyebrow mb-4">Before you enroll</p>
           <h2 id="faq" className="text-2xl md:text-[32px] font-display font-bold tracking-tight text-white leading-[1.05] mb-6">Questions, answered.</h2>
           <p className="text-stone-400 text-base">
             Still unsure?{' '}

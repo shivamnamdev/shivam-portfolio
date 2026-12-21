@@ -66,14 +66,14 @@ export default function NotificationBell() {
     <div className="relative" ref={ref}>
       <button onClick={() => setOpen(!open)} aria-label="Notifications" className="relative p-2 text-stone-400 hover:text-amber-500 hover:bg-white/10 rounded-full transition-all">
         <Bell size={20} />
-        {mounted && unread > 0 && <span data-testid="bell-dot" className="absolute top-1.5 right-2 w-2.5 h-2.5 bg-red-500 border-2 border-[#0a0a0a] rounded-full"></span>}
+        {mounted && unread > 0 && <span data-testid="bell-dot" className="absolute top-1.5 right-2 w-2.5 h-2.5 bg-red-500 border-2 border-[#0b0d12] rounded-full"></span>}
       </button>
       <AnimatePresence>
         {open && (
           <motion.div initial={{ opacity: 0, y: 10, scale: 0.95 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, scale: 0.95, transition: { duration: 0.1 } }}
-            className="absolute right-0 mt-3 w-[300px] md:w-80 bg-[#121212] border border-white/10 rounded-2xl shadow-2xl overflow-hidden flex flex-col z-50 origin-top-right"
+            className="absolute right-0 mt-3 w-[300px] md:w-80 bg-[#171a21] border border-white/10 rounded-2xl shadow-2xl overflow-hidden flex flex-col z-50 origin-top-right"
           >
-            <div className="bg-[#0a0a0a] border-b border-white/5 px-5 py-3 flex justify-between items-center">
+            <div className="bg-[#0b0d12] border-b border-white/5 px-5 py-3 flex justify-between items-center">
               <h3 className="font-bold text-white">Notifications</h3>
               <span data-testid="bell-count" className="text-xs font-bold bg-amber-500/20 text-amber-400 px-2 py-0.5 rounded-full">{mounted ? unread : 0} New</span>
             </div>
@@ -92,7 +92,7 @@ export default function NotificationBell() {
                 </Link>
               ))}
             </div>
-            <div className="p-3 bg-[#0a0a0a] border-t border-white/5 text-center">
+            <div className="p-3 bg-[#0b0d12] border-t border-white/5 text-center">
               <button onClick={() => { void markRead(); setOpen(false); }} className="text-xs font-bold text-amber-500 hover:text-amber-400 transition-colors">Mark all as read</button>
             </div>
           </motion.div>

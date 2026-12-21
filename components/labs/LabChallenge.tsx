@@ -532,5 +532,5 @@ function NavArrow({ href, label, children }: { href: string | null; label: strin
 }
 
 function Shell({ children }: { children: React.ReactNode }) {
-  return <div className="flex min-h-screen flex-col bg-black"><Navbar /><main className="mx-auto w-full max-w-5xl flex-grow px-4 pt-28">{children}</main></div>;
+  return <div className="flex min-h-screen flex-col"><Navbar /><main className="mx-auto w-full max-w-5xl flex-grow px-4 pt-28">{children}</main></div>;
 }

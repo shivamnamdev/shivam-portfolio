@@ -32,7 +32,7 @@ export default function Differentiators({ course }: DifferentiatorProps) {
     <section className="w-full relative z-10 my-24 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
       
       <div className="text-center mb-16">
-        <div className="inline-flex items-center justify-center p-3 bg-amber-500/10 rounded-full border border-amber-500/20 mb-6 shadow-[0_0_30px_rgba(245,158,11,0.15)]">
+        <div className="inline-flex items-center justify-center p-3 bg-amber-500/10 rounded-full border border-amber-500/20 mb-6 shadow-[0_0_30px_rgba(245,200,15,0.15)]">
           <Award className="text-amber-500" size={32} />
         </div>
         <h2 className="text-2xl md:text-[32px] font-display font-black text-white mb-4 uppercase tracking-wide">
@@ -54,7 +54,7 @@ export default function Differentiators({ course }: DifferentiatorProps) {
             viewport={{ once: true }} 
             transition={{ delay: index * 0.1 }}
           >
-            <SpotlightCard className="p-8 h-full flex flex-col items-center text-center bg-[#121212] hover:border-amber-500/50 transition-colors duration-300 group">
+            <SpotlightCard className="p-8 h-full flex flex-col items-center text-center bg-[#171a21] hover:border-amber-500/50 transition-colors duration-300 group">
               <div className="mb-6 transform group-hover:scale-110 transition-transform duration-300">
                 {getIcon(diff.icon)}
               </div>

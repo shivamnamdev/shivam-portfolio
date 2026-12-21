@@ -28,7 +28,7 @@ export default function MentorshipPage() {
   };
 
   return (
-    <div className="relative min-h-screen flex flex-col bg-black">
+    <div className="relative min-h-screen flex flex-col">
       <div className="absolute inset-0 bg-grid-pattern z-0 opacity-50" />
       <Navbar />
       <main className="flex-grow flex flex-col items-center justify-center max-w-3xl mx-auto px-6 py-20 w-full relative z-10">

@@ -1426,7 +1426,7 @@ sys.settrace(_trace_calls)
 
   if (!isLoaded || isVerifying) {
     return (
-      <div className="h-screen w-screen flex flex-col bg-[#0d1117]">
+      <div className="h-screen w-screen flex flex-col bg-[#0b0d12]">
         <div className="flex-grow flex items-center justify-center flex-col gap-4">
           <Loader2 className="animate-spin text-amber-500" size={48} />
           <p className="text-stone-400 font-medium">Verifying your course access...</p>
@@ -1499,7 +1499,7 @@ sys.settrace(_trace_calls)
 
   if (isLoading) {
     return (
-      <div className="h-screen w-screen flex flex-col bg-[#0d1117]">
+      <div className="h-screen w-screen flex flex-col bg-[#0b0d12]">
         <div className="flex-grow flex items-center justify-center flex-col gap-4">
           <Loader2 className="animate-spin text-amber-500" size={48} />
           <p className="text-stone-400 font-medium">Loading your personalized curriculum...</p>
@@ -1519,7 +1519,7 @@ sys.settrace(_trace_calls)
   const isAssignmentCompleted = activeVideo ? completedAssignments.includes(activeVideo.id) : false;
 
   return (
-    <div className="min-h-screen w-full overflow-x-hidden bg-[#0d1117] text-white font-sans">
+    <div className="min-h-screen w-full overflow-x-hidden text-white font-sans">
       {preview && (
         <div role="status" className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 bg-amber-500 px-4 py-2 text-center text-sm font-bold text-black">
           <span>{PREVIEW_BANNER}</span>
@@ -1527,7 +1527,7 @@ sys.settrace(_trace_calls)
         </div>
       )}
       <Banners placement="learning" />
-      <header className="z-50 flex h-16 shrink-0 items-center justify-between border-b border-white/10 bg-[#161b22] px-3 md:px-4">
+      <header className="z-50 flex h-16 shrink-0 items-center justify-between border-b border-white/10 bg-[#12151c] px-3 md:px-4">
         <div className="flex items-center gap-3">
           <Link href={preview ? `/admin/curriculum/${encodeURIComponent(params.slug)}` : '/learning'} className="flex items-center gap-2 text-sm font-bold text-stone-400 transition-colors hover:text-amber-500">
             <ChevronLeft size={16} /> <span className="hidden sm:inline">Back</span>
@@ -1541,7 +1541,7 @@ sys.settrace(_trace_calls)
         <div className="flex items-center gap-2 md:gap-6">
           <div className="hidden md:flex items-center gap-3">
              <span className="text-xs font-bold text-stone-400">{completedTasks}/{totalTasks} Completed</span>
-             <div className="h-2 w-32 overflow-hidden rounded-full border border-white/5 bg-[#0a0c10]">
+             <div className="h-2 w-32 overflow-hidden rounded-full border border-white/5 bg-[#0b0d12]">
                <div className="h-full rounded-full bg-green-500 transition-all duration-1000" style={{ width: `${progressPercentage}%` }}></div>
              </div>
           </div>
@@ -1557,12 +1557,12 @@ sys.settrace(_trace_calls)
       <div className="flex flex-col md:flex-row md:flex-1">
         
         {/* LEFT SIDEBAR (PLAYLIST) */}
-        <aside className="order-2 w-full shrink-0 border-r-0 border-b border-white/10 bg-[#0a0c10] md:order-1 md:w-80 md:border-r md:border-b-0 lg:w-96">
-          <div className="p-5 border-b border-white/5 sticky top-0 bg-[#0a0c10] z-10">
+        <aside className="order-2 w-full shrink-0 border-r-0 border-b border-white/10 bg-[#0b0d12] md:order-1 md:w-80 md:border-r md:border-b-0 lg:w-96">
+          <div className="p-5 border-b border-white/5 sticky top-0 bg-[#0b0d12] z-10">
             <h3 className="font-black text-white text-lg">Course Content</h3>
             <div className="md:hidden mt-3">
               <p className="text-stone-500 text-xs mb-1">{completedTasks}/{totalTasks} Tasks Completed</p>
-              <div className="w-full bg-[#161b22] border border-white/5 rounded-full h-1.5 overflow-hidden">
+              <div className="w-full bg-[#12151c] border border-white/5 rounded-full h-1.5 overflow-hidden">
                 <div className="bg-green-500 h-full rounded-full transition-all" style={{ width: `${progressPercentage}%` }}></div>
               </div>
             </div>
@@ -1590,7 +1590,7 @@ sys.settrace(_trace_calls)
                           }
                           handleVideoChange(video);
                         }} 
-                        className={`w-full text-left flex items-start gap-3 p-3 rounded-xl transition-all ${isLockedAdvanced ? 'opacity-50 cursor-not-allowed bg-stone-900/50' : isActive ? 'bg-[#161b22] border border-amber-500/30 shadow-sm' : 'hover:bg-white/5 border border-transparent'}`}
+                        className={`w-full text-left flex items-start gap-3 p-3 rounded-xl transition-all ${isLockedAdvanced ? 'opacity-50 cursor-not-allowed bg-stone-900/50' : isActive ? 'bg-[#12151c] border border-amber-500/30 shadow-sm' : 'hover:bg-white/5 border border-transparent'}`}
                       >
                         <div className="mt-0.5 flex-shrink-0">
                           {isLockedAdvanced ? <Lock size={16} className="text-stone-600" /> : isVidDone ? <CheckCircle size={16} className="text-green-500" /> :  isDoc ? <FileText size={16} className={isActive ? 'text-amber-500' : 'text-stone-500'} /> : <PlayCircle size={16} className={isActive ? 'text-amber-500' : 'text-stone-500'} />}
@@ -1616,24 +1616,24 @@ sys.settrace(_trace_calls)
         </aside>
 
         {/* MAIN CONTENT AREA */}
-        <main className="order-1 flex-1 overflow-y-auto bg-[#0d1117] md:order-2">
+        <main className="order-1 flex-1 overflow-y-auto bg-[#0b0d12] md:order-2">
           
           {/* 🚨 NEW MODAL: Expected Outcome Viewer */}
           <AnimatePresence>
             {showOutcomeModal && (
               <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/80 backdrop-blur-md p-4 md:p-8">
-                <motion.div initial={{ opacity: 0, scale: 0.95, y: 20 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95, y: 20 }} className="bg-[#0d1117] w-full max-w-4xl rounded-3xl border border-stone-700 shadow-2xl flex flex-col overflow-hidden max-h-[90vh]">
-                  <div className="px-6 py-4 border-b border-stone-800 flex justify-between items-center bg-[#161b22]">
+                <motion.div initial={{ opacity: 0, scale: 0.95, y: 20 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95, y: 20 }} className="bg-[#0b0d12] w-full max-w-4xl rounded-3xl border border-stone-700 shadow-2xl flex flex-col overflow-hidden max-h-[90vh]">
+                  <div className="px-6 py-4 border-b border-stone-800 flex justify-between items-center bg-[#12151c]">
                     <h3 className="text-xl font-bold text-white flex items-center gap-2"><TerminalSquare className="text-amber-500" /> Expected Outcome</h3>
                     <button aria-label="Close code review" onClick={() => setShowOutcomeModal(false)} className="text-stone-400 hover:text-white transition-colors"><X size={24} /></button>
                   </div>
                   {/* 🚨 THE FIX: Rendering the specific step's outcome instead of the whole file! */}
-                  <div className="flex-grow p-6 overflow-y-auto bg-[#0a0c10]">
+                  <div className="flex-grow p-6 overflow-y-auto bg-[#0b0d12]">
                      <pre className="text-sm font-mono text-green-400 whitespace-pre-wrap leading-relaxed">
                        {expectedOutcomeSteps[currentStepIndex] || "No expected outcome provided for this step."}
                      </pre>
                   </div>
-                  <div className="p-4 border-t border-stone-800 bg-[#161b22] flex justify-end">
+                  <div className="p-4 border-t border-stone-800 bg-[#12151c] flex justify-end">
                     <button onClick={() => setShowOutcomeModal(false)} className="px-8 py-3 bg-stone-700 hover:bg-stone-600 text-white rounded-xl font-bold transition-colors">Close</button>
                   </div>
                 </motion.div>
@@ -1647,8 +1647,8 @@ sys.settrace(_trace_calls)
           <AnimatePresence>
             {showSolutionModal && (
               <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/80 backdrop-blur-md p-4 md:p-8">
-                <motion.div role="dialog" aria-modal="true" aria-label="Official Solution and Code Review" initial={{ opacity: 0, scale: 0.95, y: 20 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95, y: 20 }} className="bg-[#0d1117] w-full max-w-6xl rounded-3xl border border-stone-700 shadow-2xl flex flex-col overflow-hidden max-h-[90vh]">
-                  <div className="px-6 py-4 border-b border-stone-800 flex justify-between items-center bg-[#161b22]">
+                <motion.div role="dialog" aria-modal="true" aria-label="Official Solution and Code Review" initial={{ opacity: 0, scale: 0.95, y: 20 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95, y: 20 }} className="bg-[#0b0d12] w-full max-w-6xl rounded-3xl border border-stone-700 shadow-2xl flex flex-col overflow-hidden max-h-[90vh]">
+                  <div className="px-6 py-4 border-b border-stone-800 flex justify-between items-center bg-[#12151c]">
                     <h3 className="text-xl font-bold text-white flex items-center gap-2"><Award className="text-amber-500" /> Official Solution & Code Review</h3>
                     <button ref={solutionCloseRef} aria-label="Close solution" onClick={() => setShowSolutionModal(false)} className="text-stone-400 hover:text-white transition-colors"><X size={24} /></button>
                   </div>
@@ -1659,7 +1659,7 @@ sys.settrace(_trace_calls)
                       <div className="flex-grow overflow-y-auto h-[60vh] p-4 space-y-6" data-testid="review-steps">
                         {review.sharedCode !== null && (
                           <div className="rounded-2xl border border-stone-800 overflow-hidden">
-                            <div className="bg-[#161b22] px-4 py-3 border-b border-stone-800 text-stone-400 text-xs font-mono font-bold uppercase tracking-widest">Your Submitted Code (all steps)</div>
+                            <div className="bg-[#12151c] px-4 py-3 border-b border-stone-800 text-stone-400 text-xs font-mono font-bold uppercase tracking-widest">Your Submitted Code (all steps)</div>
                             <pre className="p-5 text-sm font-mono text-stone-300 whitespace-pre-wrap leading-relaxed">{review.sharedCode}</pre>
                           </div>
                         )}
@@ -1667,12 +1667,12 @@ sys.settrace(_trace_calls)
                           <section key={st.step} aria-label={`Review of step ${st.step}`} className="rounded-2xl border border-stone-800 overflow-hidden flex flex-col md:flex-row">
                             {st.code !== null && (
                               <div className="w-full md:w-1/2 md:border-r border-stone-800 flex flex-col">
-                                <div className="bg-[#161b22] px-4 py-3 border-b border-stone-800 text-stone-400 text-xs font-mono font-bold uppercase tracking-widest">Your Submitted Code (Step {st.step})</div>
+                                <div className="bg-[#12151c] px-4 py-3 border-b border-stone-800 text-stone-400 text-xs font-mono font-bold uppercase tracking-widest">Your Submitted Code (Step {st.step})</div>
                                 <pre className="flex-grow p-5 text-sm font-mono text-stone-300 whitespace-pre-wrap leading-relaxed">{st.hasCode ? st.code : "# No code was written for this step."}</pre>
                               </div>
                             )}
-                            <div className={`w-full ${st.code !== null ? 'md:w-1/2' : ''} flex flex-col bg-[#0a0c10]`}>
-                              <div className="bg-[#161b22] px-4 py-3 border-b border-stone-800 text-amber-500 text-xs font-mono font-bold uppercase tracking-widest flex items-center gap-2"><Code2 size={16}/> Instructor's Solution (Step {st.step})</div>
+                            <div className={`w-full ${st.code !== null ? 'md:w-1/2' : ''} flex flex-col bg-[#0b0d12]`}>
+                              <div className="bg-[#12151c] px-4 py-3 border-b border-stone-800 text-amber-500 text-xs font-mono font-bold uppercase tracking-widest flex items-center gap-2"><Code2 size={16}/> Instructor's Solution (Step {st.step})</div>
                               <pre className="flex-grow p-5 text-sm font-mono text-stone-200 whitespace-pre-wrap leading-relaxed">{st.solution ?? "# No official solution provided for this specific step."}</pre>
                             </div>
                           </section>
@@ -1680,7 +1680,7 @@ sys.settrace(_trace_calls)
                       </div>
                     );
                   })()}
-                  <div className="p-4 border-t border-stone-800 bg-[#161b22] flex justify-end">
+                  <div className="p-4 border-t border-stone-800 bg-[#12151c] flex justify-end">
                     <button onClick={() => setShowSolutionModal(false)} className="px-8 py-3 bg-stone-700 hover:bg-stone-600 text-white rounded-xl font-bold transition-colors">Close Code Review</button>
                   </div>
                 </motion.div>
@@ -1692,8 +1692,8 @@ sys.settrace(_trace_calls)
             
             {/* 🚨 DYNAMIC MEDIA PLAYER (Shows Video OR Document Viewer) */}
             {activeVideo?.type === 'document' ? (
-              <div className="w-full bg-[#121212] rounded-2xl overflow-hidden shadow-2xl aspect-video border border-white/10 relative flex flex-col">
-                <div className="bg-[#161b22] px-4 py-3 border-b border-white/10 flex justify-between items-center z-10">
+              <div className="w-full bg-[#171a21] rounded-2xl overflow-hidden shadow-2xl aspect-video border border-white/10 relative flex flex-col">
+                <div className="bg-[#12151c] px-4 py-3 border-b border-white/10 flex justify-between items-center z-10">
                   <span className="font-bold text-white flex items-center gap-2"><FileText size={18} className="text-amber-500"/> Document Viewer</span>
                   <a href={activeVideo.docUrl} download target="_blank" rel="noreferrer" className="text-xs bg-amber-500 text-black font-bold px-3 py-1.5 rounded-lg hover:bg-amber-400 transition-colors flex items-center gap-1">
                     Download <Download size={12}/>
@@ -1720,7 +1720,7 @@ sys.settrace(_trace_calls)
                </div> 
               </div>
             ) : (
-              <div className="w-full bg-[#0a0c10] rounded-2xl shadow-2xl aspect-video border border-white/10 flex flex-col items-center justify-center text-center p-8 shrink-0">
+              <div className="w-full bg-[#0b0d12] rounded-2xl shadow-2xl aspect-video border border-white/10 flex flex-col items-center justify-center text-center p-8 shrink-0">
                 <div className="w-20 h-20 bg-white/5 border border-white/10 rounded-full flex items-center justify-center mb-4">
                   <Clock size={40} className="text-amber-500" />
                 </div>
@@ -1737,7 +1737,7 @@ sys.settrace(_trace_calls)
 
             {/* Video Action Header */}
             {activeVideo && (
-              <div className="p-6 md:p-8 rounded-2xl border border-white/10 bg-[#121212] shadow-xl relative overflow-hidden shrink-0">
+              <div className="p-6 md:p-8 rounded-2xl border border-white/10 bg-[#171a21] shadow-xl relative overflow-hidden shrink-0">
                 <div className="absolute top-0 right-0 w-32 h-32 bg-amber-500/5 blur-[50px] pointer-events-none" />
                 
                 <div className="relative z-10 flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
@@ -1760,7 +1760,7 @@ sys.settrace(_trace_calls)
                     )}
 
                     {activeVideo.type !== 'document' && (
-                      <button onClick={toggleLike} aria-pressed={hasLiked} className={`px-4 py-3 rounded-xl font-bold text-sm flex items-center justify-center gap-2 transition-colors border ${hasLiked ? 'bg-blue-500/20 text-blue-400 border-blue-500/30' : 'bg-[#1a1a1a] text-stone-400 border-stone-800 hover:bg-[#222]'}`}>
+                      <button onClick={toggleLike} aria-pressed={hasLiked} className={`px-4 py-3 rounded-xl font-bold text-sm flex items-center justify-center gap-2 transition-colors border ${hasLiked ? 'bg-blue-500/20 text-blue-400 border-blue-500/30' : 'bg-[#1d2129] text-stone-400 border-stone-800 hover:bg-[#222]'}`}>
                         <ThumbsUp size={18} className={hasLiked ? "fill-blue-400" : ""} /> {likesCount} {likesCount === 1 ? 'Like' : 'Likes'}
                       </button>
                     )}
@@ -1770,7 +1770,7 @@ sys.settrace(_trace_calls)
                         <CheckCircle size={18} /> {activeVideo.type === 'document' ? 'Read Complete' : 'Video Watched'}
                       </button>
                     ) : (
-                      <button onClick={markAsComplete} disabled={isMarking} className="px-6 py-3.5 rounded-xl bg-amber-500 text-black font-black text-sm flex items-center justify-center gap-2 hover:bg-amber-400 transition-colors shadow-[0_0_20px_rgba(245,158,11,0.2)] disabled:opacity-70">
+                      <button onClick={markAsComplete} disabled={isMarking} className="px-6 py-3.5 rounded-xl bg-amber-500 text-black font-black text-sm flex items-center justify-center gap-2 hover:bg-amber-400 transition-colors shadow-[0_0_20px_rgba(245,200,15,0.2)] disabled:opacity-70">
                       {isMarking ? <Loader2 size={18} className="animate-spin text-black"/> : <CheckCircle size={18} />} {activeVideo.type === 'document' ? 'Mark as Read' : 'Mark Complete'}                      </button>
                     )}
                   </div>
@@ -1780,22 +1780,22 @@ sys.settrace(_trace_calls)
 
             {/* The Tabbed Content Area */}
             {activeVideo && (
-               <div className="bg-[#0a0a0a] rounded-2xl border border-white/10 shadow-2xl overflow-hidden flex flex-col flex-grow min-h-[500px]">
-                <div className="flex overflow-x-auto border-b border-white/10 bg-[#121212] shrink-0">
-                  <button onClick={() => setActiveTab('description')} className={`flex-1 py-4 font-bold text-sm flex justify-center items-center gap-2 transition-all min-w-[150px] ${activeTab === 'description' ? 'text-amber-500 border-b-2 border-amber-500 bg-[#0a0a0a]' : 'text-stone-400 hover:text-stone-200'}`}><AlignLeft size={18} /> Details</button>
-                  <button onClick={() => setActiveTab('qa')} className={`flex-1 py-4 font-bold text-sm flex justify-center items-center gap-2 transition-all min-w-[150px] ${activeTab === 'qa' ? 'text-amber-500 border-b-2 border-amber-500 bg-[#0a0a0a]' : 'text-stone-400 hover:text-stone-200'}`}><MessageCircle size={18} /> Q&A ({comments.length})</button>
+               <div className="bg-[#0b0d12] rounded-2xl border border-white/10 shadow-2xl overflow-hidden flex flex-col flex-grow min-h-[500px]">
+                <div className="flex overflow-x-auto border-b border-white/10 bg-[#171a21] shrink-0">
+                  <button onClick={() => setActiveTab('description')} className={`flex-1 py-4 font-bold text-sm flex justify-center items-center gap-2 transition-all min-w-[150px] ${activeTab === 'description' ? 'text-amber-500 border-b-2 border-amber-500 bg-[#0b0d12]' : 'text-stone-400 hover:text-stone-200'}`}><AlignLeft size={18} /> Details</button>
+                  <button onClick={() => setActiveTab('qa')} className={`flex-1 py-4 font-bold text-sm flex justify-center items-center gap-2 transition-all min-w-[150px] ${activeTab === 'qa' ? 'text-amber-500 border-b-2 border-amber-500 bg-[#0b0d12]' : 'text-stone-400 hover:text-stone-200'}`}><MessageCircle size={18} /> Q&A ({comments.length})</button>
                   {/* 🚨 NEW: MATERIALS TAB FOR ATTACHED DOCUMENTS */}
                   {activeVideo.attachedMaterials && (
-                    <button onClick={() => setActiveTab('materials')} className={`flex-1 py-4 font-bold text-sm flex justify-center items-center gap-2 transition-all min-w-[150px] ${activeTab === 'materials' ? 'text-amber-500 border-b-2 border-amber-500 bg-[#0a0a0a]' : 'text-stone-400 hover:text-stone-200'}`}>
+                    <button onClick={() => setActiveTab('materials')} className={`flex-1 py-4 font-bold text-sm flex justify-center items-center gap-2 transition-all min-w-[150px] ${activeTab === 'materials' ? 'text-amber-500 border-b-2 border-amber-500 bg-[#0b0d12]' : 'text-stone-400 hover:text-stone-200'}`}>
                       <BookOpen size={18} /> Materials
                     </button>
                   )}
                   {activeVideo.githubAssignment && (
                     <>
-                      <button onClick={() => setActiveTab('practice')} className={`flex-1 py-4 font-bold text-sm flex justify-center items-center gap-2 transition-all min-w-[150px] ${activeTab === 'practice' ? 'text-amber-500 border-b-2 border-amber-500 bg-[#0a0a0a]' : 'text-stone-400 hover:text-stone-200'}`}><Code size={18} /> Practice {isAssignmentCompleted && "✅"}</button>
+                      <button onClick={() => setActiveTab('practice')} className={`flex-1 py-4 font-bold text-sm flex justify-center items-center gap-2 transition-all min-w-[150px] ${activeTab === 'practice' ? 'text-amber-500 border-b-2 border-amber-500 bg-[#0b0d12]' : 'text-stone-400 hover:text-stone-200'}`}><Code size={18} /> Practice {isAssignmentCompleted && "✅"}</button>
                        {/* Hide visualizer for exams */}
                        {!activeVideo.githubAssignment.isExam && (
-                      <button onClick={() => setActiveTab('visualize')} className={`flex-1 py-4 font-bold text-sm flex justify-center items-center gap-2 transition-all min-w-[150px] ${activeTab === 'visualize' ? 'text-amber-500 border-b-2 border-amber-500 bg-[#0a0a0a]' : 'text-stone-400 hover:text-stone-200'}`}><Eye size={18} /> 
+                      <button onClick={() => setActiveTab('visualize')} className={`flex-1 py-4 font-bold text-sm flex justify-center items-center gap-2 transition-all min-w-[150px] ${activeTab === 'visualize' ? 'text-amber-500 border-b-2 border-amber-500 bg-[#0b0d12]' : 'text-stone-400 hover:text-stone-200'}`}><Eye size={18} /> 
                       {isGitLab ? 'Git Graph' : 'Visualize'} </button>
                        )}
                     </>
@@ -1818,7 +1818,7 @@ sys.settrace(_trace_calls)
                     <div className="p-6 md:p-8 flex flex-col gap-4">
                       <h3 className="font-bold text-white mb-2">Lesson Materials</h3>
                       {activeVideo.attachedMaterials.map((mat: any, idx: number) => (
-                        <a key={idx} href={mat.url} download target="_blank" rel="noreferrer" className="flex items-center gap-4 p-4 bg-[#121212] border border-white/10 rounded-2xl hover:bg-white/5 transition-colors group">
+                        <a key={idx} href={mat.url} download target="_blank" rel="noreferrer" className="flex items-center gap-4 p-4 bg-[#171a21] border border-white/10 rounded-2xl hover:bg-white/5 transition-colors group">
                            <div className="p-3 bg-amber-500/10 rounded-xl text-amber-500 group-hover:scale-110 transition-transform"><FileText size={20} /></div>
                            <div className="flex-grow">
                              <p className="font-bold text-stone-200 text-sm group-hover:text-amber-400 transition-colors">{mat.title}</p>
@@ -1839,7 +1839,7 @@ sys.settrace(_trace_calls)
                         {comments.length === 0 ? <p className="text-center text-stone-500 text-sm italic py-4">No questions yet. Start the discussion!</p> : comments.map((comment) => (
                           <div key={comment.id} className="flex gap-4">
                             <img src={comment.user_image || "https://www.gravatar.com/avatar/?d=mp"} alt="User" className="w-10 h-10 rounded-full border border-white/10 shadow-sm" />
-                            <div className="flex-grow bg-[#121212] p-4 rounded-2xl rounded-tl-none border border-white/5">
+                            <div className="flex-grow bg-[#171a21] p-4 rounded-2xl rounded-tl-none border border-white/5">
                               <div className="flex justify-between items-center mb-1"><h5 className="font-bold text-white text-sm">{comment.user_name}</h5></div>
                               <p className="text-stone-300 text-sm whitespace-pre-wrap">{comment.content}</p>
                             </div>
@@ -1850,10 +1850,10 @@ sys.settrace(_trace_calls)
                   )}
 
                   {activeTab === 'practice' && activeVideo.githubAssignment && (
-                    //<div className="flex flex-col lg:flex-row h-[700px] bg-[#0d1117] overflow-hidden border-t border-white/10 shadow-inner">
-                    <div className="flex flex-col bg-[#0d1117] lg:flex-row lg:flex-grow">  
-                      <div className="w-full border-b border-stone-800 bg-[#161b22] lg:w-1/3 lg:border-b-0 lg:border-r">
-                        <div className="flex flex-col items-center p-4 border-b border-stone-800 bg-[#0d1117]">
+                    //<div className="flex flex-col lg:flex-row h-[700px] bg-[#0b0d12] overflow-hidden border-t border-white/10 shadow-inner">
+                    <div className="flex flex-col bg-[#0b0d12] lg:flex-row lg:flex-grow">  
+                      <div className="w-full border-b border-stone-800 bg-[#12151c] lg:w-1/3 lg:border-b-0 lg:border-r">
+                        <div className="flex flex-col items-center p-4 border-b border-stone-800 bg-[#0b0d12]">
                           <span className="text-[10px] font-bold text-stone-400 uppercase tracking-widest mb-3">Question {currentStepIndex + 1} of {assignmentSteps.length}</span>
                           <div className="flex gap-1.5 w-full justify-center">
                             {assignmentSteps.map((_, idx) => <div key={idx} className={`h-1.5 w-8 rounded-full ${idx < currentStepIndex ? 'bg-green-500' : idx === currentStepIndex ? 'bg-blue-500' : 'bg-stone-700'}`} />)}
@@ -1877,7 +1877,7 @@ sys.settrace(_trace_calls)
                           )}
                         </div>
 
-                        <div className="p-4 border-t border-stone-800 bg-[#0d1117] flex justify-between items-center gap-2">
+                        <div className="p-4 border-t border-stone-800 bg-[#0b0d12] flex justify-between items-center gap-2">
                           <button onClick={() => handleStepChange(Math.max(0, currentStepIndex - 1))} disabled={currentStepIndex === 0} className={`flex items-center gap-1 px-3 py-2 rounded-lg text-sm font-bold transition-colors ${currentStepIndex === 0 ? 'text-stone-600 cursor-not-allowed' : 'text-stone-300 hover:bg-stone-800 hover:text-white'}`}>
                             <ChevronLeft size={16} /> Prev
                           </button>
@@ -1908,8 +1908,8 @@ sys.settrace(_trace_calls)
                         </div>
                       </div>
 
-                      <div className="min-h-[500px] flex-1 flex-col bg-[#0d1117] min-w-0 lg:flex">
-                        <div className="flex bg-[#161b22] border-b border-stone-800 justify-between items-center pr-4 overflow-x-auto">
+                      <div className="min-h-[500px] flex-1 flex-col bg-[#0b0d12] min-w-0 lg:flex">
+                        <div className="flex bg-[#12151c] border-b border-stone-800 justify-between items-center pr-4 overflow-x-auto">
                           {isGitLab ? (
                             <div className="flex items-center gap-3 px-4 py-2.5">
                               <span className="text-xs font-mono text-stone-500">branch:</span>
@@ -1928,7 +1928,7 @@ sys.settrace(_trace_calls)
                           ) : (
                             <div className="flex">
                               {Object.keys(files).map(filename => (
-                                <div key={filename} onClick={() => setActiveFile(filename)} className={`px-4 py-2.5 text-xs font-mono flex items-center gap-2 cursor-pointer border-r border-stone-800 ${activeFile === filename ? 'bg-[#0d1117] text-amber-400 border-t-2 border-t-amber-500' : 'bg-[#161b22] text-stone-500 hover:text-stone-300 border-t-2 border-t-transparent'}`}>
+                                <div key={filename} onClick={() => setActiveFile(filename)} className={`px-4 py-2.5 text-xs font-mono flex items-center gap-2 cursor-pointer border-r border-stone-800 ${activeFile === filename ? 'bg-[#0b0d12] text-amber-400 border-t-2 border-t-amber-500' : 'bg-[#12151c] text-stone-500 hover:text-stone-300 border-t-2 border-t-transparent'}`}>
                                   <FileText size={14} /> {filename}
                                   {filename !== 'main.py' && <X size={12} className="hover:text-red-400 ml-2" onClick={(e) => { e.stopPropagation(); handleDeleteFile(filename); }}/>}
                                 </div>
@@ -1972,20 +1972,20 @@ sys.settrace(_trace_calls)
                           />
                         </div>
                         )}
-                        <div className={`${isGitLab ? 'flex-grow' : 'h-[200px]'} border-t border-stone-800 flex flex-col bg-[#0d1117] shrink-0`}>
-                          <div className="flex items-center justify-between px-4 py-2 bg-[#161b22] border-b border-stone-800">
+                        <div className={`${isGitLab ? 'flex-grow' : 'h-[200px]'} border-t border-stone-800 flex flex-col bg-[#0b0d12] shrink-0`}>
+                          <div className="flex items-center justify-between px-4 py-2 bg-[#12151c] border-b border-stone-800">
                             <div className="flex gap-4">
                               <span className="text-xs font-mono text-white border-b border-blue-500 pb-1">TERMINAL</span>
                             </div>
                             <button onClick={() => setOutput("")} className="text-stone-500 hover:text-stone-300 text-xs flex items-center gap-1"><RefreshCw size={12}/> Clear</button>
                           </div>
-                          <div className="flex-grow p-4 overflow-y-auto bg-[#0d1117]">
+                          <div className="flex-grow p-4 overflow-y-auto bg-[#0b0d12]">
                             <pre className={`text-sm font-mono whitespace-pre-wrap ${output.startsWith('Error') || output.startsWith('Syntax') || output.includes('❌') ? 'text-red-400' : 'text-green-400'}`}>{output || "shivam@academy:~$ _"}</pre>
                           </div>
                           {isGitLab && (
                             <form
                               onSubmit={(e) => { e.preventDefault(); runGitCommand(); }}
-                              className="flex items-center gap-2 px-4 py-3 bg-[#0a0c10] border-t border-stone-800 shrink-0"
+                              className="flex items-center gap-2 px-4 py-3 bg-[#0b0d12] border-t border-stone-800 shrink-0"
                             >
                               <span className="text-green-400 font-mono text-sm shrink-0">$</span>
                               <input
@@ -2012,14 +2012,14 @@ sys.settrace(_trace_calls)
                     isGitLab ? <GitGraphVisualizer commits={gitRepoState.commits} branch={gitRepoState.branch} />: (
                       // existing Python Tutor iframe block stays here unchanged
                     <div className="p-6 md:p-8 flex flex-col flex-grow">
-                      <div className="bg-[#121212] border border-white/10 p-4 rounded-xl flex justify-between items-center mb-6">
+                      <div className="bg-[#171a21] border border-white/10 p-4 rounded-xl flex justify-between items-center mb-6">
                         <div>
                           <h4 className="font-bold text-white mb-1">Code Visualizer</h4>
                           <p className="text-stone-400 text-sm">Note: The visualizer only steps through your <code className="bg-white/10 px-1 rounded">main.py</code> file.</p>
                         </div>
                       </div>
-                      <div className="w-full bg-[#0d1117] rounded-xl border border-white/10 shadow-inner overflow-hidden flex-grow min-h-[500px] flex flex-col">
-                        <div className="h-10 bg-[#0a0a0a] border-b border-white/10 flex items-center px-4 gap-2 shrink-0">
+                      <div className="w-full bg-[#0b0d12] rounded-xl border border-white/10 shadow-inner overflow-hidden flex-grow min-h-[500px] flex flex-col">
+                        <div className="h-10 bg-[#0b0d12] border-b border-white/10 flex items-center px-4 gap-2 shrink-0">
                           <div className="w-3 h-3 rounded-full bg-red-400"></div>
                           <div className="w-3 h-3 rounded-full bg-amber-400"></div>
                           <div className="w-3 h-3 rounded-full bg-green-400"></div>

@@ -87,7 +87,7 @@ export default async function ShareRedirectPage(props: { params: Promise<{ video
   const destination = await resolveDestination(params.videoId);
 
   return (
-    <div className="min-h-screen bg-[#0d1117] flex flex-col items-center justify-center text-white font-sans p-6 text-center">
+    <div className="min-h-screen flex flex-col items-center justify-center text-white font-sans p-6 text-center">
       <div className="w-12 h-12 border-4 border-amber-500 border-t-transparent rounded-full animate-spin mb-4"></div>
       <h1 className="text-xl font-bold mb-2">Unlocking Secure Classroom...</h1>
       <p className="text-stone-400 text-sm">Please wait while we verify your access and redirect you.</p>

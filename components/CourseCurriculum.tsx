@@ -19,7 +19,7 @@ export default function CourseCurriculum({ modules }: { modules?: Module[] }) {
         {modules.map((mod, i) => {
           const isActive = openModule === i;
           return (
-            <div key={i} className={`rounded-xl overflow-hidden transition-colors border ${isActive ? 'bg-[#121212] border-amber-500/50' : 'border-white/10 hover:border-white/30'}`}>
+            <div key={i} className={`rounded-xl overflow-hidden transition-colors border ${isActive ? 'bg-[#171a21] border-amber-500/50' : 'border-white/10 hover:border-white/30'}`}>
               <button onClick={() => setOpenModule(isActive ? null : i)} aria-expanded={isActive} className="w-full p-5 flex items-center justify-between text-left">
                 <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4">
                   {mod.week && <span className="text-[10px] font-bold uppercase tracking-widest text-stone-500 bg-white/5 px-2 py-1 rounded border border-white/5 w-fit">{mod.week}</span>}
@@ -30,7 +30,7 @@ export default function CourseCurriculum({ modules }: { modules?: Module[] }) {
               <AnimatePresence>
                 {isActive && (
                   <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden">
-                    <ul className="p-5 pt-3 space-y-3 border-t border-white/5 bg-[#0a0a0a]">
+                    <ul className="p-5 pt-3 space-y-3 border-t border-white/5 bg-[#0b0d12]">
                       {mod.topics.map((topic, idx) => (
                         <li key={idx} className="flex items-start gap-3 text-stone-400 text-sm">
                           <Code2 size={16} className="text-amber-500/80 mt-0.5 shrink-0" /> {topic}

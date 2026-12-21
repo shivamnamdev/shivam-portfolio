@@ -33,7 +33,7 @@ export default function PainPoints({ painPoints }: PainPointsProps) {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-6xl mx-auto">
         
         {/* The Old Way */}
-        <SpotlightCard className="p-8 md:p-10 border-red-500/20 bg-[#121212] group">
+        <SpotlightCard className="p-8 md:p-10 border-red-500/20 bg-[#171a21] group">
           <div className="absolute top-0 right-0 w-64 h-64 bg-red-500/5 blur-[80px] pointer-events-none transition-opacity opacity-50 group-hover:opacity-100" />
           <h3 className="text-2xl md:text-3xl font-bold text-white mb-6 relative z-10">The Self-Taught Struggle</h3>
           <ul className="space-y-5 relative z-10">
@@ -47,7 +47,7 @@ export default function PainPoints({ painPoints }: PainPointsProps) {
         </SpotlightCard>
 
         {/* The New Way */}
-        <SpotlightCard className="p-8 md:p-10 border-amber-500/30 bg-gradient-to-br from-[#0a0a0a] to-[#121212] group shadow-[0_0_30px_rgba(245,158,11,0.1)]">
+        <SpotlightCard className="p-8 md:p-10 border-amber-500/30 bg-gradient-to-br from-[#0b0d12] to-[#171a21] group shadow-[0_0_30px_rgba(245,200,15,0.1)]">
           <div className="absolute top-0 right-0 w-64 h-64 bg-amber-500/10 blur-[80px] pointer-events-none transition-opacity opacity-50 group-hover:opacity-100" />
           <h3 className="text-2xl md:text-3xl font-bold text-white mb-6 relative z-10">The Live Cohort Reality</h3>
           <ul className="space-y-5 relative z-10">

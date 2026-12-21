@@ -50,7 +50,7 @@ export default function Terminal() {
   return (
     <motion.div 
       initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 2.4, duration: 0.8 }}
-      className="w-full max-w-2xl rounded-xl overflow-hidden border border-white/10 shadow-[0_8px_32px_rgba(245,158,11,0.15)] bg-[#0a0a0b]/80 backdrop-blur-xl font-mono text-xs sm:text-sm mt-4"
+      className="w-full max-w-2xl rounded-xl overflow-hidden border border-white/10 shadow-[0_8px_32px_rgba(245,200,15,0.15)] bg-[#0b0d12]/80 backdrop-blur-xl font-mono text-xs sm:text-sm mt-4"
     >
       {/* Terminal Header */}
       <div className="flex items-center gap-2 px-4 py-3 bg-white/5 border-b border-white/5">

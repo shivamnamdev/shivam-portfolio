@@ -224,3 +224,4 @@ Append one line per significant change to architecture, schema, or integrations:
 - 2026-12-17 — SCP-168 completion certificate redesigned, drawn by `lib/certificate.ts` in the browser; eligibility unchanged — owner request; no SQL, no new package
 - 2026-12-18 — SCP-169 Razorpay webhook `POST /api/webhooks/razorpay` (signed, idempotent, shares `lib/settleOrder.ts` with verify-payment); new env var `RAZORPAY_WEBHOOK_SECRET` — a paid learner is enrolled even if the browser never calls verify-payment; no SQL, no new package
 
+- 2026-12-21 — SCP-170 dark textured theme across the portal: colours in `tailwind.config.ts`, texture and spotlight in `app/globals.css`, Poppins and Bricolage Grotesque fonts, dark footer, flat yellow buttons (`docs/architecture/dark-theme.md`) — owner request from an approved mockup; no SQL, no new package

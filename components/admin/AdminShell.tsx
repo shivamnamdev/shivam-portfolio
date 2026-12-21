@@ -33,7 +33,7 @@ export default function AdminShell({ email, children }: { email: string; childre
     </nav>
   );
   return (
-    <div className="min-h-screen bg-[#0a0a0a] text-stone-200 md:flex">
+    <div className="min-h-screen text-stone-200 md:flex">
       <header className="flex items-center justify-between border-b border-white/10 px-4 py-3 md:hidden">
         <span className="flex items-center gap-2 font-bold text-white"><ShieldAlert size={18} className="text-amber-500" />Admin</span>
         <button type="button" aria-label={open ? 'Close menu' : 'Open menu'} aria-expanded={open} onClick={() => setOpen(!open)} className="rounded-lg p-2 text-stone-300 hover:bg-white/10">{open ? <X size={20} /> : <Menu size={20} />}</button>

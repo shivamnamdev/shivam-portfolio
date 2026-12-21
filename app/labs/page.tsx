@@ -71,7 +71,7 @@ export default function LabsPage() {
   const tabTracks = current ? filterTracks(tracks ?? [], current, '') : [];
 
   return (
-    <div className="relative flex min-h-screen flex-col bg-black">
+    <div className="relative flex min-h-screen flex-col">
       <Navbar />
       <main className="relative z-10 mx-auto w-full max-w-6xl flex-grow px-4 py-16 sm:px-6">
         <h1 className="font-display text-4xl font-black text-white md:text-6xl">Labs</h1>

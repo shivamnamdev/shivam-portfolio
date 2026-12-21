@@ -14,7 +14,7 @@ export default function Instructor() {
         <div className="relative flex justify-center lg:justify-start">
           <motion.div 
             initial={{ opacity: 0, scale: 0.95 }} whileInView={{ opacity: 1, scale: 1 }} viewport={{ once: true }}
-            className="relative w-80 h-[450px] rounded-3xl overflow-hidden border border-white/10 shadow-[0_0_50px_rgba(245,158,11,0.15)] z-10 bg-[#0a0a0a]"
+            className="relative w-80 h-[450px] rounded-3xl overflow-hidden border border-white/10 shadow-[0_0_50px_rgba(245,200,15,0.15)] z-10 bg-[#0b0d12]"
           >
             <img src="/shivam.png" alt="Shivam Namdev" className="w-full h-full object-cover opacity-90 mix-blend-luminosity hover:mix-blend-normal transition-all duration-700" onError={(e) => e.currentTarget.style.display = 'none'} />
             <div className="absolute inset-0 bg-gradient-to-t from-black via-transparent to-transparent" />
@@ -23,7 +23,7 @@ export default function Instructor() {
           {/* Floating Authority Badge */}
           <motion.div 
             initial={{ opacity: 0, x: -20 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true }} transition={{ delay: 0.3 }}
-            className="absolute bottom-10 -left-6 md:-left-12 bg-[#121212]/90 backdrop-blur-md p-4 rounded-2xl border border-white/10 border-l-4 border-l-amber-500 flex items-center gap-4 z-20 shadow-2xl"
+            className="absolute bottom-10 -left-6 md:-left-12 bg-[#171a21]/90 backdrop-blur-md p-4 rounded-2xl border border-white/10 border-l-4 border-l-amber-500 flex items-center gap-4 z-20 shadow-2xl"
           >
             <div className="p-3 bg-amber-500/20 rounded-full border border-amber-500/30">
               <Award className="text-amber-400" size={24} />
@@ -75,7 +75,7 @@ export default function Instructor() {
           </div>
 
           <motion.div initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: 0.5 }} className="mt-4">
-            <SpotlightCard className="p-6 border-l-4 border-l-amber-500 bg-[#121212]">
+            <SpotlightCard className="p-6 border-l-4 border-l-amber-500 bg-[#171a21]">
               <p className="text-stone-300 text-sm italic font-medium leading-relaxed">
                 "In life, as in software, excellence is a habit, not a one-time act. I built this course to pass that habit on to you."
               </p>

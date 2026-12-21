@@ -22,7 +22,7 @@ export default async function Home() {
   const { recorded, live, upcomingRecorded, upcomingLive, next } = pickHomeCohorts(catalog, isQaFixture);
 
   return (
-    <div className="relative min-h-screen bg-black flex flex-col selection:bg-amber-500/30 overflow-x-clip">
+    <div className="relative min-h-screen flex flex-col selection:bg-amber-500/30 overflow-x-clip">
       <div className="absolute inset-x-0 top-0 h-[900px] bg-grid-pattern opacity-40 [mask-image:linear-gradient(to_bottom,black,transparent)] z-0" />
       <div className="absolute -top-40 left-1/4 w-[min(900px,100vw)] h-[600px] bg-amber-500/10 blur-[160px] rounded-full pointer-events-none z-0" />
 

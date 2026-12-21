@@ -33,7 +33,7 @@ export default function OpenCohorts({ recorded, live, upcomingRecorded, upcoming
   return (
     <section id="courses" className="w-full pt-20 scroll-mt-24" aria-labelledby="home-courses">
       <Reveal className="mb-10">
-        <p className="font-mono text-xs text-amber-500 tracking-[0.2em] uppercase mb-3">Courses</p>
+        <p className="eyebrow mb-3">Courses</p>
         <h1 id="home-courses" className="font-display text-[28px] md:text-[40px] font-bold tracking-tight text-white leading-[1.12] [text-wrap:balance]">Learn tech from zero, by actually doing it</h1>
         <p className="mt-3 text-base text-stone-400 max-w-2xl">Pick a course. Watch a lesson, practise it in your browser, and ask when you&apos;re stuck.</p>
         <div className="mt-6 flex flex-wrap gap-3">
