@@ -78,9 +78,17 @@ test.describe('SEC security baseline @regression', () => {
     expect(JSON.stringify(body.data)).not.toMatch(/"(solution|explanationMd|tests|hidden|hints|bestScore|userId)"\s*:/);
   });
 
+  test('[SEC-AUTH-007] the Razorpay webhook refuses a call without a valid signature and enrols nobody', async ({ request }) => {
+    const res = await request.post('/api/webhooks/razorpay', { headers: { ...H, 'x-razorpay-signature': 'forged' }, data: { event: 'order.paid' } });
+    // 400 bad signature; 500 when the secret is not set (fail closed). Never a success.
+    expect([400, 500]).toContain(res.status());
+    expect(await res.text()).not.toMatch(/"success":true|"status":"enrolled"/);
+  });
+
   test('[SEC-AUTH-001] every API route outside the public list refuses a visitor', async ({ request }) => {
     // /api/labs/tracks is the public Open Labs list (SCP-142, SCP-146); SEC-AUTH-006 checks what it may say to a visitor.
-    const publicRoutes = ['/api/create-order', '/api/verify-payment', '/api/enroll-free', '/api/send-email', '/api/webhooks/clerk', '/api/banners', '/api/labs/tracks'];
+    // /api/webhooks/razorpay is public by design, verified by its signature (SCP-169, SCP-171); SEC-AUTH-007 checks it refuses an unsigned call.
+    const publicRoutes = ['/api/create-order', '/api/verify-payment', '/api/enroll-free', '/api/send-email', '/api/webhooks/clerk', '/api/banners', '/api/labs/tracks', '/api/webhooks/razorpay'];
     const root = path.join(process.cwd(), 'app', 'api');
     const routes: string[] = [];
     const walk = (dir: string) => {
