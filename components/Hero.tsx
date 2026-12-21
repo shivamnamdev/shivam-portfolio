@@ -40,7 +40,7 @@ export default function Hero() {
         <Terminal />
 
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 2.5, duration: 0.8 }} className="flex flex-wrap gap-4 mt-4">
-          <button onClick={() => document.getElementById('experience')?.scrollIntoView({ behavior: 'smooth' })} className="px-8 py-3.5 rounded-full bg-gradient-to-r from-amber-500 to-amber-600 text-slate-950 font-bold flex items-center gap-2 transition-all hover:scale-105 hover:shadow-[0_0_20px_rgba(245,158,11,0.4)] group">
+          <button onClick={() => document.getElementById('experience')?.scrollIntoView({ behavior: 'smooth' })} className="px-8 py-3.5 rounded-full bg-gradient-to-r from-amber-500 to-amber-600 text-slate-950 font-bold flex items-center gap-2 transition-all hover:scale-105 hover:shadow-[0_0_20px_rgba(245,200,15,0.4)] group">
             View Experience <ChevronRight size={18} className="group-hover:translate-x-1 transition-transform" />
           </button>
           <button onClick={() => window.print()} className="px-8 py-3.5 rounded-full glass-panel text-white font-medium flex items-center gap-2 hover:bg-white/10 transition-all hover:scale-105">
@@ -60,7 +60,7 @@ export default function Hero() {
           className="relative w-72 h-96 rounded-3xl overflow-hidden border border-white/10 shadow-2xl z-0 bg-white/5"
         >
           <img src="/shivam.png" alt="Shivam Namdev" className="w-full h-full object-cover opacity-90 mix-blend-luminosity hover:mix-blend-normal transition-all duration-700" onError={(e) => e.currentTarget.style.display = 'none'} />
-          <div className="absolute inset-0 bg-gradient-to-t from-[#0a0a0b] via-transparent to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#0b0d12] via-transparent to-transparent" />
         </motion.div>
       </div>
     </section>

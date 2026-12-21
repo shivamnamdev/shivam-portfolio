@@ -31,7 +31,7 @@ export default function Navbar() {
       initial={{ y: -100 }} animate={{ y: 0 }} transition={{ duration: 0.8, ease: "easeOut", delay: 0.2 }}
       className={`sticky top-0 z-50 w-full transition-all duration-300 ${scrolled ? 'py-2 md:py-4' : 'py-3 md:py-6 px-2 md:px-6'}`}
     >
-      <div className="relative mx-auto flex w-full max-w-7xl items-center justify-between gap-3 rounded-2xl border border-white/10 bg-[#0a0a0a]/80 px-3 py-3 shadow-2xl backdrop-blur-xl md:rounded-full md:px-6">
+      <div className="relative mx-auto flex w-full max-w-7xl items-center justify-between gap-3 rounded-2xl border border-white/10 bg-[#0b0d12]/80 px-3 py-3 shadow-2xl backdrop-blur-xl md:rounded-full md:px-6">
         
         <Link href="/" className="group z-50 flex items-center gap-2 md:gap-3" onClick={() => setIsMobileMenuOpen(false)}>
           <img src="/logo.png" alt="Logo" className="h-7 w-auto transition-transform group-hover:scale-105 md:h-8" onError={(e) => e.currentTarget.style.display = 'none'} />
@@ -79,7 +79,7 @@ export default function Navbar() {
 
         <AnimatePresence>
           {isMobileMenuOpen && (
-            <motion.div initial={{ opacity: 0, y: -20, height: 0 }} animate={{ opacity: 1, y: 0, height: 'auto' }} exit={{ opacity: 0, y: -20, height: 0 }} className="absolute left-0 right-0 top-[110%] z-40 overflow-hidden rounded-2xl border border-white/10 bg-[#0a0a0a]/95 p-4 shadow-2xl backdrop-blur-xl md:hidden">
+            <motion.div initial={{ opacity: 0, y: -20, height: 0 }} animate={{ opacity: 1, y: 0, height: 'auto' }} exit={{ opacity: 0, y: -20, height: 0 }} className="absolute left-0 right-0 top-[110%] z-40 overflow-hidden rounded-2xl border border-white/10 bg-[#0b0d12]/95 p-4 shadow-2xl backdrop-blur-xl md:hidden">
               <div className="flex flex-col gap-4">
                 <Link href="/" onClick={() => setIsMobileMenuOpen(false)} className={`text-lg font-bold transition-colors ${pathname === '/' ? 'text-amber-500' : 'text-white'}`}>Home</Link>
                 <div className="h-px w-full bg-white/10"></div>

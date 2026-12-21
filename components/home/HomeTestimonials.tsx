@@ -7,7 +7,7 @@ import Reveal, { SectionHeading } from './Reveal';
 function Person({ t, large = false }: { t: Testimonial; large?: boolean }) {
   return (
     <figcaption className="flex items-center gap-4">
-      <span className={`${large ? 'w-12 h-12 text-lg' : 'w-10 h-10'} rounded-full bg-gradient-to-br from-amber-400 to-orange-600 flex items-center justify-center text-black font-bold`} aria-hidden>{t.name.charAt(0)}</span>
+      <span className={`${large ? 'w-12 h-12 text-lg' : 'w-10 h-10'} rounded-full bg-gradient-to-br from-amber-300 to-amber-600 flex items-center justify-center text-black font-bold`} aria-hidden>{t.name.charAt(0)}</span>
       <span>
         <span className="block font-bold text-white">{t.name}</span>
         <span className="block text-sm text-stone-400">{t.role}{t.batch ? ` · ${t.batch}` : ''}</span>
@@ -42,7 +42,7 @@ export default function HomeTestimonials({ items }: { items: Testimonial[] }) {
         <div className="flex flex-col gap-6">
           {rest.map((t, i) => (
             <Reveal key={t.name} delay={0.1 + i * 0.08} className="flex-1">
-              <figure className="h-full rounded-3xl border border-white/10 bg-white/[0.03] p-8 flex flex-col justify-between gap-6">
+              <figure className="hover-lift h-full rounded-3xl border border-white/10 bg-white/[0.03] p-8 flex flex-col justify-between gap-6">
                 {t.startedAs && <p className="font-mono text-xs uppercase tracking-[0.2em] text-amber-400">Started as · {t.startedAs}</p>}
                 {t.headline && <p className="font-bold text-white">{t.headline}</p>}
                 <blockquote className="text-base text-stone-200 leading-relaxed">&ldquo;{t.text}&rdquo;</blockquote>

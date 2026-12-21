@@ -434,3 +434,7 @@ Append only. One line per significant change to a testing PRD, plan, spec or the
 - 2026-12-17 — SCP-164: verify-payment retries the Razorpay order lookup on a 429 (400, 800, 1600 ms). New RZP-UNIT-001..006, using the real SDK against a local server.
 - 2026-12-18 — SCP-169: new Razorpay webhook `POST /api/webhooks/razorpay`; verify-payment and the webhook share `lib/settleOrder.ts`. New RZW-UNIT-001..009, SET-UNIT-001..011, PAYA-WHK-001..006; SITEURL-UNIT-006 now reads the mail from `lib/settleOrderDeps.ts`; route-access spec lists the new public path.
 - 2026-12-18 — SCP-165: LAB-UI-008 checks that the learner is signed in on the challenge page (reloads once if not) before typing; on nightly build 9 the page was signed out, Submit was graded as a guest, no refetch followed and the test waited 120 s. Cause of the signed-out page is not proven; it did not repeat in 15 local runs.
+
+## 2026-12-21
+
+- Added `tests/unit/theme.spec.ts` (THEME-UNIT-001..007) and `tests/unit/code-highlight.spec.ts` (CHL-UNIT-001..006) for the dark textured theme (SCP-170); home UI specs unchanged.

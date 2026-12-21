@@ -117,7 +117,7 @@ export default function CoursePricing({ course }: { course: any }) {
       <AnimatePresence>
         {success.show && (
           <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/80 backdrop-blur-md p-4" role="dialog" aria-modal="true">
-            <motion.div initial={{ scale: 0.95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="bg-[#121212] border border-white/10 rounded-3xl p-8 max-w-md w-full text-center">
+            <motion.div initial={{ scale: 0.95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="bg-[#171a21] border border-white/10 rounded-3xl p-8 max-w-md w-full text-center">
               <div className="w-20 h-20 bg-green-500/10 border border-green-500/20 rounded-full flex items-center justify-center mx-auto mb-6">
                 <PartyPopper size={36} className="text-green-400" />
               </div>
@@ -145,7 +145,7 @@ export default function CoursePricing({ course }: { course: any }) {
       </div>
 
       {!isClosed && !isAlreadyEnrolled && (
-        <div className="max-w-md mx-auto mb-12 p-4 rounded-xl border border-white/10 bg-[#121212]">
+        <div className="max-w-md mx-auto mb-12 p-4 rounded-xl border border-white/10 bg-[#171a21]">
           <label htmlFor="coupon" className="text-xs font-bold text-stone-400 uppercase tracking-widest mb-2 flex items-center gap-1"><Tag size={12} /> Have a Coupon Code?</label>
           <div className="flex gap-2">
             <input id="coupon" type="text" value={couponInput} onChange={(e) => setCouponInput(e.target.value.toUpperCase())} placeholder="Enter code" className="flex-1 min-w-0 px-4 py-2 rounded-lg border border-white/10 bg-black text-white focus:outline-none focus:border-amber-500 font-mono text-sm" />
@@ -165,7 +165,7 @@ export default function CoursePricing({ course }: { course: any }) {
           const isProcessing = processingPlan === plan.id;
 
           return (
-            <div key={plan.id} className={`rounded-3xl p-8 md:p-10 relative flex flex-col border ${plan.isPopular ? 'bg-gradient-to-b from-amber-500/15 to-[#121212] border-amber-500/60' : 'bg-[#121212] border-white/10'}`}>
+            <div key={plan.id} className={`rounded-3xl p-8 md:p-10 relative flex flex-col border ${plan.isPopular ? 'bg-gradient-to-b from-amber-500/15 to-[#171a21] border-amber-500/60' : 'bg-[#171a21] border-white/10'}`}>
               {plan.isPopular && (
                 <div className="absolute -top-4 left-1/2 -translate-x-1/2 bg-amber-500 text-black font-black text-xs px-4 py-1.5 rounded-full uppercase tracking-widest whitespace-nowrap">
                   ⭐ Most Popular

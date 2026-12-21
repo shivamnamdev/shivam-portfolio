@@ -13,7 +13,7 @@ export default async function PreviewCatalog(props: { searchParams: Promise<{ sh
   const mode = parseMode(searchParams.show);
   const courses = await listPreview(mode);
   return (
-    <div className="relative min-h-screen flex flex-col bg-black">
+    <div className="relative min-h-screen flex flex-col">
       <div className="absolute inset-0 bg-grid-pattern z-0 opacity-50" />
       <Navbar />
       <main className="flex-grow flex flex-col items-center max-w-7xl mx-auto px-6 py-20 w-full relative z-10">

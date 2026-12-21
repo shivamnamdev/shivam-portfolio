@@ -9,7 +9,7 @@ import { aboutCopy } from "@/data/pagesCopy";
 // SCP-162, SCP-167: who teaches here, in the owner's own words. Copy lives in data/pagesCopy.ts.
 export default function AboutPage() {
   return (
-    <div className="relative min-h-screen flex flex-col bg-black overflow-x-clip">
+    <div className="relative min-h-screen flex flex-col overflow-x-clip">
       <div className="absolute inset-x-0 top-0 h-[900px] bg-grid-pattern z-0 opacity-40 [mask-image:linear-gradient(to_bottom,black,transparent)]" />
       <Navbar />
 
@@ -31,7 +31,7 @@ export default function AboutPage() {
         </section>
 
         <Reveal className="mt-24">
-          <section aria-labelledby="next-step" className="relative overflow-hidden rounded-[2rem] border border-amber-500/30 bg-[radial-gradient(ellipse_at_top,rgba(245,158,11,0.25),transparent_65%)] px-6 py-16 md:py-20 text-center flex flex-col items-center">
+          <section aria-labelledby="next-step" className="relative overflow-hidden rounded-[2rem] border border-amber-500/30 bg-[radial-gradient(ellipse_at_top,rgba(245,200,15,0.25),transparent_65%)] px-6 py-16 md:py-20 text-center flex flex-col items-center">
             <h2 id="next-step" className="font-display text-2xl md:text-[32px] font-bold text-white mb-9 [text-wrap:balance]">Come and see how I teach.</h2>
             <div className="flex flex-wrap justify-center gap-4">
               <Link href="/courses" className="inline-flex items-center gap-2 rounded-full bg-amber-500 px-8 py-4 font-black text-black hover:bg-amber-400 transition-colors">Browse courses <ArrowRight size={19} aria-hidden /></Link>

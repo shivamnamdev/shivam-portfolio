@@ -26,13 +26,13 @@ export default function GitGraphVisualizer({ commits, branch }: GitGraphVisualiz
   }
 
   return (
-   <div className="flex-grow p-6 bg-[#0d1117] overflow-auto">
+   <div className="flex-grow p-6 bg-[#0b0d12] overflow-auto">
   <div className="mb-4 flex items-center gap-2">
     <span className="text-xs font-mono font-bold text-amber-500 uppercase tracking-widest">Commit Graph</span>
     <span className="text-xs text-stone-300 font-mono">current branch: {branch}</span>
   </div>
 
-  <div className="bg-[#161b22] rounded-xl border border-white/10 p-4 min-h-[300px] [&_svg_text]:fill-[#e5e7eb] [&_svg_tspan]:fill-[#e5e7eb]">
+  <div className="bg-[#12151c] rounded-xl border border-white/10 p-4 min-h-[300px] [&_svg_text]:fill-[#e5e7eb] [&_svg_tspan]:fill-[#e5e7eb]">
     <Gitgraph
       options={{
         template: templateExtend(TemplateName.BlackArrow, {

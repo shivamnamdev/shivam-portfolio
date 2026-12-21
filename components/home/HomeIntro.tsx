@@ -39,8 +39,8 @@ export default function HomeIntro({ next }: { next: NextCohort | null }) {
   return (
     <section ref={ref} id="intro" aria-labelledby="intro-heading" className="relative w-full h-[240svh] -mt-[90px] md:-mt-[110px] motion-reduce:h-auto motion-reduce:mt-16 motion-reduce:mb-16">
       <div className="sticky top-0 h-svh flex items-center justify-center motion-reduce:static motion-reduce:h-auto">
-        <motion.div style={{ scale: cardScale, opacity: cardOpacity }} className={`relative w-full overflow-hidden rounded-[2rem] border border-amber-500/30 px-6 py-16 md:py-24 text-center flex flex-col items-center ${still}`}>
-          <motion.div aria-hidden style={{ opacity: glow }} className={`absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(245,158,11,0.25),transparent_65%)] pointer-events-none ${still}`} />
+        <motion.div style={{ scale: cardScale, opacity: cardOpacity }} className={`relative w-full overflow-hidden rounded-[2rem] border border-amber-500/30 bg-surface/90 px-6 py-16 md:py-24 text-center flex flex-col items-center ${still}`}>
+          <motion.div aria-hidden style={{ opacity: glow }} className={`absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(245,200,15,0.25),transparent_65%)] pointer-events-none ${still}`} />
           {/* eslint-disable-next-line @next/next/no-img-element -- static asset, sized by CSS */}
           <motion.img src="/shivam.png" alt="" aria-hidden style={{ scale: photoScale }} className={`relative w-20 h-20 rounded-full object-cover object-[50%_22%] border-2 border-amber-500 mb-8 ${still}`} />
           <h2 id="intro-heading" className="relative font-display text-[28px] md:text-[40px] font-bold tracking-tight text-white mb-5 max-w-3xl leading-[1.12] [text-wrap:balance]">

@@ -40,19 +40,19 @@ export default function SpotlightCard({
       onMouseLeave={() => setOpacity(0)}
       whileHover={interactive ? {} : { scale: 1.02 }}
       transition={{ type: "spring", stiffness: 300, damping: 20 }}
-      className={`relative overflow-hidden rounded-3xl bg-[#0a0a0a] border border-white/10 shadow-2xl group flex flex-col ${interactive ? '' : 'hover:-translate-y-1 transition-all duration-300'} ${className}`}
+      className={`relative overflow-hidden rounded-3xl bg-[#0b0d12] border border-white/10 shadow-2xl group flex flex-col ${interactive ? '' : 'hover:-translate-y-1 transition-all duration-300'} ${className}`}
     >
       <div
         className="pointer-events-none absolute -inset-px opacity-0 transition-opacity duration-300 z-0"
         style={{
           opacity,
           background: `
-            radial-gradient(600px circle at ${position.x}px ${position.y}px, rgba(245,158,11,0.1), transparent 40%),
+            radial-gradient(600px circle at ${position.x}px ${position.y}px, rgba(245,200,15,0.1), transparent 40%),
             radial-gradient(800px circle at ${position.x}px ${position.y}px, rgba(255,255,255,0.03), transparent 40%)
           `,
         }}
       />
-      <div className="absolute inset-0 z-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500 rounded-3xl pointer-events-none" style={{ boxShadow: `inset 0 0 0 1px rgba(245,158,11,0.2)` }} />
+      <div className="absolute inset-0 z-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500 rounded-3xl pointer-events-none" style={{ boxShadow: `inset 0 0 0 1px rgba(245,200,15,0.2)` }} />
       <div className="relative z-10 h-full w-full flex flex-col flex-grow">
         {children}
       </div>

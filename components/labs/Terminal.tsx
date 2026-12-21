@@ -15,7 +15,7 @@ export default function Terminal({ lines, onCommand, disabled, prompt = '$', pla
   useEffect(() => { end.current?.scrollIntoView({ block: 'nearest' }); }, [lines.length]);
   const send = () => { const c = value; if (!c.trim()) return; setValue(''); setBack(-1); onCommand(c); };
   return (
-    <div className="flex h-full flex-col bg-[#0d1117] font-mono text-xs" data-testid="lab-terminal">
+    <div className="flex h-full flex-col bg-[#0b0d12] font-mono text-xs" data-testid="lab-terminal">
       <div className="flex-1 space-y-1 overflow-auto p-3" role="log" aria-label="Terminal output" aria-live="polite">
         {lines.length === 0 && <p className="text-stone-500">Type a command and press Enter. Type help to see what this lab supports.</p>}
         {lines.map((l, i) => (

@@ -54,7 +54,7 @@ export default function HeroVSL({ course }: HeroVSLProps) {
 
       {course.vsl.flyerUrl && (
 
-      <motion.div initial={{ opacity: 0, scale: 0.97 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 0.4, duration: 0.6 }} className="w-full max-w-5xl rounded-3xl overflow-hidden border border-white/10 bg-[#0a0a0a]">
+      <motion.div initial={{ opacity: 0, scale: 0.97 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 0.4, duration: 0.6 }} className="w-full max-w-5xl rounded-3xl overflow-hidden border border-white/10 bg-[#0b0d12]">
         <img src={course.vsl.flyerUrl} alt={`${course.title} overview`} className="w-full h-auto object-cover" />
       </motion.div>
       )}

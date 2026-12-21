@@ -3,8 +3,9 @@
 @tailwind utilities;
 
 :root {
-  --background: #000000; /* Pitch Black */
-  --foreground: #f8fafc; /* Crisp White */
+  --background: #0d0f14; /* charcoal page */
+  --foreground: #f4f5f7;
+  --tex: 112, 130, 255;  /* indigo, the contrast to the yellow accent */
 }
 
 body {
@@ -15,19 +16,50 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* 🚨 THE HACKER BACKGROUND GRID */
+/* Textured background (SCP-170): dot grid and ruled grid in indigo, a soft glow at the top, fine grain. Fixed behind the content and faded toward the bottom of the screen;
+   cards are solid, so text never sits on the texture. */
+.site-texture { position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(900px 520px at 12% -4%, rgba(var(--tex), 0.18), transparent 70%),
+    radial-gradient(700px 420px at 92% 6%, rgba(245, 200, 15, 0.07), transparent 70%),
+    radial-gradient(rgba(var(--tex), 0.34) 1px, transparent 1.4px) 0 0 / 24px 24px,
+    linear-gradient(rgba(var(--tex), 0.07) 1px, transparent 1px) 0 0 / 96px 96px,
+    linear-gradient(90deg, rgba(var(--tex), 0.07) 1px, transparent 1px) 0 0 / 96px 96px;
+  -webkit-mask-image: linear-gradient(to bottom, #000 0, #000 30%, rgba(0, 0, 0, 0.35) 100%);
+          mask-image: linear-gradient(to bottom, #000 0, #000 30%, rgba(0, 0, 0, 0.35) 100%); }
+.site-texture::after { content: ""; position: absolute; inset: 0; opacity: 0.07; mix-blend-mode: screen;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .9 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"); }
+
+/* Pointer spotlight: a brighter copy of the dot grid, shown only near a mouse pointer (components/Spotlight.tsx). Off for touch and "reduce motion". */
+.site-spot { position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: 0; transition: opacity 0.4s;
+  background: radial-gradient(rgba(170, 182, 255, 0.95) 1.2px, transparent 1.7px) 0 0 / 24px 24px;
+  -webkit-mask-image: radial-gradient(circle 190px at var(--mx, 50%) var(--my, 0px), #000, transparent);
+          mask-image: radial-gradient(circle 190px at var(--mx, 50%) var(--my, 0px), #000, transparent); }
+.site-spot[data-on="true"] { opacity: 1; }
+@media (pointer: coarse), (prefers-reduced-motion: reduce) { .site-spot { display: none; } }
+
+/* Kept for the pages that draw their own top-of-page grid (now the same indigo as the site texture). */
 .bg-grid-pattern {
   background-size: 40px 40px;
-  background-image: 
-    linear-gradient(to right, rgba(255, 255, 255, 0.05) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+  background-image:
+    linear-gradient(to right, rgba(var(--tex), 0.07) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(var(--tex), 0.07) 1px, transparent 1px);
   mask-image: radial-gradient(ellipse 80% 80% at 50% -20%, black 40%, transparent 100%);
   -webkit-mask-image: radial-gradient(ellipse 80% 80% at 50% -20%, black 40%, transparent 100%);
 }
 
+/* One hover style for every card (SCP-170): lifts a little and the border turns yellow. */
+.hover-lift { transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease; }
+.hover-lift:hover { transform: translateY(-3px); border-color: #f5c80f; box-shadow: 0 10px 30px rgba(245, 200, 15, 0.08); }
+@media (prefers-reduced-motion: reduce) { .hover-lift { transition: none; } .hover-lift:hover { transform: none; } }
+
+/* Section label in the style of a code comment: "// courses". */
+.eyebrow { font-family: var(--font-mono), monospace; font-size: 13px; font-weight: 600; letter-spacing: 0.02em; text-transform: lowercase; color: #f5c80f; }
+.eyebrow::before { content: "// "; opacity: 0.7; }
+
 /* Base Glassmorphism for Dark Mode */
 .glass-panel {
-  background: rgba(20, 20, 20, 0.4);
+  background: rgba(23, 26, 33, 0.7);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
   border: 1px solid rgba(255, 255, 255, 0.1);
@@ -35,23 +67,23 @@ body {
 }
 
 ::-webkit-scrollbar { width: 8px; }
-::-webkit-scrollbar-track { background: #000; }
+::-webkit-scrollbar-track { background: #0d0f14; }
 ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.2); border-radius: 10px; }
 ::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.4); }
-::selection { background: rgba(245, 158, 11, 0.3); color: #fff; } 
+::selection { background: rgba(245, 200, 15, 0.3); color: #fff; } 
 
-/* Light Theme Glassmorphism */
-.glass-panel {
-  background: rgba(255, 255, 255, 0.6);
-  backdrop-filter: blur(24px);
-  -webkit-backdrop-filter: blur(24px);
-  border: 1px solid rgba(28, 25, 23, 0.08); 
-  border-top: 1px solid rgba(255, 255, 255, 0.9); 
-  box-shadow: 0 8px 32px 0 rgba(28, 25, 23, 0.04); 
-}
 /* The dot that travels between connected step tiles (components/catalog/FlowTiles.tsx). Still for visitors who ask for reduced motion. */
-.flow-dot { position: absolute; width: 7px; height: 7px; border-radius: 9999px; background: #f59e0b; box-shadow: 0 0 10px 2px rgba(245, 158, 11, 0.55); left: 50%; top: 0; transform: translate(-50%, -50%); animation: flow-dot-y 2.4s ease-in-out infinite; }
+.flow-dot { position: absolute; width: 7px; height: 7px; border-radius: 9999px; background: #f5c80f; box-shadow: 0 0 10px 2px rgba(245, 200, 15, 0.55); left: 50%; top: 0; transform: translate(-50%, -50%); animation: flow-dot-y 2.4s ease-in-out infinite; }
 @keyframes flow-dot-y { 0% { top: 0; opacity: 0; } 15% { opacity: 1; } 85% { opacity: 1; } 100% { top: 100%; opacity: 0; } }
 @keyframes flow-dot-x { 0% { left: 0; opacity: 0; } 15% { opacity: 1; } 85% { opacity: 1; } 100% { left: 100%; opacity: 0; } }
 @media (min-width: 1024px) { .flow-dot { left: 0; top: 50%; animation-name: flow-dot-x; } }
 @media (prefers-reduced-motion: reduce) { .flow-dot { display: none; } }
+
+/* The four steps on the home page (components/home/StepsPath.tsx): circles joined by a line, and a dot that travels along it. Four columns, as in HowItWorks. */
+.steps-path { position: relative; gap: 16px; margin: 4px 0 14px; }
+.steps-path::before { content: ""; position: absolute; left: 14px; right: calc(25% - 14px); top: 14px; height: 2px; background: linear-gradient(90deg, #f5c80f, rgba(245, 200, 15, 0.25)); }
+.steps-node { position: relative; z-index: 1; width: 30px; height: 30px; border-radius: 9999px; background: #0d0f14; border: 2px solid #f5c80f; color: #f5c80f; display: grid; place-items: center; font: 600 12px var(--font-mono), monospace; }
+.steps-travel { position: absolute; top: 9px; left: 9px; width: 12px; height: 12px; border-radius: 9999px; background: #f5c80f; box-shadow: 0 0 14px 3px rgba(245, 200, 15, 0.6); z-index: 2; opacity: 0; }
+.steps-path[data-go="true"] .steps-travel { animation: steps-travel 3.2s ease-in-out infinite; }
+@keyframes steps-travel { 0% { left: 9px; opacity: 0; } 12% { opacity: 1; } 88% { opacity: 1; } 100% { left: calc(75% + 15px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .steps-path[data-go="true"] .steps-travel { animation: none; opacity: 1; left: 9px; } }

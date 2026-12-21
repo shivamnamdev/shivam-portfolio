@@ -35,7 +35,7 @@ export default function CourseSalesView({ course, support, preview, practice }: 
     : course.pricing.inr.currentPrice;
 
   return (
-    <div className="relative min-h-screen bg-black">
+    <div className="relative min-h-screen">
       <div className="absolute inset-0 bg-grid-pattern z-0 opacity-30 pointer-events-none" />
       <Navbar />
 
@@ -70,7 +70,7 @@ export default function CourseSalesView({ course, support, preview, practice }: 
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
               {course.courseTestimonials.map((test: any, i: number) => (
-                <SpotlightCard key={i} className="p-8 bg-[#121212] group">
+                <SpotlightCard key={i} className="p-8 bg-[#171a21] group">
                   <Quote size={40} className="text-amber-500/20 absolute top-6 right-6" />
                   <p className="text-stone-400 italic mb-8 relative z-10 leading-relaxed">"{test.text}"</p>
                   <div className="flex items-center gap-4 relative z-10">

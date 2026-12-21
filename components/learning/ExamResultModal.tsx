@@ -40,7 +40,7 @@ export default function ExamResultModal({ result, onClose }: { result: ExamResul
     <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/80 backdrop-blur-md p-4 md:p-8">
       <motion.div role="dialog" aria-modal="true" aria-label="Exam result" data-testid="exam-result" data-tone={view.tone}
         initial={{ opacity: 0, scale: 0.95, y: 20 }} animate={{ opacity: 1, scale: 1, y: 0 }}
-        className="relative bg-[#0d1117] w-full max-w-3xl rounded-3xl border border-stone-700 shadow-2xl flex flex-col overflow-hidden max-h-[90vh]">
+        className="relative bg-[#0b0d12] w-full max-w-3xl rounded-3xl border border-stone-700 shadow-2xl flex flex-col overflow-hidden max-h-[90vh]">
         {pass && <Celebration />}
         <div className={`relative px-6 py-6 border-b ${pass ? "bg-emerald-950/70 border-emerald-700" : "bg-red-950/70 border-red-800"}`}>
           <button ref={closeRef} aria-label="Close exam result" onClick={onClose} className="absolute right-4 top-4 text-stone-300 hover:text-white"><X size={22} /></button>
@@ -73,10 +73,10 @@ export default function ExamResultModal({ result, onClose }: { result: ExamResul
           </section>
           <section aria-labelledby="exam-code-h">
             <h3 id="exam-code-h" className="text-sm font-bold uppercase tracking-widest text-stone-400">Your submitted code</h3>
-            <pre data-testid="exam-submitted-code" className="mt-2 max-h-72 overflow-auto rounded-xl border border-stone-800 bg-[#0a0c10] p-4 text-xs font-mono text-stone-300 whitespace-pre-wrap">{code}</pre>
+            <pre data-testid="exam-submitted-code" className="mt-2 max-h-72 overflow-auto rounded-xl border border-stone-800 bg-[#0b0d12] p-4 text-xs font-mono text-stone-300 whitespace-pre-wrap">{code}</pre>
           </section>
         </div>
-        <div className="p-4 border-t border-stone-800 bg-[#161b22] flex justify-end">
+        <div className="p-4 border-t border-stone-800 bg-[#12151c] flex justify-end">
           <button onClick={onClose} className="px-8 py-3 bg-stone-700 hover:bg-stone-600 text-white rounded-xl font-bold transition-colors">Close</button>
         </div>
       </motion.div>

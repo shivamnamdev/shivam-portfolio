@@ -1,13 +1,14 @@
 import type { Metadata } from "next";
-import { Inter, Space_Grotesk, JetBrains_Mono } from "next/font/google";
+import { Poppins, Bricolage_Grotesque, JetBrains_Mono } from "next/font/google";
 import { ClerkProvider } from '@clerk/nextjs';
 import "./globals.css";
 import ScrollProgress from "@/components/ScrollProgress";
 import TimeTracker from "@/components/TimeTracker";
+import Spotlight from "@/components/Spotlight";
 import { SITE_URL } from "@/lib/siteUrl";
 
-const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
-const space = Space_Grotesk({ subsets: ["latin"], variable: "--font-space" });
+const body = Poppins({ subsets: ["latin"], weight: ["400", "500", "600", "700", "800"], variable: "--font-body" });
+const display = Bricolage_Grotesque({ subsets: ["latin"], variable: "--font-display" });
 const mono = JetBrains_Mono({ subsets:["latin"], variable: "--font-mono" });
 
 export const metadata: Metadata = {
@@ -39,15 +40,12 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <ClerkProvider afterSignOutUrl="/">
-      <html lang="en" className={`scroll-smooth ${inter.variable} ${space.variable} ${mono.variable}`} suppressHydrationWarning>
-        {/* 🚨 THE FIX: Global Black Background and Text Color */}
+      <html lang="en" className={`scroll-smooth ${body.variable} ${display.variable} ${mono.variable}`} suppressHydrationWarning>
+        {/* Charcoal page with the textured background (SCP-170). The texture is fixed behind the content; the spotlight follows a mouse pointer only. */}
         <body className="font-sans relative antialiased bg-black text-white min-h-screen flex flex-col" suppressHydrationWarning>
-          
-          {/* 🚨 THE FIX: Global Cyber Grid & Amber Glow */}
-          <div className="fixed inset-0 bg-grid-pattern z-[-1] opacity-40 pointer-events-none" />
-          {/* SCP-114: the glow is wider than a phone; inside a clipping, screen-sized box it can no longer make the browser widen the page. */}
-          <div className="fixed inset-0 overflow-hidden pointer-events-none z-[-1]"><div className="absolute top-0 left-1/2 -translate-x-1/2 w-[1000px] h-[500px] bg-amber-500/10 blur-[150px] rounded-full" /></div>
-          
+          <div aria-hidden className="site-texture" />
+          <Spotlight />
+
           <ScrollProgress />
           <TimeTracker /> {/* 🚨 ADD THE INVISIBLE TRACKER HERE */}
           {children}

@@ -27,7 +27,7 @@ export default function FAQ({ items = faqs }: { items?: { q: string; a: string }
           const isActive = openIndex === i;
           return (
             <motion.div key={i} initial={{ opacity: 0, y: 10 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}>
-              <SpotlightCard interactive className={`transition-all duration-300 ${isActive ? 'border-amber-500/50 shadow-[0_0_20px_rgba(245,158,11,0.1)]' : 'border-white/10'}`}>
+              <SpotlightCard interactive className={`transition-all duration-300 ${isActive ? 'border-amber-500/50 shadow-[0_0_20px_rgba(245,200,15,0.1)]' : 'border-white/10'}`}>
                 <button 
                   onClick={() => setOpenIndex(isActive ? null : i)} 
                   className="w-full p-6 md:p-8 flex items-center justify-between text-left transition-colors"
@@ -41,7 +41,7 @@ export default function FAQ({ items = faqs }: { items?: { q: string; a: string }
                 <AnimatePresence>
                   {isActive && (
                     <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden">
-                      <p className="p-6 md:p-8 pt-0 text-stone-400 leading-relaxed border-t border-white/5 mt-2 bg-[#0a0a0a]">
+                      <p className="p-6 md:p-8 pt-0 text-stone-400 leading-relaxed border-t border-white/5 mt-2 bg-[#0b0d12]">
                         {faq.a}
                       </p>
                     </motion.div>

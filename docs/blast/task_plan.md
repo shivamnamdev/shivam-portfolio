@@ -577,3 +577,12 @@ Decisions for the owner:
 - [x] Step 1 logic with unit tests (RZW-UNIT-001..009, SET-UNIT-001..011); unit suite 663 passed, 3 skipped, tsc clean
 - [x] Step 2 route, `verify-payment` moved onto `settleOrder`, public path; payment + webhook API specs on QA 34 passed (2 failed only for the unset QA free-coupon users)
 - [ ] Owner: create the webhook in the Razorpay dashboard and set `RAZORPAY_WEBHOOK_SECRET` in Vercel (and for Jenkins api job to run PAYA-WHK-004..006); one manual test-mode payment with the tab closed
+
+## SCP-170 Dark textured theme across the portal (2026-12-21)
+
+**Blueprint (approved by the owner from the mockup, 2026-12-21; "consistent throughout the portal").** North star: one clean, readable dark look on every page, like codingelf.academy. Integrations: none. Source of truth: `tailwind.config.ts`, `app/globals.css`, `app/layout.tsx`. Delivery: all pages that use the shared tokens (public pages, labs, learning, admin); emails, payment window and certificate keep their own colours. Do-not rules: no content, price, access or payment change; respect "reduce motion" and touch. Design and rules: `docs/architecture/dark-theme.md`.
+
+- [x] Colour tokens, cool greys, fonts, textured background, spotlight, dark footer
+- [x] Home page: typing lab, connected steps, `// labels`, card hover; course cards keep their own spotlight
+- [x] Unit tests THEME-UNIT-001..007, CHL-UNIT-001..006; unit suite passes
+- [ ] Owner: look at the signed-in pages (learning, admin, certificate) on the preview, which I could not open without a login

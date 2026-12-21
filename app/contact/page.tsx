@@ -13,13 +13,13 @@ export default async function ContactPage() {
   const { whatsappNumber } = await getSupport();
   const chat = whatsappLink(whatsappNumber, "Hi Shivam, I have a question.");
   return (
-    <div className="relative min-h-screen flex flex-col bg-black overflow-x-clip">
+    <div className="relative min-h-screen flex flex-col overflow-x-clip">
       <div className="absolute inset-x-0 top-0 h-[900px] bg-grid-pattern z-0 opacity-40 [mask-image:linear-gradient(to_bottom,black,transparent)]" />
       <Navbar />
 
       <main className="flex-grow flex flex-col max-w-6xl mx-auto px-4 sm:px-6 pt-16 pb-8 w-full relative z-10">
         <Reveal className="mb-12">
-          <p className="font-mono text-xs text-amber-500 tracking-[0.2em] uppercase mb-4">Contact</p>
+          <p className="eyebrow mb-4">Contact</p>
           <h1 className="font-display font-bold tracking-tight text-white text-[28px] md:text-[40px] leading-[1.12] max-w-4xl [text-wrap:balance]">
             Ask me anything. <span className="text-amber-400">There are no silly questions.</span>
           </h1>

@@ -16,7 +16,7 @@ export default async function PreviewLabs() {
   try { tracks = await loadPreviewCatalog(); } catch (e) { console.error('labs preview failed:', e); failed = true; }
   const liveTracks = tracks.filter((t) => t.live).length;
   return (
-    <div className="relative flex min-h-screen flex-col bg-black">
+    <div className="relative flex min-h-screen flex-col">
       <Navbar />
       <main className="relative z-10 mx-auto w-full max-w-5xl flex-grow px-4 py-16 sm:px-6">
         <h1 className="font-display text-4xl font-black text-white md:text-6xl">Labs</h1>

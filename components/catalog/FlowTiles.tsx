@@ -18,7 +18,7 @@ export default function FlowTiles({ steps, more = 0, planned = false }: { steps:
               initial={{ opacity: 0, y: 16 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}
               transition={reduce ? { duration: 0 } : { duration: 0.45, delay: i * 0.09, ease: [0.22, 1, 0.36, 1] }}
             >
-              <div className={`w-full min-w-0 rounded-2xl border border-l-[3px] bg-white/[0.03] px-3 py-4 flex lg:flex-col items-center lg:text-center gap-3 transition-transform duration-300 hover:-translate-y-1 ${planned ? 'border-white/10 border-l-stone-600' : last ? 'border-amber-500/30 border-l-amber-500 shadow-[0_0_24px_rgba(245,158,11,0.12)]' : 'border-white/10 border-l-amber-500/70'}`}>
+              <div className={`w-full min-w-0 rounded-2xl border border-l-[3px] bg-white/[0.03] px-3 py-4 flex lg:flex-col items-center lg:text-center gap-3 transition-transform duration-300 hover:-translate-y-1 ${planned ? 'border-white/10 border-l-stone-600' : last ? 'border-amber-500/30 border-l-amber-500 shadow-[0_0_24px_rgba(245,200,15,0.12)]' : 'border-white/10 border-l-amber-500/70'}`}>
                 <span className={`shrink-0 w-9 h-9 rounded-xl flex items-center justify-center font-mono text-xs font-bold border ${planned ? 'bg-white/5 border-white/10 text-stone-400' : 'bg-amber-500/10 border-amber-500/25 text-amber-400'}`}>{String(i + 1).padStart(2, '0')}</span>
                 <span className="text-sm font-semibold text-stone-100 leading-snug min-w-0 break-words">{step}</span>
               </div>
