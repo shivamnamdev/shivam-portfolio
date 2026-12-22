@@ -1,10 +1,11 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useUser, useClerk } from '@clerk/nextjs';
 import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
 import { CheckCircle2, Loader2, Tag, Lock, PartyPopper, ExternalLink } from 'lucide-react';
 import { checkCouponOnServer } from '@/lib/couponClient';
+import { createLatestOnly } from '@/lib/latestOnly';
 import { applyCoupon, formatPrice, parsePrice, type Coupon, type PricingPlan } from '@/lib/pricing';
 import { CTA_BUY } from './ctaStyles';
 
@@ -25,6 +26,7 @@ export default function CoursePricing({ course }: { course: any }) {
   const router = useRouter();
 
   const [processingPlan, setProcessingPlan] = useState<string | null>(null);
+  const latestCheck = useRef(createLatestOnly());
   const [isAlreadyEnrolled, setIsAlreadyEnrolled] = useState(false);
   const [couponInput, setCouponInput] = useState('');
   const [appliedCoupon, setAppliedCoupon] = useState<Coupon | null>(null);
@@ -48,8 +50,10 @@ export default function CoursePricing({ course }: { course: any }) {
   const handleApplyCoupon = async () => {
     if (!isSignedIn) { openSignIn(); return; }
     // A coupon can be limited to some plans and the plan cards share one coupon box: accept the code if any plan takes it (create-order re-checks the chosen plan).
+    const isLatest = latestCheck.current.start();   // SCP-172: only the last code applied may set the state
     let checked = await checkCouponOnServer({ courseId: course.id, planId: plans[0]?.id, currency: 'INR', couponCode: couponInput });
     for (const plan of plans.slice(1)) { if (checked.ok) break; if (checked.status !== 400) break; checked = await checkCouponOnServer({ courseId: course.id, planId: plan.id, currency: 'INR', couponCode: couponInput }); }
+    if (!isLatest()) return;
     if (!checked.ok) { setAppliedCoupon(null); setCouponMessage({ text: checked.error, type: 'error' }); return; }
     setAppliedCoupon(checked.coupon);
     setCouponMessage({ text: 'Coupon applied successfully!', type: 'success' });
