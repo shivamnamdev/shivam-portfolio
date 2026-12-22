@@ -439,3 +439,4 @@ Append only. One line per significant change to a testing PRD, plan, spec or the
 
 - Added `tests/unit/theme.spec.ts` (THEME-UNIT-001..007) and `tests/unit/code-highlight.spec.ts` (CHL-UNIT-001..006) for the dark textured theme (SCP-170); home UI specs unchanged.
 - SEC-AUTH-001 now lists `/api/webhooks/razorpay` as public (verified by signature, SCP-169); new SEC-AUTH-007 checks a forged-signature call gets 400 or 500 and enrols nobody (SCP-171).
+- Added `tests/unit/latest-only.spec.ts` (LAT-UNIT-001..004) for `lib/latestOnly.ts`; the coupon Apply handlers ignore out-of-order answers, so CDP-RACE-004 no longer depends on the order the server answers (SCP-172).

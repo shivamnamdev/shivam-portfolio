@@ -1,10 +1,11 @@
 'use client';
 import { motion, AnimatePresence } from 'framer-motion';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { CheckCircle2, ChevronDown, Gift, Calendar, Code2, Download, CreditCard, Loader2, Globe, Tag, PartyPopper, ExternalLink } from 'lucide-react';
 import { CTA_BUY, CTA_TRUST } from './ctaStyles';
 import { applyCoupon, formatPrice, minimumCharge, parsePrice, toCurrencyCode, type Coupon } from '@/lib/pricing';
 import { checkCouponOnServer } from '@/lib/couponClient';
+import { createLatestOnly } from '@/lib/latestOnly';
 import { useUser, useClerk } from '@clerk/nextjs';
 import { useRouter } from 'next/navigation';
 import SpotlightCard from '@/components/SpotlightCard';
@@ -28,6 +29,7 @@ const loadRazorpayScript = () => {
 export default function ActiveCohorts({ course: propCourse, hideCurriculum = false }: ActiveCohortsProps) {
   const [openModule, setOpenModule] = useState<number | null>(0);
   const [isProcessing, setIsProcessing] = useState(false);
+  const latestCheck = useRef(createLatestOnly());
   const [isAlreadyEnrolled, setIsAlreadyEnrolled] = useState(false);
   const [region, setRegion] = useState<'inr' | 'usd'>('inr');
   
@@ -73,7 +75,9 @@ export default function ActiveCohorts({ course: propCourse, hideCurriculum = fal
     }
     
     setCouponMessage({ text: "", type: "" });
+    const isLatest = latestCheck.current.start();   // SCP-172: answers can arrive out of order, only the last code applied may set the state
     const checked = await checkCouponOnServer({ courseId: displayCourse.id, currency: currencyCode, couponCode: couponInput });
+    if (!isLatest()) return;
     if (!checked.ok) { setCouponMessage({ text: checked.error, type: "error" }); setAppliedCoupon(null); return; }
     setAppliedCoupon(checked.coupon);
     setCouponMessage({ text: "Coupon applied successfully!", type: "success" });
