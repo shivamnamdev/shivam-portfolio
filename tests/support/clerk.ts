@@ -77,6 +77,22 @@ export async function signInAs(page: Page, email: string): Promise<void> {
   await expect(page.locator('.cl-userButtonTrigger').first()).toBeVisible({ timeout: 20000 });
 }
 
+// After a navigation the page can come up signed out when Clerk's own scripts fail to load from its CDN ("failed_to_load_clerk_ui", seen in nightly 11, SCP-173).
+// Wait for the account button; if it does not show, reload (up to `reloads` times) and fail with the real cause only after that.
+// Note: Locator.isVisible({ timeout }) ignores the timeout, so the wait is an expect with a real timeout.
+export async function expectSignedInOnPage(page: Page, reloads = 2, waitMs = 15_000): Promise<void> {
+  const account = page.locator('.cl-userButtonTrigger').first();
+  for (let attempt = 0; ; attempt++) {
+    try {
+      await expect(account, 'the learner is signed in on this page').toBeVisible({ timeout: waitMs });
+      return;
+    } catch (e) {
+      if (attempt >= reloads) throw e;
+      await page.reload();
+    }
+  }
+}
+
 export async function signOutViaClerk(page: Page): Promise<void> {
   // Pages that render on the server (the admin portal) show their content before Clerk's script has loaded: wait for it.
   await page.waitForFunction(() => !!(window as any).Clerk?.loaded, null, { timeout: 30000 });

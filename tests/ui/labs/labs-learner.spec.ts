@@ -1,7 +1,7 @@
 import { test, expect, type Page, type Route } from '@playwright/test';
 import { EMAIL } from '../../support/personas';
 import { requireSignIn } from '../../support/guards';
-import { signInAs } from '../../support/clerk';
+import { signInAs, expectSignedInOnPage } from '../../support/clerk';
 
 // Open Labs slice L3 (SCP-142): the learner Labs pages, driven by tapping and typing. The real pages, the real editor, the real browser Run
 // (Pyodide in a Web Worker) and the real sign-in are used; the learner labs API (/api/labs/**) is answered by an in-test store, because the
@@ -185,12 +185,9 @@ test.describe('Open Labs learner pages (L3) @regression', () => {
     const held = new Promise<void>((done) => { release = done; });
     await page.route('**/api/labs/challenges/add-two', async (route) => { if (submitted) await held; await route.fallback(); });
     await page.goto('/labs/python-basics/add-two');
-    // SCP-165: this test needs the SAVED path (a signed-in submit refetches the challenge). On the nightly run the page once came up signed out,
-    // Submit was graded as a guest, no refetch followed and the wait below hung for the whole 120 s. Check the account button first; if the
-    // session did not reach the page, reload once, and otherwise fail here, fast, with the real cause.
-    const account = page.locator('.cl-userButtonTrigger').first();
-    if (!(await account.isVisible({ timeout: 15_000 }).catch(() => false))) await page.reload();
-    await expect(account, 'the learner is signed in on the challenge page (SCP-165)').toBeVisible({ timeout: 20_000 });
+    // SCP-165, SCP-173: this test needs the SAVED path (a signed-in submit refetches the challenge). A page that comes up signed out (Clerk's script failed
+    // to load from its CDN in nightly 11) would grade Submit as a guest and hang for 120 s: wait for the account button, reloading up to twice.
+    await expectSignedInOnPage(page);
     await typeCode(page, SOLUTION);
     submitted = true;
     const reload = page.waitForRequest((r) => r.method() === 'GET' && r.url().endsWith('/api/labs/challenges/add-two'));
