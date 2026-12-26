@@ -32,8 +32,14 @@ pipeline {
           // 'watch' goes first: it takes seconds and says most about the live site; it has its own parameter (WATCH_PHASE, default dual), not PORTAL_MODE (SCP-175).
           for (def name in ['watch', 'unit', 'api', 'db', 'ui', 'regression', 'perf', 'files']) {
             def mode = name == 'files' ? 'files' : 'database'
-            def run = build(job: "shivam-${name}", wait: true, propagate: false, parameters: name == 'watch' ? [] : [string(name: 'PORTAL_MODE', value: mode)])
-            args << "--job \"${name}|${run.result}|${run.duration}|${run.absoluteUrl}\""
+            // A job that does not exist (or cannot start) is a NOT_RUN row in the report; it must not stop the chain (SCP-178).
+            try {
+              def run = build(job: "shivam-${name}", wait: true, propagate: false, parameters: name == 'watch' ? [] : [string(name: 'PORTAL_MODE', value: mode)])
+              args << "--job \"${name}|${run.result}|${run.duration}|${run.absoluteUrl}\""
+            } catch (err) {
+              echo "shivam-${name} could not be started: ${err.message}"
+              args << "--job \"${name}|NOT_RUN|0|\""
+            }
           }
           env.NIGHTLY_JOB_ARGS = args.join(' ')
         }
