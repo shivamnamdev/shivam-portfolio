@@ -37,6 +37,7 @@ test.describe('AAPI access @regression', () => {
   const concrete = (p: string) => p.replace('{slug}', 'qa-aapi-none').replace('{cohort}', 'qa-aapi-none').replace('{moduleId}', 'm-aaaaaaaa').replace('{lessonId}', 'abcdefghijk').replace('{code}', 'QAAPI-NONE').replace('{id}', 'aaaaaaaaaaaa').replace('{key}', 'welcome').replace('{name}', 'coupon-usage').replace('{file}', 'enrolments.csv');
 
   test('[AAPI-AUTH-001] a visitor is refused on every admin route (401)', async ({ request }) => {
+    test.setTimeout(120_000); // one loop over every admin route: about 21 s alone, over the 30 s default under nightly load (SCP-177)
     for (const r of routes()) {
       const res = await request.fetch(BASE + concrete(r.path), { method: r.method.toUpperCase(), headers: H, data: r.method === 'get' ? undefined : {}, maxRedirects: 0 });
       expect(res.status(), `${r.method} ${r.path}`).toBe(401);
