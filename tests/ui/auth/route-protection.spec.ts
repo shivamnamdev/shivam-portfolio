@@ -228,7 +228,7 @@ test.describe('PRD01 Signed-in session cases (token sign-in)', () => {
   });
 
   test('[AUTH-MW-006][AUTH-SESS-008][AUTH-NEG-009][AUTH-INVALID-001][AUTH-INVALID-002][AUTH-INVALID-003][AUTH-INVALID-007] a revoked session is rejected on every protected route once its token expires', async ({ page }) => {
-    test.slow(); // Clerk session tokens live 60s: revoke the session, then wait for the cached token to lapse.
+    test.setTimeout(180_000); // Clerk session tokens live 60s: revoke the session, then wait 70 s for the cached token to lapse. test.slow() (90 s) left only 20 s for sign-in and page loads (SCP-177).
     await signInAs(page, AUTH.E1);
     await page.goto('/learning');
     await expect(page.getByText('My Enrolled Courses')).toBeVisible({ timeout: 25000 });
