@@ -5,7 +5,7 @@
 export const FIXED_ENV = Object.freeze({ PORT: "3100", E2E_SEED_PERSONAS: "1", NEXT_PUBLIC_QA_FIXTURES: "1" });
 
 const COMMON = ["--project=chromium", "--workers=1", "--retries=0"];
-// tests/prod is never listed here: those specs run against the live site and are not for Jenkins.
+// tests/prod is never listed here: those specs need a saved sign-in session and are not for Jenkins. The one suite that touches the live site is `watch` (no session, read-only).
 const QA_PATHS = ["tests/unit", "tests/api", "tests/db", "tests/ui"];
 
 export const SUITES = Object.freeze({
@@ -19,6 +19,8 @@ export const SUITES = Object.freeze({
   regression: { args: [...QA_PATHS, "--grep", "@regression", ...COMMON], usesDatabase: true },
   perf:       { args: ["tests/perf/perf-budgets.spec.ts", ...COMMON], usesDatabase: true },
   // the production-build cases: the Jenkinsfile builds and starts `next start` on 3101 first (see tests/perf/perf-production.spec.ts); Playwright must not start a second server on that port
+  // read-only checks of the live addresses, no database and no server (docs/architecture/prod-watch.md); its own config, so the main one never runs tests/watch
+  watch:      { args: ["--config", "playwright.watch.config.ts", "tests/watch", ...COMMON], usesDatabase: false },
   "perf-prod": { args: ["tests/perf/perf-production.spec.ts", ...COMMON], usesDatabase: true, env: { PORT: "3101", PERF_PRODUCTION: "1", PERF_SCALE: "0.4", PW_NO_WEBSERVER: "1" } },
 });
 

@@ -11,7 +11,7 @@ const run = (args: string[], e: Record<string, string> = {}) =>
 
 test.describe('ci run-suite @unit', () => {
   test('[CI-UNIT-001] the six pipelines (seven suites, perf has a production-build one) exist and each maps to its own test folder, never to tests/prod', () => {
-    expect(SUITE_NAMES).toEqual(['unit', 'api', 'db', 'ui', 'files', 'regression', 'perf', 'perf-prod']);
+    expect(SUITE_NAMES).toEqual(['unit', 'api', 'db', 'ui', 'files', 'regression', 'perf', 'watch', 'perf-prod']);
     for (const name of SUITE_NAMES) expect(buildInvocation(name).args.join(' ')).not.toContain('tests/prod');
     expect(buildInvocation('api').args).toContain('tests/api');
     expect(buildInvocation('db').args).toContain('tests/db');
@@ -35,7 +35,7 @@ test.describe('ci run-suite @unit', () => {
   });
 
   test('[CI-UNIT-003] an unknown suite is refused with the list of known names', () => {
-    expect(() => buildInvocation('prod')).toThrow(/unknown suite "prod".*unit, api, db, ui, files, regression, perf, perf-prod/);
+    expect(() => buildInvocation('prod')).toThrow(/unknown suite "prod".*unit, api, db, ui, files, regression, perf, watch, perf-prod/);
     expect(checkQaGuard('prod', env()).ok).toBe(false);
   });
 
@@ -59,7 +59,7 @@ test.describe('ci run-suite @unit', () => {
     expect(SUITES.unit.usesDatabase).toBe(false);
     expect(checkQaGuard('unit', {}).ok).toBe(true);
     expect(buildInvocation('perf-prod').env.PW_NO_WEBSERVER).toBe('1');
-    for (const name of SUITE_NAMES.filter((n) => n !== 'unit' && n !== 'perf-prod')) expect(checkQaGuard(name, {}).ok).toBe(false);
+    for (const name of SUITE_NAMES.filter((n) => n !== 'unit' && n !== 'watch' && n !== 'perf-prod')) expect(checkQaGuard(name, {}).ok).toBe(false);
   });
 
   test('[CI-UNIT-007] the runner: --dry-run prints the command and exits 0, a wrong database exits 1 and runs nothing, bad usage exits 2', () => {

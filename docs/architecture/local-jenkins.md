@@ -23,11 +23,12 @@ One shared runner, `scripts/ci/run-suite.mjs <suite>`, holds the command per sui
 | ui | `tests/ui`, Chromium | dev server on 3100 |
 | regression | every spec tagged `@regression` (about 103 files), Chromium | longest, nightly |
 | performance | `tests/perf` budgets (dev server and a production build) | k6 sustained load is a separate, optional step (needs k6 installed) |
+| watch (SCP-175) | `tests/watch`, request-only checks of the live addresses | no database, no credential, no lock; see [prod-watch.md](prod-watch.md); job `shivam-watch` |
 
 Common settings: `PORT=3100 E2E_SEED_PERSONAS=1 NEXT_PUBLIC_QA_FIXTURES=1`, `--workers=1`, retries 0 (a flaky spec should be seen, not hidden).
 
 ## 4. Safety rules
-- **QA only.** The runner refuses to start when `NEXT_PUBLIC_SUPABASE_URL` is not the value of the `EXPECTED_QA_SUPABASE_URL` job parameter (exit 1, prints no key). `tests/prod` is never run by Jenkins.
+- **QA only.** The runner refuses to start when `NEXT_PUBLIC_SUPABASE_URL` is not the value of the `EXPECTED_QA_SUPABASE_URL` job parameter (exit 1, prints no key). `tests/prod` is never run by Jenkins (it needs a saved sign-in session). One exception, SCP-175: `shivam-watch` runs `tests/watch`, which is read-only, uses no session or key and only talks to the three hosts of the site (allow-list in `scripts/ci/watch.mjs`); it does not use the QA database, the guard or the lock.
 - **One at a time.** `disableConcurrentBuilds` per job plus one shared Lockable Resource `qa-database` across all jobs, because specs share accounts and clean up by prefix.
 - **Secrets only in the Jenkins credential store**, injected as environment variables for the run, never echoed (masked), never committed. `.env*` files are not read by the pipelines.
 - Jenkins listens on `127.0.0.1:8080` only.

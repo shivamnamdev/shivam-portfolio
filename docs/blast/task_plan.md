@@ -586,3 +586,12 @@ Decisions for the owner:
 - [x] Home page: typing lab, connected steps, `// labels`, card hover; course cards keep their own spotlight
 - [x] Unit tests THEME-UNIT-001..007, CHL-UNIT-001..006; unit suite passes
 - [ ] Owner: look at the signed-in pages (learning, admin, certificate) on the preview, which I could not open without a login
+
+## SCP-175 / SCP-149 Nightly watch of the live addresses (2026-12-26)
+
+**Blueprint (APPROVED by the owner 2026-12-26; local Jenkins only, no MX check, report only):** [docs/architecture/prod-watch.md](../architecture/prod-watch.md). North star: one morning report that says whether `academy.shivamnamdev.com` and the old addresses behave as planned. Integrations: none (no key, no session). Source of truth: the checks in section 5 of the Blueprint. Delivery: Jenkins job `shivam-watch` in the nightly chain. Rules: read-only, host allow-list, `tests/prod` still never run by Jenkins.
+
+- [x] Owner approves the Blueprint and answers its four decisions (section 11)
+- [x] W1 pure rules and unit tests; W2 request-only specs run by hand (16 of 16 pass live, `dual`); W3 Jenkinsfile, nightly chain, runbook; unit suite 698 passed, 3 skipped, tsc clean
+- [ ] Owner: create the Jenkins job `shivam-watch` (runbook 4 and 6c) and run Build Now once
+- [ ] W4 after Phase D: put `'moved'` first in `choices` of `jenkins/Jenkinsfile.watch`

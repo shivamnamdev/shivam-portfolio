@@ -12,7 +12,8 @@ Design and decisions: [local-jenkins.md](local-jenkins.md). Status: slices 1 and
 | shivam-regression | `jenkins/Jenkinsfile.regression` | every `@regression` spec in unit, api, db, ui | manual, and every night through `shivam-nightly` |
 | shivam-perf | `jenkins/Jenkinsfile.perf` | budget specs on the dev server, then the production-build cases (`next build`, `next start` on 3101) | manual |
 | shivam-files | `jenkins/Jenkinsfile.files` | the `@files-mode` cases of api and ui (they only run with the `PORTAL_*` flags on files) | manual, and every night through `shivam-nightly` |
-| shivam-nightly | `jenkins/Jenkinsfile.nightly` | starts the seven jobs above one after another (database mode, `shivam-files` in files mode), then builds the nightly report | every night (`H(30-59) 0 * * *`, about 00:30-01:00) and manual |
+| shivam-watch | `jenkins/Jenkinsfile.watch` | read-only checks of the live addresses (`scripts/ci/watch.mjs`, `tests/watch`): no QA database, no credential, no lock (SCP-175, [prod-watch.md](prod-watch.md)) | manual, and first in the nightly chain |
+| shivam-nightly | `jenkins/Jenkinsfile.nightly` | starts `shivam-watch`, then the seven jobs above one after another (database mode, `shivam-files` in files mode), then builds the nightly report | every night (`H(30-59) 0 * * *`, about 00:30-01:00) and manual |
 
 Each job has one parameter, `PORTAL_MODE` (`files` or `database`): `database` sets the four `PORTAL_*` flags for the run, as in the cutover rehearsal. The same command works by hand: `node scripts/ci/run-suite.mjs api --dry-run` prints it; without `--dry-run` it runs it (with the QA variables set in your shell).
 
@@ -41,7 +42,7 @@ Manage Jenkins > Credentials > System > Global > Add Credentials, kind **Secret 
 
 The unit job needs none of them. Some specs skip when an optional variable is missing (for example `NEXT_PUBLIC_QA_FREE_COUPON_USERS`, `GMAIL_USER`, `NEXT_PUBLIC_YOUTUBE_API_KEY`); if a run shows such a skip you want to remove, add a credential and extend the `withCredentials` list in the Jenkinsfiles.
 
-## 4. Create the six jobs
+## 4. Create the jobs
 New Item > **Pipeline** > name from the table > Pipeline > Definition **Pipeline script from SCM** > SCM **Git** > Repository URL `https://github.com/shivamnamdev/shivam-portfolio.git` (the repo is public; do not use a `file://` path, Jenkins refuses local checkouts unless a security property is switched on) > Branch `*/main` (or the branch under test) > Script Path from the table. A job only sees code that is **pushed to GitHub** on that branch.
 
 ## 5. Lock plugin resource
@@ -64,8 +65,15 @@ Manage Jenkins > Lockable Resources > add a resource named `qa-database`. All jo
 - **Keep the Mac awake.** Jenkins cannot wake a sleeping Mac, and a sleeping Mac at 00:30 skips the night (nothing is an error, the report just is not there). Before leaving it: plugged in, and System Settings > Battery (or Energy) > Options > "Prevent automatic sleeping on power adapter when the display is off" on. The display may sleep and the screen may lock. During the chain the job also runs `caffeinate` for up to 5 hours, so the Mac does not fall asleep between two jobs.
 - **Missed night:** start `shivam-nightly` by hand.
 
+## 6c. The live-address watch (SCP-175)
+- **Job:** `shivam-watch`, created like the others (section 4) with Script Path `jenkins/Jenkinsfile.watch`. One parameter, `WATCH_PHASE`: `dual` (now: academy is official and the old address still serves) or `moved` (after the root domain has gone to the portfolio: every old path must redirect to academy). The nightly chain starts it without a parameter, so the **first choice is what runs at night**. After Phase D (the root domain has moved) put `'moved'` first in `choices` in `jenkins/Jenkinsfile.watch` (a one-line change, part of the Phase D step in the cutover checklist), then run the job once by hand so Jenkins reads the new default.
+- **No credential, no lock, no `.env`:** it sends only GET and HEAD plus one empty POST to each webhook (which must answer 400), to `academy.shivamnamdev.com`, `shivamnamdev.com` and `www.shivamnamdev.com` only. A target on any other host is refused before a request is made.
+- **In the morning:** it is the first row of the Nightly Report. A red row lists which check failed and why (for example "expected a redirect to academy.shivamnamdev.com, saw 307 -> www.shivamnamdev.com/courses").
+- **By hand:** `node scripts/ci/run-suite.mjs watch` (or `WATCH_PHASE=moved node ...`). About 17 requests in `dual`, about 40 in `moved`, in under 10 seconds.
+- **What it does not check:** sign-in, payments, e-mail, the Clerk webhook being Enabled (needs a Clerk secret: keep the daily manual check), anything behind a login.
+
 ## 7. Rules
 - Do not do manual QA on the QA database (or run the dev server flows that write to it) while a job runs.
-- Jenkins never runs `tests/prod`. The owner's dev server on port 3000 is not used; tests use 3100 (3101 for the production-build perf cases).
+- Jenkins never runs `tests/prod` (it needs a saved sign-in session). The one job that touches the live site is `shivam-watch`: read-only, no session, host allow-list. The owner's dev server on port 3000 is not used; tests use 3100 (3101 for the production-build perf cases).
 - A Mac that sleeps skips the nightly run; start `shivam-nightly` by hand next day.
 - Stop Jenkins: `brew services stop jenkins-lts`. Remove it: uninstall the formula and delete `~/.jenkins`.

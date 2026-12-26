@@ -24,7 +24,7 @@ const PROD_SESSION = '.tmp/prod-session.json';
  */
 export default defineConfig({
   testDir: PROD_URL ? './tests/prod' : './tests',
-  testIgnore: PROD_URL ? [] : ['**/tests/prod/**'],
+  testIgnore: PROD_URL ? [] : ['**/tests/prod/**', '**/tests/watch/**'],   // tests/watch hits the live site: it has its own config
   /* Run tests in files in parallel */
   fullyParallel: true,
   /* Fail the build on CI if you accidentally left test.only in the source code. */

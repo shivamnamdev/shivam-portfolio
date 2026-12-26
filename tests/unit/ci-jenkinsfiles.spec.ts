@@ -49,7 +49,8 @@ test.describe('ci jenkinsfiles @unit', () => {
 
   test('[CI-UNIT-030] the nightly chain runs the jobs in database mode and the files-only cases in files mode, carries on after a failure, keeps the Mac awake, binds no credential and publishes the report (SCP-141, SCP-143)', () => {
     const f = read('jenkins/Jenkinsfile.nightly');
-    expect(f).toContain("for (def name in ['unit', 'api', 'db', 'ui', 'regression', 'perf', 'files'])");
+    expect(f).toContain("for (def name in ['watch', 'unit', 'api', 'db', 'ui', 'regression', 'perf', 'files'])");
+    expect(f).toContain("parameters: name == 'watch' ? [] : [string(name: 'PORTAL_MODE', value: mode)]");
     expect(f).toContain('wait: true, propagate: false');
     expect(f).toContain("def mode = name == 'files' ? 'files' : 'database'");
     expect(f).toContain("name: 'PORTAL_MODE', value: mode");
