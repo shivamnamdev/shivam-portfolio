@@ -4,7 +4,8 @@
 // (tests/unit/ci-nightly.spec.ts). The command line wrapper is scripts/ci/nightly-report.mjs.
 import { summarize, formatDuration } from "./summary.mjs";
 
-export const NIGHTLY_JOBS = ["unit", "api", "db", "ui", "regression", "perf", "files"];
+// "watch" (SCP-175) is the read-only check of the live addresses; the others run on the QA database.
+export const NIGHTLY_JOBS = ["watch", "unit", "api", "db", "ui", "regression", "perf", "files"];
 
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
