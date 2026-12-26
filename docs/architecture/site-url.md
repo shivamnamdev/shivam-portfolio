@@ -80,5 +80,5 @@ Not before the production soak ends (2026-12-14 at the earliest).
 
 1. Add `academy.` to this Vercel project; update Clerk (origins, redirect URLs, webhook endpoint) and Razorpay (website approval).
 2. Set `NEXT_PUBLIC_SITE_URL=https://academy.shivamnamdev.com` in Vercel Production and redeploy.
-3. Check saved e-mail templates, banners and notifications for old links; update `scripts/save-prod-session.mjs`'s accepted host.
+3. Check saved e-mail templates, banners and notifications for old links. (`scripts/save-prod-session.mjs` already accepts any host, so it needs no change.) The full list to tick is `site-url-cutover-checklist.md`.
 4. Move the root and `www` to the portfolio project, with temporary redirects there.
