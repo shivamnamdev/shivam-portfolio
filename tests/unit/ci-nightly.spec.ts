@@ -71,6 +71,8 @@ test.describe('ci nightly report @unit', () => {
   test('[CI-NIGHT-007] job arguments: a known job parses (the url may hold a bar), an unknown one is refused', () => {
     expect(parseJobArg('api|SUCCESS|1234|http://j/api/2/')).toEqual({ name: 'api', result: 'SUCCESS', durationMs: 1234, url: 'http://j/api/2/' });
     expect(parseJobArg('perf||x|a|b').url).toBe('a|b');
+    // SCP-178: the row the pipeline writes for a job that is missing
+    expect(parseJobArg('watch|NOT_RUN|0|')).toEqual({ name: 'watch', result: 'NOT_RUN', durationMs: 0, url: '' });
     expect(() => parseJobArg('rm -rf|SUCCESS|1|u')).toThrow(/unknown job/);
     expect(NIGHTLY_JOBS).toEqual(['watch', 'unit', 'api', 'db', 'ui', 'regression', 'perf', 'files']);
   });

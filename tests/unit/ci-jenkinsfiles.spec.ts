@@ -54,6 +54,12 @@ test.describe('ci jenkinsfiles @unit', () => {
     expect(f).toContain('wait: true, propagate: false');
     expect(f).toContain("def mode = name == 'files' ? 'files' : 'database'");
     expect(f).toContain("name: 'PORTAL_MODE', value: mode");
+    // SCP-178: a missing or unstartable job becomes a NOT_RUN row, the chain carries on
+    expect(f).toContain('try {');
+    expect(f).toContain('} catch (err) {');
+    expect(f).toContain('|NOT_RUN|0|');
+    expect(f.indexOf('try {')).toBeLessThan(f.indexOf('build(job:'));
+    expect(f.indexOf('build(job:')).toBeLessThan(f.indexOf('} catch (err) {'));
     expect(f).toContain('caffeinate -dims -t 18000');
     expect(f).not.toContain('credentialsId');
     expect(f).not.toContain('PROD_URL');
