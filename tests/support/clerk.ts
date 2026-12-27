@@ -1,4 +1,4 @@
-import { expect, type Page } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
 const API = 'https://api.clerk.com/v1';
 
@@ -73,8 +73,12 @@ export async function signInAs(page: Page, email: string): Promise<void> {
     { timeout: 20000, message: 'Clerk __session cookie must be set after redeeming the sign-in token' }).toBe(true);
   // WebKit reports the first goto as interrupted when Clerk's own post-sign-in navigation lands at the same time: retry once.
   await page.goto('/').catch(async () => { await page.waitForLoadState('load'); await page.goto('/'); });
-  // viewport-agnostic: the Dashboard link is desktop-only, the account button shows on every viewport
-  await expect(page.locator('.cl-userButtonTrigger').first()).toBeVisible({ timeout: 20000 });
+  // viewport-agnostic: the Dashboard link is desktop-only, the account button shows on every viewport.
+  // The page can come up signed out when Clerk's scripts fail to load (SCP-179, same cause as SCP-173): wait, reload up to twice,
+  // and give the running test or hook room for that (never lowering a longer limit).
+  const info = test.info();
+  info.setTimeout(Math.max(info.timeout, 90_000));
+  await expectSignedInOnPage(page, 2, 12_000);
 }
 
 // After a navigation the page can come up signed out when Clerk's own scripts fail to load from its CDN ("failed_to_load_clerk_ui", seen in nightly 11, SCP-173).
