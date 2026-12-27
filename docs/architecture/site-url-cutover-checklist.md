@@ -83,11 +83,12 @@ Tests (all in a private window unless noted):
 
 **Stop here if Gate C did not pass.**
 
-- [ ] **[Portfolio]** Put the redirects in place first and test them on the portfolio's preview address: every academy path from `shivamnamdev.com` **and** `www`, same path and query, **temporary** redirects. Paths: `/courses`, `/learning`, `/live`, `/share`, `/labs`, `/admin`, `/preview`, `/api-docs`, `/mentorship`, `/privacy`, `/terms`, `/refund`, `/contact`, `/dashboard`, and `/about` unless the portfolio keeps its own. *(I can write the exact rules for your portfolio's framework; tell me which one it uses.)*
+- [ ] **[Dashboard]** **First, point the Clerk webhook at academy.** Edit the existing endpoint's URL to `https://academy.shivamnamdev.com/api/webhooks/clerk` (do not add a second endpoint: it gets a new signing secret). After the move `www` is the portfolio, and a redirect counts as a failure for Clerk. Same for the Razorpay webhook if you set one up. Send a test message and see 200. ([redirect doc](site-url-phase-d-redirects.md) section 1)
+- [ ] **[Portfolio]** Put the redirects in place and test them on the portfolio's preview address: every academy path from `shivamnamdev.com` **and** `www`, same path and query, **temporary** redirects. The paths, the code for the portfolio's `next.config.mjs` and the test commands are in [site-url-phase-d-redirects.md](site-url-phase-d-redirects.md). Note: `/dashboard` is not an academy page (the learner dashboard is `/learning`), so it redirects to `/learning`; `/syllabus` and the flyer image are added; `/about` is your decision.
 - [ ] **[Dashboard]** Move `shivamnamdev.com` and `www` from this Vercel project to the portfolio project. Do not touch MX or TXT records.
 - [ ] **[Dashboard]** `https://shivamnamdev.com` shows the portfolio with a clear link to the academy.
 - [ ] **[Dashboard]** Old links in a private window each end on the right academy page: a course page, a `/share/<video>` link, `/labs`, `/learning`.
-- [ ] **[Dashboard]** Mail to and from your domain address still works. One quick sign-in on academy still works.
+- [ ] **[Dashboard]** Mail: `shivamnamdev.com` has no MX or TXT records today (checked 2026-12-26), so there is no domain mail to break; check again only if you add mail later. One quick sign-in on academy still works.
 - [ ] **[Dashboard]** Google Search Console: add the academy property, then "Change of address" for the old one.
 - [ ] **[Dashboard]** Update YouTube descriptions, social bios and the WhatsApp group description.
 - [ ] **[Portfolio]** After about a week with no problems, make the redirects permanent (browsers remember permanent ones).
