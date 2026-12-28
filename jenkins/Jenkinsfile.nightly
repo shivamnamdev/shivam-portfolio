@@ -28,13 +28,19 @@ pipeline {
         script {
           env.NIGHTLY_STARTED = sh(returnStdout: true, script: 'date -u +%Y-%m-%dT%H:%M:%SZ').trim()
           def args = []
+          // SCP-180: while the owner has armed production nights (node scripts/ci/prod-counter.mjs arm 4), the night takes one run and uses the prod- jobs
+          // (api, db, ui, regression on the academy address, no perf); with none left (exit 3) it is a QA night. The counter never goes up by itself.
+          def prodStatus = sh(returnStatus: true, script: 'node scripts/ci/prod-counter.mjs take')
+          def prodNight = prodStatus == 0
+          def names = prodNight ? ['watch', 'unit', 'prod-api', 'prod-db', 'prod-ui', 'prod-regression', 'files'] : ['watch', 'unit', 'api', 'db', 'ui', 'regression', 'perf', 'files']
+          echo prodNight ? 'PRODUCTION NIGHT: the QA jobs api, db, ui, regression and perf are replaced by the prod- jobs' : 'QA night'
           // Production runs the four PORTAL_* flags as database, so the jobs do too; 'files' then runs the cases that only work on files (SCP-148).
           // 'watch' goes first: it takes seconds and says most about the live site; it has its own parameter (WATCH_PHASE, default dual), not PORTAL_MODE (SCP-175).
-          for (def name in ['watch', 'unit', 'api', 'db', 'ui', 'regression', 'perf', 'files']) {
+          for (def name in names) {
             def mode = name == 'files' ? 'files' : 'database'
             // A job that does not exist (or cannot start) is a NOT_RUN row in the report; it must not stop the chain (SCP-178).
             try {
-              def run = build(job: "shivam-${name}", wait: true, propagate: false, parameters: name == 'watch' ? [] : [string(name: 'PORTAL_MODE', value: mode)])
+              def run = build(job: "shivam-${name}", wait: true, propagate: false, parameters: (name == 'watch' || name.startsWith('prod-')) ? [] : [string(name: 'PORTAL_MODE', value: mode)])
               args << "--job \"${name}|${run.result}|${run.duration}|${run.absoluteUrl}\""
             } catch (err) {
               echo "shivam-${name} could not be started: ${err.message}"

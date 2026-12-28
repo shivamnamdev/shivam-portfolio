@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { activeCourses, isQaFixture } from '../../../data/courses';
+import { siteBase } from '../../support/site';
 
 // PRD 03 sheet "Course Card Discovery Rendering". The catalog lists every course except the QA fixture.
 const listed = activeCourses.filter(c => !isQaFixture(c.slug) && (c as { listed?: boolean }).listed !== false);   // same rule as /courses: course-cta-update-3 hides unlisted batches
@@ -108,7 +109,7 @@ test.describe('PRD03 Course discovery cards @regression', () => {
   });
 
   test('[CDP-014] (SCP-43, SCP-114, SCP-162) on a phone the layout stays the screen width on the learning paths tab', async ({ browser }) => {
-    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, baseURL: `http://localhost:${process.env.PORT ?? '3000'}` });
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, baseURL: siteBase() });
     const page = await ctx.newPage();
     await page.goto('/courses');
     await page.waitForLoadState('networkidle');

@@ -4,6 +4,7 @@ import { signInAs } from '../../support/clerk';
 import { requireFixture, requireSeed, requireSignIn } from '../../support/guards';
 import { PUB } from '../../support/personas';
 import { expectLearningDashboard, expectOnPath } from '../../support/assertions';
+import { siteBase } from '../../support/site';
 
 // PRD 02 · Mobile Navigation and Accessibility / Keyboard Navigation sheets.
 // PUB-A11Y-010 (Python lab: close button reachable by keyboard) belongs to the Learning Lab PRD (SCP-32).
@@ -210,7 +211,7 @@ test.describe('PRD02 Keyboard accessibility @regression', () => {
   });
 
   test('[PUB-A11Y-008] the mobile menu can be operated from the keyboard', async ({ browser }) => {
-    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, baseURL: `http://localhost:${process.env.PORT ?? '3000'}` });
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, baseURL: siteBase() });
     const page = await ctx.newPage();
     await page.goto('/');
     await page.waitForLoadState('networkidle');
@@ -238,7 +239,7 @@ test.describe('PRD02 Keyboard accessibility @regression', () => {
     expect(unnamed, 'controls without a name').toEqual([]);
   });
   test('[PUB-A11Y-012] (SCP-58) on a phone the menu toggle has a name and every visible control is named', async ({ browser }) => {
-    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, baseURL: `http://localhost:${process.env.PORT ?? '3000'}` });
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, baseURL: siteBase() });
     const page = await ctx.newPage();
     const unnamed: string[] = [];
     for (const path of ['/', `/courses/${first.slug}`]) {

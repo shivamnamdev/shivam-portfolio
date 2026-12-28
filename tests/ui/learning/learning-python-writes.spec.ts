@@ -7,6 +7,7 @@ import {
   clearProgress, deleteComments, firstVideoId, getCode, labReady, lessonButton, lessonIds, lessonTitle, mockExternals, openCourse, progressRows, runButton, setCode, terminal,
   restoreProgress, snapshotProgress, tab, type ProgressSnapshot,
 } from '../../support/learning';
+import { siteBase } from '../../support/site';
 
 // PRD 07 cases that WRITE progress, comments and likes for S2 = mavish (Course A, Python). One parent describe keeps
 // them in a single worker; the persona's progress rows are snapshotted first and restored afterwards.
@@ -463,7 +464,7 @@ test.describe('PRD07 Python course: progress, Q&A and lab (writes)', () => {
       });
 
       test('[LRN-MOB-002] the Python lab loads and runs on a 390 px phone (SCP-34)', async ({ browser }) => {
-        const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, baseURL: `http://localhost:${process.env.PORT ?? '3000'}` });
+        const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, baseURL: siteBase() });
         const page = await ctx.newPage();
         await toLab(page);
         await setCode(page, "print('phone')");
@@ -473,7 +474,7 @@ test.describe('PRD07 Python course: progress, Q&A and lab (writes)', () => {
       });
 
       test('[LRN-MOB-006] on a 390 px phone the lab editor has room to show several typed lines (SCP-120)', async ({ browser }) => {
-        const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, baseURL: `http://localhost:${process.env.PORT ?? '3000'}` });
+        const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, baseURL: siteBase() });
         const page = await ctx.newPage();
         await toLab(page);
         const height = await page.locator('.monaco-editor').first().evaluate((el) => el.getBoundingClientRect().height);

@@ -72,6 +72,16 @@ Manage Jenkins > Lockable Resources > add a resource named `qa-database`. All jo
 - **By hand:** `node scripts/ci/run-suite.mjs watch` (or `WATCH_PHASE=moved node ...`). About 17 requests in `dual`, about 40 in `moved`, in under 10 seconds.
 - **What it does not check:** sign-in, payments, e-mail, the Clerk webhook being Enabled (needs a Clerk secret: keep the daily manual check), anything behind a login.
 
+## 6d. The four production nights (SCP-180, `docs/architecture/prod-runs-four-nights.md`)
+For the move to `academy.shivamnamdev.com` only. The strict rule is in code: the counter file `~/.jenkins/prod-runs.json` (never in the repo) says how many nightly runs may use production.
+- **Credentials** (Manage Jenkins > Credentials, kind Secret text; the agent never sees them): `prod-clerk-publishable-key`, `prod-clerk-secret-key`, `prod-clerk-webhook-secret`, `prod-admin-api-key`, `prod-supabase-url`, `prod-supabase-anon-key`, `prod-supabase-service-role-key`, `prod-razorpay-key-id`, `prod-razorpay-key-secret`, `prod-razorpay-webhook-secret`, `prod-free-coupon-users`. They are the production values of the `qa-` ones in section 3.
+- **Lock:** add a Lockable Resource `prod-database` (section 5).
+- **Jobs:** four Pipeline jobs from `jenkins/Jenkinsfile.prod`, named `shivam-prod-api`, `shivam-prod-db`, `shivam-prod-ui`, `shivam-prod-regression`. In each, the first choice of the `SUITE` parameter is that job's own suite (api, db, ui, regression); a job built by hand needs an open window (below).
+- **Arm:** `node scripts/ci/prod-counter.mjs arm 4` (run in the repo folder on the Mac; 1 to 7 nights). Each nightly then takes one run before it starts (`take`, printing `TARGET: production, academy.shivamnamdev.com, run 2 of 4`) and runs `watch`, `unit`, the four `prod-` jobs and `files`; `perf` is not run. A manual **Build Now** of `shivam-nightly` counts as a run. With none left the nightly is a QA night again by itself.
+- **Check or stop:** `node scripts/ci/prod-counter.mjs status` shows what is left; `disarm` stops at once. A production job refuses (exit 1, nothing runs) unless a nightly took a run in the last 8 hours.
+- **Production side (owner):** `NEXT_PUBLIC_QA_FIXTURES=1` and the four `PORTAL_*` flags set to `database` in Vercel Production for the four nights, removed after the fourth run (the QA fixture course is visible to visitors while they are on).
+- **After each night:** list leftovers with the `QA-` prefix and remove them with the owner's say-so.
+
 ## 7. Rules
 - Do not do manual QA on the QA database (or run the dev server flows that write to it) while a job runs.
 - Jenkins never runs `tests/prod` (it needs a saved sign-in session). The one job that touches the live site is `shivam-watch`: read-only, no session, host allow-list. The owner's dev server on port 3000 is not used; tests use 3100 (3101 for the production-build perf cases).

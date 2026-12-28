@@ -8,6 +8,7 @@ import {
   expectEmptyDashboard, expectLearningDashboard, expectLiveDenied, expectLiveLobby, expectNoAdminLink, expectOnPath,
   signOutThroughUi,
 } from '../../support/assertions';
+import { siteBase } from '../../support/site';
 
 // PRD 01 · enrolment, course-level, admin, role matrix, negative scenarios and journeys.
 // Needs the seeded QA personas (E2E_SEED_PERSONAS=1): U1 edu = no courses, S1 mavish = Course A, S2 bazar = Course B.
@@ -161,7 +162,7 @@ test.describe('PRD01 Admin access control @regression', () => {
   });
 
   test('[AUTH-ADMIN-007][AUTH-ADMIN-008][AUTH-ADMIN-009][AUTH-UI-005][AUTH-UI-006][AUTH-UI-007][AUTH-MATRIX-017][AUTH-MATRIX-018][AUTH-MATRIX-019] no admin link is exposed to visitors, users or students', async ({ page, browser }) => {
-    const visitor = await browser.newContext({ baseURL: `http://localhost:${process.env.PORT ?? '3000'}` });
+    const visitor = await browser.newContext({ baseURL: siteBase() });
     const vp = await visitor.newPage();
     await vp.goto('/');
     await expectNoAdminLink(vp);
