@@ -74,7 +74,8 @@ test.describe('ci nightly report @unit', () => {
     // SCP-178: the row the pipeline writes for a job that is missing
     expect(parseJobArg('watch|NOT_RUN|0|')).toEqual({ name: 'watch', result: 'NOT_RUN', durationMs: 0, url: '' });
     expect(() => parseJobArg('rm -rf|SUCCESS|1|u')).toThrow(/unknown job/);
-    expect(NIGHTLY_JOBS).toEqual(['watch', 'unit', 'api', 'db', 'ui', 'regression', 'perf', 'files']);
+    expect(NIGHTLY_JOBS).toEqual(['watch', 'unit', 'api', 'db', 'ui', 'regression', 'perf', 'files', 'prod-api', 'prod-db', 'prod-ui', 'prod-regression']);   // SCP-180: the prod- jobs of the four production nights
+    expect(parseJobArg('prod-api|FAILURE|5|u').name).toBe('prod-api');
   });
 
   test('[CI-NIGHT-008] the command reads each job workspace, writes the files and compares with the earlier nightly build', () => {

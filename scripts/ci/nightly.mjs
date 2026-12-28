@@ -5,7 +5,10 @@
 import { summarize, formatDuration } from "./summary.mjs";
 
 // "watch" (SCP-175) is the read-only check of the live addresses; the others run on the QA database.
-export const NIGHTLY_JOBS = ["watch", "unit", "api", "db", "ui", "regression", "perf", "files"];
+export const NIGHTLY_JOBS = ["watch", "unit", "api", "db", "ui", "regression", "perf", "files", "prod-api", "prod-db", "prod-ui", "prod-regression"];
+// The four production nights (SCP-180): while a run is armed, these jobs replace api, db, ui, regression and perf.
+export const PROD_NIGHT_JOBS = ["watch", "unit", "prod-api", "prod-db", "prod-ui", "prod-regression", "files"];
+export const QA_NIGHT_JOBS = ["watch", "unit", "api", "db", "ui", "regression", "perf", "files"];
 
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 

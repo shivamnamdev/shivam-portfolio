@@ -33,6 +33,7 @@ export function checkQaGuard(suite, env) {
   const s = SUITES[suite];
   if (!s) return { ok: false, reason: `unknown suite "${suite}"` };
   if (env.PROD_URL) return { ok: false, reason: "PROD_URL is set: that switches Playwright to the production specs, which Jenkins never runs" };
+  if (env.RUN_TARGET_URL) return { ok: false, reason: "RUN_TARGET_URL is set: a QA run never points at another address (production runs go through the production guard, SCP-180)" };
   if (!s.usesDatabase) return { ok: true, reason: "" };
   const expected = trimUrl(env.EXPECTED_QA_SUPABASE_URL), actual = trimUrl(env.NEXT_PUBLIC_SUPABASE_URL);
   if (!expected) return { ok: false, reason: "EXPECTED_QA_SUPABASE_URL is not set (the Jenkins credential naming the QA project)" };

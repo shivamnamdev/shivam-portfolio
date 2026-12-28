@@ -4,6 +4,7 @@ import { signInAs } from '../../support/clerk';
 import { requireFixture, requireSignIn } from '../../support/guards';
 import { PUB } from '../../support/personas';
 import { expectOnPath } from '../../support/assertions';
+import { siteBase } from '../../support/site';
 
 // PRD 02 · Course Catalog & Discovery, Reliability / Navigation Consistency, Performance-oriented UI checks.
 // C1 / C2 (representative paid / free course) = the QA fixture course when it is enabled; otherwise the real
@@ -199,7 +200,7 @@ test.describe('PRD02 Performance-oriented UI checks @regression', () => {
   });
 
   test('[PUB-PERF-006] key content renders promptly on a mobile viewport', async ({ browser }) => {
-    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, baseURL: `http://localhost:${process.env.PORT ?? '3000'}` });
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, baseURL: siteBase() });
     const page = await ctx.newPage();
     expect(await renderTime(page, '/', () => page.getByRole('heading', { level: 1 }))).toBeLessThan(BUDGET_MS);
     expect(await renderTime(page, `/courses/${first.slug}`, () => page.getByRole('heading', { level: 1 }))).toBeLessThan(BUDGET_MS);

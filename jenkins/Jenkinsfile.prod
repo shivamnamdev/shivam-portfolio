@@ -1,0 +1,63 @@
+// jenkins/Jenkinsfile.prod: the four production nights (SCP-180, docs/architecture/prod-runs-four-nights.md, runbook: docs/architecture/local-jenkins-runbook.md section 12).
+// One file, four jobs: shivam-prod-api, shivam-prod-db, shivam-prod-ui, shivam-prod-regression (each job's first SUITE choice is its own suite).
+// Runs `node scripts/ci/run-suite.mjs <SUITE>` with RUN_TARGET=production: the suite runs against https://academy.shivamnamdev.com, no local server.
+// The production guard in that script refuses unless the nightly has taken one of the armed runs (node scripts/ci/prod-counter.mjs). No .env file is read.
+pipeline {
+  agent any
+  options {
+    disableConcurrentBuilds()
+    timestamps()
+    ansiColor('xterm')
+    timeout(time: 360, unit: 'MINUTES')
+    buildDiscarder(logRotator(numToKeepStr: '20'))
+  }
+  environment {
+    PATH = "/opt/homebrew/bin:/usr/local/bin:${env.PATH}"
+    RUN_TARGET = 'production'
+    // The specs build an OpenAI client and a YouTube key check in the test process; the answers are mocked (not secrets).
+    OPENAI_API_KEY = 'qa-mock-not-a-real-key'
+    NEXT_PUBLIC_YOUTUBE_API_KEY = 'qa-mock-not-a-real-key'
+  }
+  parameters {
+    choice(name: 'SUITE', choices: ['api', 'db', 'ui', 'regression'], description: 'The suite to run on the live address. perf is never run on production.')
+  }
+  stages {
+    stage('Install') {
+      steps { sh 'node -v && npm -v && npm ci && rm -rf allure-results allure-report' }
+    }
+    stage('Run on production') {
+      steps {
+        lock(resource: 'prod-database') {
+            withCredentials([
+                string(credentialsId: 'prod-clerk-publishable-key', variable: 'NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY'),
+                string(credentialsId: 'prod-clerk-secret-key', variable: 'CLERK_SECRET_KEY'),
+                string(credentialsId: 'prod-clerk-webhook-secret', variable: 'CLERK_WEBHOOK_SECRET'),
+                string(credentialsId: 'prod-admin-api-key', variable: 'ADMIN_API_KEY'),
+                string(credentialsId: 'prod-supabase-url', variable: 'NEXT_PUBLIC_SUPABASE_URL'),
+                string(credentialsId: 'prod-supabase-anon-key', variable: 'NEXT_PUBLIC_SUPABASE_ANON_KEY'),
+                string(credentialsId: 'prod-supabase-service-role-key', variable: 'SUPABASE_SERVICE_ROLE_KEY'),
+                string(credentialsId: 'prod-razorpay-key-id', variable: 'RAZORPAY_KEY_ID'),
+                string(credentialsId: 'prod-razorpay-key-secret', variable: 'RAZORPAY_KEY_SECRET'),
+                string(credentialsId: 'prod-razorpay-webhook-secret', variable: 'RAZORPAY_WEBHOOK_SECRET'),
+                string(credentialsId: 'prod-free-coupon-users', variable: 'NEXT_PUBLIC_QA_FREE_COUPON_USERS')
+            ]) {
+              sh '''
+                export PORTAL_CATALOG=database PORTAL_LEARNING=database PORTAL_ENGAGEMENT=database PORTAL_COUPONS=database
+                node scripts/ci/run-suite.mjs "$SUITE"
+              '''
+            }
+        }
+      }
+    }
+  }
+  post {
+    always {
+      junit allowEmptyResults: true, testResults: 'test-results/junit.xml'
+      archiveArtifacts artifacts: 'playwright-report/**, allure-results/**', allowEmptyArchive: true
+      sh 'npx allure generate allure-results -o allure-report --clean --report-name "shivam-prod-${SUITE} #${BUILD_NUMBER}" || true'
+      publishHTML(target: [reportName: 'Allure Report', reportDir: 'allure-report', reportFiles: 'index.html', keepAll: true, alwaysLinkToLastBuild: true, allowMissing: true])
+      publishHTML(target: [reportName: 'Playwright Report', reportDir: 'playwright-report', reportFiles: 'index.html', keepAll: true, alwaysLinkToLastBuild: true, allowMissing: true])
+      sh 'node scripts/ci/run-summary.mjs --suite "$SUITE" || true'
+    }
+  }
+}

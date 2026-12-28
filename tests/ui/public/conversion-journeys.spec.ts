@@ -6,6 +6,7 @@ import { requireFixture, requireSeed, requireSignIn } from '../../support/guards
 import { COURSE, EMAIL, PUB } from '../../support/personas';
 import { expectLearningDashboard, expectOnPath } from '../../support/assertions';
 import { applyCode, mockGateway, openFixture, trackDialogs, ui, FIXTURE_PATH } from '../../support/checkout';
+import { siteBase } from '../../support/site';
 
 // PRD 02 · CTA State Context, Course Detail Conversion Flow, Logged In User Navigation, Redirect Access Handoff,
 // Reliability and the two end-to-end sheets. Payments and enrolment calls are mocked in the browser: nothing is written.
@@ -197,7 +198,7 @@ test.describe('PRD02 logged-in navigation @regression', () => {
     requireSeed();
     await signInAs(page, PUB.U1);
     await expect(page.locator('a[href^="/admin"]')).toHaveCount(0);
-    const other = await browser.newContext({ baseURL: `http://localhost:${process.env.PORT ?? '3000'}` });
+    const other = await browser.newContext({ baseURL: siteBase() });
     const p2 = await other.newPage();
     await signInAs(p2, PUB.S1);
     await expect(p2.getByRole('link', { name: 'Dashboard' }).first()).toBeVisible();
@@ -306,7 +307,7 @@ test.describe('PRD02 end-to-end journeys @regression', () => {
 
   test('[PUB-E2E-012][PUB-E2E-013] a phone visitor reaches a course page and sees the primary action', async ({ browser }) => {
     requireFixture();
-    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, baseURL: `http://localhost:${process.env.PORT ?? '3000'}` });
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, baseURL: siteBase() });
     const page = await ctx.newPage();
     await page.goto('/courses');
     await expect(page.getByRole('link', { name: /View Details/i }).first()).toBeVisible();

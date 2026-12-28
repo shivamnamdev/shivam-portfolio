@@ -1,4 +1,5 @@
 import { expect, type APIRequestContext, type Page } from '@playwright/test';
+import { siteBase } from './site';
 
 // Strings that only appear when protected UI is actually rendered.
 export const PROTECTED_MARKERS = ['My Enrolled Courses', 'Switch to learner portal', 'Welcome back,'];   // learner dashboard, admin portal sidebar, welcome line
@@ -12,7 +13,7 @@ export async function expectDeniedForVisitor(page: Page, pathWithQuery: string) 
   const wanted = new URL(pathWithQuery, 'http://x').pathname.replace(/\/$/, '') || '/';
   // Clerk's own redirect after sign-out can land at the same moment and abort this navigation: retry once (as sign-in does in support/clerk.ts).
   await page.goto(pathWithQuery, { waitUntil: 'domcontentloaded' }).catch(async () => { await page.waitForLoadState('load'); await page.goto(pathWithQuery, { waitUntil: 'domcontentloaded' }); });
-  const baseOrigin = `http://localhost:${process.env.PORT ?? '3000'}`;
+  const baseOrigin = siteBase();
   await expect.poll(() => {
     const u = new URL(page.url());
     const here = u.pathname.replace(/\/$/, '') || '/';

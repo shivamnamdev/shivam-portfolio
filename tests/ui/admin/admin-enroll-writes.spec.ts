@@ -6,6 +6,7 @@ import { requireFixture, requireSeed } from '../../support/guards';
 import { adminDb, revokeTestEnrolment } from '../../support/db';
 import { clerkUserId, signInAs } from '../../support/clerk';
 import { applyCode, ui } from '../../support/checkout';
+import { siteBase } from '../../support/site';
 
 // PRD 08, the cross-flow cases that survive the retirement of the classic admin page (SCP-89, phase 4f): a real free or paid enrolment shows up for
 // the admin on the Enrolments screen with its coupon. The old manual-enrolment form, KPI and tab cases drove the classic page and are retired
@@ -18,7 +19,7 @@ const sign = (orderId: string, paymentId: string) => crypto.createHmac('sha256',
 const logs = async (email: string, like: string) => (await adminDb().from('admin_activity_log').select('id').eq('user_email', email).like('message', `%${like}%`)).data ?? [];
 
 async function learnerContext(browser: Browser, email: string) {
-  const ctx = await browser.newContext({ baseURL: `http://localhost:${process.env.PORT ?? '3000'}` });
+  const ctx = await browser.newContext({ baseURL: siteBase() });
   const page = await ctx.newPage();
   await signInAs(page, email);
   return { ctx, page };

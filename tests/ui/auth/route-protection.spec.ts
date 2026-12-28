@@ -5,6 +5,7 @@ import { signInAs, signOutViaClerk } from '../../support/clerk';
 import { requireSignIn } from '../../support/guards';
 import { AUTH, COURSE } from '../../support/personas';
 import { expectDeniedForVisitor, expectOnPath, expectServerDeniesVisitor, PROTECTED_MARKERS } from '../../support/assertions';
+import { siteBase } from '../../support/site';
 
 // PRD 01 · Authentication & Access Control. Cases from the workbook sheets
 // "Public Route Access", "Unauthenticated Access to Protected", "Middleware Protection".
@@ -151,7 +152,7 @@ test.describe('PRD01 Visitor blocked from protected routes @regression', () => {
   });
 
   test('[AUTH-MW-010][AUTH-DEEP-009] pasting a protected URL into a clean browser is denied', async ({ browser }) => {
-    const ctx = await browser.newContext({ baseURL: `http://localhost:${process.env.PORT ?? '3000'}` });
+    const ctx = await browser.newContext({ baseURL: siteBase() });
     const page = await ctx.newPage();
     await expectDeniedForVisitor(page, '/learning/python-beginners-batch-2');
     await ctx.close();

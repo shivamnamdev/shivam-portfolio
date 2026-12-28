@@ -18,7 +18,7 @@ After the move to `academy.shivamnamdev.com`, four nightly reports show the same
 ## 3. Strict rule (enforced in code, not by memory)
 
 - A counter file `~/.jenkins/prod-runs-left` holds `4`. Each production run decrements it **before** it starts. At `0` the production mode **refuses to run** (exit 1) and the nightly goes back to the QA jobs by itself.
-- The mode needs an explicit parameter `RUN_TARGET=production` on `shivam-nightly`; the default stays `qa`. The owner sets it for the four nights, nothing else turns it on.
+- Built as (2026-12-30): there is no parameter on `shivam-nightly`. The owner arms the counter once (`node scripts/ci/prod-counter.mjs arm 4`); each nightly takes one run, and the production jobs (`shivam-prod-api`, `-db`, `-ui`, `-regression`, from `jenkins/Jenkinsfile.prod`) refuse to run unless a nightly took a run in the last 8 hours. A cron-started build cannot be given a parameter for four unattended nights, and an armed counter is the only switch.
 - The QA guard (`checkQaGuard`) is not weakened for the QA jobs. A new, separate check `checkProdGuard` allows only `academy.shivamnamdev.com` and only while the counter is above 0.
 - Every report and every console states the target on its first line (`TARGET: production, academy.shivamnamdev.com, run 2 of 4`).
 

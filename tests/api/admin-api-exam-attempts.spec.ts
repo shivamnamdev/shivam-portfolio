@@ -71,7 +71,7 @@ test.describe('AAPI exam attempts @regression', () => {
     expect((await req.get(`${BASE}/exam-attempts?cohortSlug=${SLUG}`, { headers: staff })).status()).toBe(200);
     expect((await req.get(`${BASE}/exam-attempts/${firstId}`, { headers: staff })).status()).toBe(403);
     expect((await req.get(`${BASE}/exam-attempts/${firstId}`, { headers: adminKey })).status()).toBe(200);
-    const anon = await fetch(`${process.env.BASE_URL ?? 'http://localhost:3100'}/api/admin/v1/exam-attempts`, { headers: { 'User-Agent': API_UA } });
+    const anon = await fetch(`${process.env.BASE_URL ?? process.env.RUN_TARGET_URL ?? 'http://localhost:3100'}/api/admin/v1/exam-attempts`, { headers: { 'User-Agent': API_UA } });
     expect([401, 403]).toContain(anon.status);
   });
 });

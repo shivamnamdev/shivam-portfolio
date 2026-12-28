@@ -5,6 +5,7 @@ import { signInAs } from '../../support/clerk';
 import { sessionFor, type Session } from '../../support/api';
 import { BASE, clearWriteLimits, cohort, course, singlePricing } from '../../support/adminApi';
 import { adminDb } from '../../support/db';
+import { siteBase } from '../../support/site';
 
 // Phase 5, slice 5c in the browser with PORTAL_ENGAGEMENT=database: the banner bars (countdown, dismiss, placement) and the notification bell.
 // Start as: PORT=3100 PORTAL_ENGAGEMENT=database E2E_SEED_PERSONAS=1 npx playwright test tests/ui/portal. Data is qa-uieng-* / "QA-UI", removed afterwards.
@@ -83,7 +84,7 @@ test.describe('Portal banners and bell, PORTAL_ENGAGEMENT=database @regression',
     await page.goto('/learning');
     await expect(bars(page).filter({ hasText: 'QA UI dashboard note' })).toBeVisible({ timeout: 60000 });
     await expect(bars(page).filter({ hasText: 'QA UI cohort note' })).toBeVisible();
-    const ctx = await browser.newContext({ baseURL: `http://localhost:${process.env.PORT ?? '3000'}` });
+    const ctx = await browser.newContext({ baseURL: siteBase() });
     const p2 = await ctx.newPage();
     await signInAs(p2, EMAIL.mavish);   // enrolled elsewhere
     await p2.goto('/learning');

@@ -1,6 +1,7 @@
 import { devices, test, type APIRequestContext, type Browser, type BrowserContext } from '@playwright/test';
 import crypto from 'crypto';
 import { signInAs } from './clerk';
+import { siteBase } from './site';
 
 // Helpers for the API PRDs (09 to 13). A signed-in API call is made with the browser context's request object after a
 // real Clerk ticket sign-in, so the server sees exactly what it sees for a learner: a session cookie.
@@ -18,7 +19,7 @@ export async function sessionFor(browser: Browser, email: string): Promise<Sessi
   const info = test.info();
   info.setTimeout(allowSlowSignIn(info.timeout));
   // a browser User-Agent is set on purpose: a file-level test.use({ userAgent }) would otherwise be inherited and Clerk answers 401 to non-browser agents
-  const context = await browser.newContext({ userAgent: devices['Desktop Chrome'].userAgent, baseURL: `http://localhost:${process.env.PORT ?? '3000'}` });
+  const context = await browser.newContext({ userAgent: devices['Desktop Chrome'].userAgent, baseURL: siteBase() });
   const page = await context.newPage();
   await signInAs(page, email);
   return { request: context.request, context, close: () => context.close() };
