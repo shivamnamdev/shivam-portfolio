@@ -19,6 +19,10 @@ const PORT = process.env.PORT ?? '3000';
 const PROD_URL = process.env.PROD_URL?.replace(/\/$/, '');
 const PROD_SESSION = '.tmp/prod-session.json';
 
+// SCP-180: RUN_TARGET_URL (set only by scripts/ci/run-suite.mjs for the four production nights, never by hand) points the normal suites at the live address:
+// no local server; seeding, tests and reports are unchanged.
+const TARGET_URL = process.env.RUN_TARGET_URL?.replace(/\/$/, '');
+
 /**
  * See https://playwright.dev/docs/test-configuration.
  */
@@ -107,7 +111,7 @@ export default defineConfig({
     timeout: 120 * 1000,
   },
   use: {
-    baseURL: PROD_URL ?? `http://localhost:${PORT}`, // 🚨 Sets the base URL for all tests
+    baseURL: PROD_URL ?? TARGET_URL ?? `http://localhost:${PORT}`, // 🚨 Sets the base URL for all tests
     trace: 'on-first-retry',
   },
 });

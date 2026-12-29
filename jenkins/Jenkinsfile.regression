@@ -13,6 +13,8 @@ pipeline {
     PATH = "/opt/homebrew/bin:/usr/local/bin:${env.PATH}"
     // The AI tutor route builds an OpenAI client when it loads and throws without a key (it is a mock, no call is made). Not a secret.
     OPENAI_API_KEY = 'qa-mock-not-a-real-key'
+    // The Razorpay webhook specs (PAYA-WHK) sign their own events with this value and the server started for the run reads the same one. A mock, not the real webhook secret (SCP-181).
+    RAZORPAY_WEBHOOK_SECRET = 'qa-mock-webhook-secret-not-real'
     // The admin curriculum editor shows YouTube details only when this public key is not empty; the specs answer the YouTube call themselves (SCP-129). Not a secret.
     NEXT_PUBLIC_YOUTUBE_API_KEY = 'qa-mock-not-a-real-key'
   }

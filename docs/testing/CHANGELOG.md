@@ -445,3 +445,7 @@ Append only. One line per significant change to a testing PRD, plan, spec or the
 - AAPI-AUTH-001 and the revoked-session test (AUTH-MW-006 and others) get explicit limits (120 s and 180 s) instead of the 30 s default and `test.slow()`; both timed out under nightly load, answers were correct (SCP-177).
 - `signInAs` (used by 55 spec files) ends with `expectSignedInOnPage` (12 s, two reloads) and raises the running test limit to at least 90 s, so a page that comes up signed out no longer fails CHK-ORDER-006 and its neighbours (SCP-179).
 - Added `tests/unit/ci-prod-run.spec.ts` (PRODRUN-UNIT-001..013) for the four production nights (SCP-180): counter and guard in `scripts/ci/prodRun.mjs`, `prod-counter.mjs`, `jenkins/Jenkinsfile.prod`, the nightly swap; the test address comes from `tests/support/site.ts` (`RUN_TARGET_URL`), so the QA runs are unchanged.
+
+## 2026-12-29
+
+- SCP-181: mock `RAZORPAY_WEBHOOK_SECRET` in `Jenkinsfile.api` and `Jenkinsfile.regression` so PAYA-WHK-004 to 006 run instead of skipping; `playwright.config.ts` now reads `RUN_TARGET_URL` (it was missing from the merged SCP-180 change, so the production nights would have opened localhost).
