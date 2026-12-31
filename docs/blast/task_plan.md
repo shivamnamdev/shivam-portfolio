@@ -595,3 +595,11 @@ Decisions for the owner:
 - [x] W1 pure rules and unit tests; W2 request-only specs run by hand (16 of 16 pass live, `dual`); W3 Jenkinsfile, nightly chain, runbook; unit suite 698 passed, 3 skipped, tsc clean
 - [ ] Owner: create the Jenkins job `shivam-watch` (runbook 4 and 6c) and run Build Now once
 - [ ] W4 after Phase D: put `'moved'` first in `choices` of `jenkins/Jenkinsfile.watch`
+
+## Admin portal Mail screen (2026-12-31)
+
+**Blueprint (APPROVED by the owner 2026-12-31, all four recommendations):** [docs/architecture/admin-mail.md](../architecture/admin-mail.md). North star: one dedicated Mail screen to e-mail everyone, a cohort, a plan or one learner, e-mail only, once, owner only, audience under 200.
+
+- [x] Owner approves the Blueprint and answers its four decisions (section 8)
+- [x] M1 `lib/adminApi/mail.ts` with MAIL-UNIT-001..009; M2 routes `/mail/recipients`, `/send`, `/test`, `/history` with AAPI-MAIL-001..005 (5 passed on QA); M3 Mail screen, nav entry, MAIL-UI-001..006; unit suite 731 passed, 3 skipped, tsc clean
+- [ ] Owner: raise `announcement-email-cap` in Settings if the audience is over 50, send the test mail, then the real one (no real e-mail was sent while building)
