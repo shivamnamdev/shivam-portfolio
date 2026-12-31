@@ -135,3 +135,10 @@ export async function sendAll(people: LearnerRef[], mail: { subject: string; tex
   }
   return { sent, failed };
 }
+
+// The mails that were sent (from the Mail screen or from a notification): newest first, with how many people got them. No recipient list.
+export async function listSentMails(limit: number): Promise<Notification[]> {
+  const { data, error } = await supabaseAdmin.from("notifications").select(COLS).not("email_sent_at", "is", null).order("email_sent_at", { ascending: false }).limit(limit);
+  if (error) throw error;
+  return ((data ?? []) as Row[]).map(toNotification);
+}

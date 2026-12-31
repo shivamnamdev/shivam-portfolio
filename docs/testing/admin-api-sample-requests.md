@@ -266,6 +266,17 @@ Needs the step 8 SQL. `POST /notifications` (it only creates the in-app notifica
 
 Must be refused: HTML in the title (400); marketing or progress with `email` (422); a scheduled notification with `email` (422); a cohort that does not exist (422); `recipients` in the body (400); an admin key calling send-email (403).
 
+## 10b. Mail (the admin Mail screen)
+
+Owner session only: no API key can call these (403). Needs the step 8 SQL. None of them is run from CI with a real send.
+
+- `POST /mail/recipients` with `{ "target": { "kind": "all" } }` answers `{ count, sample (at most 5, empty for "all"), sampleSize, caps: { announcement, daily }, blocker }`. Changes nothing.
+- `POST /mail/test` with `{ "title", "body", "link"? }` sends one e-mail, subject prefixed "[Test]", to your own address only. Records nothing. There is no address field (400 if you add one).
+- `POST /mail/send` with `{ "requestId": "<new uuid per click>", "title", "body", "link"?, "target", "expectedCount" }` sends now, once per `requestId`. `expectedCount` must equal the count at send time (else 409). Refused (422) above `announcement-email-cap` or when today's `daily-email-cap` would pass; a repeated `requestId` is 409. Answer: `{ "sent", "failed", "skipped", "id" }`. The record is an already expired notification, so nothing reaches a bell. **Run it only on a test cohort with your own test accounts.**
+- `GET /mail/history` lists the last 25 mails sent (subject, target, count, time), never the people.
+
+Must be refused: an `admins` target (400); a bad `requestId` (400); a line break or HTML in the title (400); a recipients or `to` field (400); an unknown cohort (422); a changed count (409); any API key (403).
+
 ## 11. Enrolments, reports and exports (phase 3, slice 3c)
 
 No SQL. Enrol a signed-up learner (offline payment, scholarship): `POST /enrolments`

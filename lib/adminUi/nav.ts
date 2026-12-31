@@ -12,6 +12,7 @@ export const NAV: NavItem[] = [
   { href: "/admin/coupons", label: "Coupons", group: "Engagement", ready: true, slice: "4d" },
   { href: "/admin/banners", label: "Banners", group: "Engagement", ready: true, slice: "4d" },
   { href: "/admin/notifications", label: "Notifications", group: "Engagement", ready: true, slice: "4d" },
+  { href: "/admin/mail", label: "Mail", group: "Engagement", ready: true, slice: "M3" },
   { href: "/admin/email-templates", label: "E-mail templates", group: "Engagement", ready: true, slice: "4d" },
   { href: "/admin/settings", label: "Settings", group: "Engagement", ready: true, slice: "4d" },
   { href: "/admin/learners", label: "Learners", group: "People", ready: true, slice: "4f" },
