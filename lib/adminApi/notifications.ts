@@ -27,7 +27,7 @@ export const allowedChannels = (type: NotificationType): readonly Channel[] => C
 const ok = <T,>(value: T) => ({ ok: true as const, value });
 const no = (message: string) => ({ ok: false as const, message });
 
-const target: Check<Target> = (v) => {
+export const target: Check<Target> = (v) => {
   if (!v || typeof v !== "object" || Array.isArray(v)) return no("must be an object with a kind");
   const t = v as Record<string, unknown>;
   const kind = oneOf("all", "cohort", "plan", "user", "admins")(t.kind);
@@ -47,7 +47,7 @@ const target: Check<Target> = (v) => {
 };
 
 // The body is plain text (blank line = paragraph, **bold**, [label](https://link)); it is escaped before it is ever shown or e-mailed.
-const messageBody: Check<string> = (v) => {
+export const messageBody: Check<string> = (v) => {
   const s = str({ max: 2000 })(v);
   if (!s.ok) return s;
   if (/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(s.value)) return no("contains control characters");

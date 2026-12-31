@@ -47,6 +47,7 @@ Plan: `docs/architecture/admin-portal-plan.md` (sections 4, 4.1, 4.2, 5, 6). Bra
 * Idempotency-Key is supported where a retry would create more records: `POST /coupons/generate` (the batch id is derived from the key). Other creates are already safe because slugs and codes are unique.
 * The write limit is 120 a minute per admin or key, a fixed 60-second window; the admin check is cached for 60 seconds per server instance so a burst of calls does not hit Clerk's own rate limit.
 * `pitch` (course page copy) is bounded free-form JSON for now; exact blocks are fixed with the admin screens (phase 4).
+* Mail screen (2026-12-31): `POST /mail/recipients`, `/mail/send`, `/mail/test` and `GET /mail/history` (owner only, `notifications:send`). A sent mail is recorded as an already expired `announcement` notification (no new table), once per request id, count must match what the owner saw, every mail ends with an account footer. Specs `AAPI-MAIL-001..005`, unit `MAIL-UNIT-001..009`, `MAIL-UI-001..006`. Blueprint: `docs/architecture/admin-mail.md`.
 
 ## 6. Open items
 
