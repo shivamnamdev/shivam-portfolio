@@ -1,4 +1,6 @@
 import { test, expect } from '@playwright/test';
+import fs from 'node:fs';
+import path from 'node:path';
 import {
   assertBanner, audienceMatches, bannerCreateShape, bannerDefaults, bannerProblems, bannerUpdateShape, cleanBanner, ctaLink, plainText, visibleBanners,
   type Banner, type BannerRow, type Viewer,
@@ -152,6 +154,18 @@ test.describe('AAPI banners, settings, templates @regression', () => {
     }
     expect(isTemplateKey('welcome')).toBe(true);
     for (const bad of ['', 'Welcome', 'toString', '__proto__', 'other']) expect(isTemplateKey(bad), bad).toBe(false);
+  });
+
+  test('[AAPI-UNIT-TPL-007] every link in a built-in template opens a page that exists (/dashboard is not a page, the learner area is /learning)', () => {
+    for (const key of TEMPLATE_KEYS) {
+      const links = [...TEMPLATES[key].body.matchAll(/\]\((https?:\/\/[^)]+)\)/g)].map((m) => new URL(m[1]));
+      for (const u of links) {
+        const first = u.pathname.split('/').filter(Boolean)[0] ?? '';
+        expect(fs.existsSync(path.join('app', first)), `${key} links to ${u.pathname}`).toBe(true);
+      }
+    }
+    expect(TEMPLATES.welcome.body).toContain('/learning)');
+    expect(TEMPLATES['free-enrolment'].body).toContain('/learning)');
   });
 
   test('[AAPI-UNIT-TPL-002] saving a template: required parts, one-line subject, only placeholders that template has, no unfinished placeholder', () => {

@@ -15,7 +15,7 @@ export const TEMPLATES: Record<TemplateKey, Definition> = {
   welcome: {
     placeholders: ["name", "course"], sample: { name: "Asha", course: "Python for Beginners" },
     subject: "Welcome to {{course}}",
-    body: "Hi {{name}},\n\nWelcome to **{{course}}**. Your seat is confirmed.\n\nOpen your dashboard to start learning: [Go to my courses](" + SITE_URL + "/dashboard)",
+    body: "Hi {{name}},\n\nWelcome to **{{course}}**. Your seat is confirmed.\n\nOpen your dashboard to start learning: [Go to my courses](" + SITE_URL + "/learning)",
   },
   "payment-receipt": {
     placeholders: ["name", "course", "amount", "orderId"], sample: { name: "Asha", course: "Python for Beginners", amount: "₹1,999", orderId: "order_QA123456" },
@@ -25,7 +25,7 @@ export const TEMPLATES: Record<TemplateKey, Definition> = {
   "free-enrolment": {
     placeholders: ["name", "course"], sample: { name: "Asha", course: "Git for Beginners" },
     subject: "You are enrolled in {{course}}",
-    body: "Hi {{name}},\n\nYou are enrolled in **{{course}}**, free of charge.\n\nOpen your dashboard to begin: [Go to my courses](" + SITE_URL + "/dashboard)",
+    body: "Hi {{name}},\n\nYou are enrolled in **{{course}}**, free of charge.\n\nOpen your dashboard to begin: [Go to my courses](" + SITE_URL + "/learning)",
   },
 };
 export const TEMPLATE_KEYS = Object.keys(TEMPLATES) as TemplateKey[];
